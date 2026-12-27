@@ -64,6 +64,20 @@ class ArticleRepository
     }
 
     /** @return list<array<string, mixed>> */
+    public function byCategoryIds(array $categoryIds): array
+    {
+        $categoryIds = array_values(array_unique(array_map('intval', $categoryIds)));
+        if ($categoryIds === []) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($categoryIds), '?'));
+        return $this->db->fetchAll(
+            "SELECT * FROM articles WHERE category_id IN ($placeholders) ORDER BY id",
+            $categoryIds
+        );
+    }
+
+    /** @return list<array<string, mixed>> */
     public function byCategoryPaginated(int $categoryId, int $limit, int $offset): array
     {
         return $this->db->fetchAll(
@@ -90,18 +104,24 @@ class ArticleRepository
     }
 
     /** @return list<array<string, mixed>> */
-    public function paginated(?string $q, int $limit, int $offset): array
+    public function paginated(?string $q, int $limit, int $offset, ?string $sort = null, ?string $dir = null): array
     {
         $q = trim((string) $q);
+        $orderBy = TableSort::orderBy('articles', $sort, $dir);
         if ($q === '') {
-            return $this->latest($limit, $offset);
+            return $this->db->fetchAll(
+                'SELECT a.*, c.name AS category_name, c.slug AS category_slug FROM articles a '
+                . 'LEFT JOIN categories c ON c.id = a.category_id '
+                . 'ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?',
+                [$limit, $offset]
+            );
         }
         $like = '%' . $q . '%';
         return $this->db->fetchAll(
             'SELECT a.*, c.name AS category_name, c.slug AS category_slug FROM articles a '
             . 'LEFT JOIN categories c ON c.id = a.category_id '
             . 'WHERE a.title LIKE ? OR a.slug LIKE ? OR a.body_html LIKE ? OR c.name LIKE ? '
-            . 'ORDER BY COALESCE(a.published_at, a.created_at) DESC, a.id DESC LIMIT ? OFFSET ?',
+            . 'ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?',
             [$like, $like, $like, $like, $limit, $offset]
         );
     }

@@ -564,6 +564,15 @@ trix-editor {
   margin-block-start: 0;
 }
 
+a[data-table-sort-button] {
+  text-decoration: none;
+  color: inherit;
+}
+
+.table-bulk-actions {
+  margin-block-end: var(--space-2);
+}
+
 .admin-main .table {
   margin-block: var(--space-3);
 }

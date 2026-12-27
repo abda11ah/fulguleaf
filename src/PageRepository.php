@@ -59,13 +59,28 @@ class PageRepository
     }
 
     /** @return list<array<string, mixed>> */
-    public function paginated(?string $q, int $limit, int $offset): array
+    public function byCategoryIds(array $categoryIds): array
+    {
+        $categoryIds = array_values(array_unique(array_map('intval', $categoryIds)));
+        if ($categoryIds === []) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($categoryIds), '?'));
+        return $this->db->fetchAll(
+            "SELECT * FROM pages WHERE category_id IN ($placeholders) ORDER BY id",
+            $categoryIds
+        );
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function paginated(?string $q, int $limit, int $offset, ?string $sort = null, ?string $dir = null): array
     {
         $q = trim((string) $q);
+        $orderBy = TableSort::orderBy('pages', $sort, $dir);
         if ($q === '') {
             return $this->db->fetchAll(
                 'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM pages p '
-                . 'LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.title LIMIT ? OFFSET ?',
+                . 'LEFT JOIN categories c ON c.id = p.category_id ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?',
                 [$limit, $offset]
             );
         }
@@ -73,7 +88,7 @@ class PageRepository
         return $this->db->fetchAll(
             'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM pages p '
             . 'LEFT JOIN categories c ON c.id = p.category_id '
-            . 'WHERE p.title LIKE ? OR p.slug LIKE ? OR p.body_html LIKE ? ORDER BY p.title LIMIT ? OFFSET ?',
+            . 'WHERE p.title LIKE ? OR p.slug LIKE ? OR p.body_html LIKE ? ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?',
             [$like, $like, $like, $limit, $offset]
         );
     }

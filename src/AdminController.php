@@ -125,6 +125,30 @@ class AdminController
         return is_array($flash) ? $flash : [];
     }
 
+    /** @return list<int> */
+    private function takeBulkSelection(string $entity): array
+    {
+        $stored = $_SESSION['bulk_selected'] ?? null;
+        unset($_SESSION['bulk_selected']);
+        if (!is_array($stored) || ($stored['entity'] ?? '') !== $entity || !is_array($stored['ids'] ?? null)) {
+            return [];
+        }
+        return array_values(array_map('intval', $stored['ids']));
+    }
+
+    /**
+     * @param array<string, mixed> $sortVars
+     * @return array<string, mixed>
+     */
+    private function tableListVars(string $entity, array $sortVars, string $q, int $page): array
+    {
+        return array_merge($sortVars, [
+            'q' => $q,
+            'page' => $page,
+            'selectedIds' => $this->takeBulkSelection($entity),
+        ]);
+    }
+
     /** @param array<string, mixed> $vars */
     private function render(Request $request, string $template, array $vars, string $titleKey, int $status = 200, bool $trix = false): Response
     {
@@ -221,14 +245,13 @@ class AdminController
         $total = $this->rt->categories()->count($q);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
-        $vars = [
+        $sortVars = TableSort::vars('categories', $locale, $q, $query);
+        $vars = array_merge($this->tableListVars('categories', $sortVars, $q, $page), [
             'tree' => $this->rt->categories()->tree(),
-            'items' => $this->rt->categories()->paginated($q, $perPage, ($page - 1) * $perPage),
-            'q' => $q,
-            'page' => $page,
+            'items' => $this->rt->categories()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => '/admin/categories?lang=' . rawurlencode($locale) . '&q=' . rawurlencode($q) . ($p > 1 ? '&page=' . $p : ''),
-        ];
+            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('categories', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p),
+        ]);
         return $this->render($request, 'categories', $vars, 'manage_categories');
     }
 
@@ -319,13 +342,160 @@ class AdminController
 
     public function categoryDelete(Request $request, Response $response, array $args): Response
     {
+        $id = (int) $args['id'];
+        $locale = $this->rt->localeFromRequest($request);
+        if ($this->rt->categories()->find($id) === null) {
+            throw new NotFoundException($this->rt->translations()->get('category_not_found', $locale));
+        }
         try {
-            $this->rt->categories()->delete((int) $args['id']);
-            $this->flash('success', $this->rt->translations()->get('deleted', $this->rt->localeFromRequest($request)));
+            $warning = $this->cascadeDeleteCategories([$id], $locale);
+            $this->flash('success', $this->rt->translations()->get('deleted', $locale));
+            if ($warning) {
+                $this->flash('error', $this->rt->translations()->get('bulk_file_cleanup_warning', $locale));
+            }
         } catch (ValidationException $e) {
             $this->flash('error', $e->getMessage());
         }
-        return redirect($response, '/admin/categories?lang=' . rawurlencode($this->rt->localeFromRequest($request)));
+        return redirect($response, '/admin/categories?lang=' . rawurlencode($locale));
+    }
+
+    /**
+     * Delete selected categories plus their descendant categories, and every
+     * article/page assigned to any category in those subtrees.
+     */
+    private function cascadeDeleteCategories(array $ids, string $locale): bool
+    {
+        $catRepo = $this->rt->categories();
+        $subtree = [];
+        foreach ($ids as $id) {
+            if ($catRepo->find($id) === null) {
+                throw new ValidationException($this->rt->translations()->get('bulk_not_found', $locale));
+            }
+            foreach ($catRepo->descendantIds($id) as $descendantId) {
+                $subtree[(int) $descendantId] = (int) $descendantId;
+            }
+        }
+        $subtreeIds = array_values($subtree);
+        $articles = $this->rt->articles()->byCategoryIds($subtreeIds);
+        $pages = $this->rt->pages()->byCategoryIds($subtreeIds);
+        foreach ($articles as $article) {
+            $this->rt->articles()->delete((int) $article['id']);
+        }
+        foreach ($pages as $page) {
+            $this->rt->pages()->delete((int) $page['id']);
+        }
+        $catRepo->deleteCascade($subtreeIds);
+        $warning = false;
+        foreach ($pages as $page) {
+            if (!$this->deleteLinkedMedia((string) ($page['body_html'] ?? ''))) {
+                $warning = true;
+            }
+        }
+        return $warning;
+    }
+
+    public function bulkDelete(Request $request, Response $response): Response
+    {
+        $locale = $this->rt->localeFromRequest($request);
+        $t = $this->rt->translations();
+        $data = (array) $request->getParsedBody();
+        $entity = is_string($data['entity'] ?? null) ? $data['entity'] : '';
+        $paths = [
+            'categories' => '/admin/categories',
+            'articles' => '/admin/articles',
+            'pages' => '/admin/pages',
+            'downloads' => '/admin/downloads',
+        ];
+        if (!isset($paths[$entity])) {
+            $this->flash('error', $t->get('bulk_invalid_selection', $locale));
+            return redirect($response, '/admin?lang=' . rawurlencode($locale));
+        }
+        $path = $paths[$entity];
+        $rawIds = $data['ids'] ?? null;
+        $ids = [];
+        try {
+            if (!is_array($rawIds) || $rawIds === []) {
+                throw new ValidationException($t->get('bulk_delete_none', $locale));
+            }
+            if (count($rawIds) > 100) {
+                throw new ValidationException($t->get('bulk_too_many', $locale));
+            }
+            foreach ($rawIds as $raw) {
+                if (!is_int($raw) && !is_string($raw)) {
+                    throw new ValidationException($t->get('bulk_invalid_selection', $locale));
+                }
+                $str = (string) $raw;
+                if (!ctype_digit($str) || (int) $str < 1) {
+                    throw new ValidationException($t->get('bulk_invalid_selection', $locale));
+                }
+                $ids[(int) $str] = (int) $str;
+            }
+            $ids = array_values($ids);
+            $warning = false;
+            if ($entity === 'categories') {
+                $repo = $this->rt->categories();
+                foreach ($ids as $id) {
+                    if ($repo->find($id) === null) {
+                        throw new ValidationException($t->get('bulk_not_found', $locale));
+                    }
+                }
+                $warning = $this->cascadeDeleteCategories($ids, $locale);
+            } elseif ($entity === 'articles') {
+                $repo = $this->rt->articles();
+                $records = [];
+                foreach ($ids as $id) {
+                    $record = $repo->find($id);
+                    if ($record === null) {
+                        throw new ValidationException($t->get('bulk_not_found', $locale));
+                    }
+                    $records[$id] = $record;
+                }
+                foreach ($ids as $id) {
+                    $repo->delete($id);
+                }
+            } elseif ($entity === 'pages') {
+                $repo = $this->rt->pages();
+                $records = [];
+                foreach ($ids as $id) {
+                    $record = $repo->find($id);
+                    if ($record === null) {
+                        throw new ValidationException($t->get('bulk_not_found', $locale));
+                    }
+                    $records[$id] = $record;
+                }
+                foreach ($ids as $id) {
+                    $repo->delete($id);
+                    if (!$this->deleteLinkedMedia((string) ($records[$id]['body_html'] ?? ''))) {
+                        $warning = true;
+                    }
+                }
+            } else {
+                $repo = $this->rt->downloads();
+                $records = [];
+                foreach ($ids as $id) {
+                    $record = $repo->find($id);
+                    if ($record === null) {
+                        throw new ValidationException($t->get('bulk_not_found', $locale));
+                    }
+                    $records[$id] = $record;
+                }
+                foreach ($ids as $id) {
+                    $repo->delete($id);
+                    if (!$this->deleteDownloadFile((string) ($records[$id]['filename'] ?? ''))) {
+                        $warning = true;
+                    }
+                }
+            }
+        } catch (ValidationException $e) {
+            $this->flash('error', $e->getMessage());
+            $_SESSION['bulk_selected'] = ['entity' => $entity, 'ids' => $ids];
+            return redirect($response, $path . '?lang=' . rawurlencode($locale));
+        }
+        $this->flash('success', $t->get('bulk_deleted', $locale));
+        if ($warning) {
+            $this->flash('error', $t->get('bulk_file_cleanup_warning', $locale));
+        }
+        return redirect($response, $path . '?lang=' . rawurlencode($locale));
     }
 
     // ---- Articles -----------------------------------------------------------
@@ -339,13 +509,12 @@ class AdminController
         $total = $this->rt->articles()->count($q);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
-        $vars = [
-            'articles' => $this->rt->articles()->paginated($q, $perPage, ($page - 1) * $perPage),
-            'q' => $q,
-            'page' => $page,
+        $sortVars = TableSort::vars('articles', $locale, $q, $query);
+        $vars = array_merge($this->tableListVars('articles', $sortVars, $q, $page), [
+            'articles' => $this->rt->articles()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => '/admin/articles?lang=' . rawurlencode($locale) . '&q=' . rawurlencode($q) . ($p > 1 ? '&page=' . $p : ''),
-        ];
+            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('articles', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p),
+        ]);
         return $this->render($request, 'articles', $vars, 'manage_articles');
     }
 
@@ -487,13 +656,12 @@ class AdminController
         $total = $this->rt->pages()->count($q);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
-        $vars = [
-            'items' => $this->rt->pages()->paginated($q, $perPage, ($page - 1) * $perPage),
-            'q' => $q,
-            'page' => $page,
+        $sortVars = TableSort::vars('pages', $locale, $q, $query);
+        $vars = array_merge($this->tableListVars('pages', $sortVars, $q, $page), [
+            'items' => $this->rt->pages()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => '/admin/pages?lang=' . rawurlencode($locale) . '&q=' . rawurlencode($q) . ($p > 1 ? '&page=' . $p : ''),
-        ];
+            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('pages', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p),
+        ]);
         return $this->render($request, 'pages', $vars, 'manage_pages');
     }
 
@@ -615,30 +783,49 @@ class AdminController
         if ($page === null) {
             throw new NotFoundException($this->rt->translations()->get('page_not_found', $this->rt->localeFromRequest($request)));
         }
+        $locale = $this->rt->localeFromRequest($request);
         $this->rt->pages()->delete($id);
-        $this->deleteLinkedMedia((string) ($page['body_html'] ?? ''));
-        $this->flash('success', $this->rt->translations()->get('deleted', $this->rt->localeFromRequest($request)));
-        return redirect($response, '/admin/pages?lang=' . rawurlencode($this->rt->localeFromRequest($request)));
+        $warning = !$this->deleteLinkedMedia((string) ($page['body_html'] ?? ''));
+        $this->flash('success', $this->rt->translations()->get('deleted', $locale));
+        if ($warning) {
+            $this->flash('error', $this->rt->translations()->get('bulk_file_cleanup_warning', $locale));
+        }
+        return redirect($response, '/admin/pages?lang=' . rawurlencode($locale));
     }
 
     /**
      * Remove uploaded Trix images referenced by a deleted page from
      * storage/uploads (only files following our generated trix-* pattern).
      */
-    private function deleteLinkedMedia(string $html): void
+    private function deleteLinkedMedia(string $html): bool
     {
         if ($html === '' || !preg_match_all('~/media/(trix-[a-f0-9]{24}\.(?:jpe?g|png|gif|webp))~i', $html, $matches)) {
-            return;
+            return true;
         }
+        $ok = true;
         foreach (array_unique($matches[1]) as $filename) {
             if (!preg_match('/^trix-[a-f0-9]{24}\.(?:jpe?g|png|gif|webp)$/i', $filename)) {
                 continue;
             }
             $path = $this->rt->config->uploadsDir() . '/' . $filename;
-            if (is_file($path)) {
-                @unlink($path);
+            if (is_file($path) && !@unlink($path)) {
+                $ok = false;
             }
         }
+        return $ok;
+    }
+
+    private function deleteDownloadFile(string $filename): bool
+    {
+        $stored = basename($filename);
+        if ($stored === '' || !preg_match('/^file-[a-f0-9]{24}\.[a-z0-9]{1,10}$/i', $stored)) {
+            return true;
+        }
+        $path = $this->rt->config->downloadsDir() . '/' . $stored;
+        if (!is_file($path)) {
+            return true;
+        }
+        return @unlink($path);
     }
 
     // ---- Downloads ----------------------------------------------------------
@@ -699,13 +886,12 @@ class AdminController
         $total = $this->rt->downloads()->count($q);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
-        $vars = [
-            'items' => $this->rt->downloads()->paginated($q, $perPage, ($page - 1) * $perPage),
-            'q' => $q,
-            'page' => $page,
+        $sortVars = TableSort::vars('downloads', $locale, $q, $query);
+        $vars = array_merge($this->tableListVars('downloads', $sortVars, $q, $page), [
+            'items' => $this->rt->downloads()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => '/admin/downloads?lang=' . rawurlencode($locale) . '&q=' . rawurlencode($q) . ($p > 1 ? '&page=' . $p : ''),
-        ];
+            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('downloads', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p),
+        ]);
         return $this->render($request, 'downloads', $vars, 'manage_downloads');
     }
 
@@ -825,17 +1011,18 @@ class AdminController
     public function downloadDelete(Request $request, Response $response, array $args): Response
     {
         $id = (int) $args['id'];
+        $locale = $this->rt->localeFromRequest($request);
         $download = $this->rt->downloads()->find($id);
         if ($download === null) {
-            throw new NotFoundException($this->rt->translations()->get('download_not_found', $this->rt->localeFromRequest($request)));
+            throw new NotFoundException($this->rt->translations()->get('download_not_found', $locale));
         }
         $this->rt->downloads()->delete($id);
-        $stored = basename((string) $download['filename']);
-        if ($stored !== '') {
-            @unlink($this->rt->config->downloadsDir() . '/' . $stored);
+        $warning = !$this->deleteDownloadFile((string) $download['filename']);
+        $this->flash('success', $this->rt->translations()->get('deleted', $locale));
+        if ($warning) {
+            $this->flash('error', $this->rt->translations()->get('bulk_file_cleanup_warning', $locale));
         }
-        $this->flash('success', $this->rt->translations()->get('deleted', $this->rt->localeFromRequest($request)));
-        return redirect($response, '/admin/downloads?lang=' . rawurlencode($this->rt->localeFromRequest($request)));
+        return redirect($response, '/admin/downloads?lang=' . rawurlencode($locale));
     }
 
     // ---- Translations -------------------------------------------------------

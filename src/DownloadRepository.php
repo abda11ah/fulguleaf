@@ -23,18 +23,19 @@ class DownloadRepository
     }
 
     /** @return list<array<string, mixed>> */
-    public function paginated(?string $q, int $limit, int $offset): array
+    public function paginated(?string $q, int $limit, int $offset, ?string $sort = null, ?string $dir = null): array
     {
         $q = trim((string) $q);
+        $orderBy = TableSort::orderBy('downloads', $sort, $dir);
         if ($q === '') {
             return $this->db->fetchAll(
-                'SELECT * FROM downloads ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?',
+                'SELECT d.* FROM downloads d ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?',
                 [$limit, $offset]
             );
         }
         $like = '%' . $q . '%';
         return $this->db->fetchAll(
-            'SELECT * FROM downloads WHERE title LIKE ? OR description LIKE ? OR original_name LIKE ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?',
+            'SELECT d.* FROM downloads d WHERE d.title LIKE ? OR d.description LIKE ? OR d.original_name LIKE ? ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?',
             [$like, $like, $like, $limit, $offset]
         );
     }

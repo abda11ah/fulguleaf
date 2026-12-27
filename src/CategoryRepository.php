@@ -69,16 +69,17 @@ class CategoryRepository
     }
 
     /** @return list<array<string, mixed>> */
-    public function paginated(?string $q, int $limit, int $offset): array
+    public function paginated(?string $q, int $limit, int $offset, ?string $sort = null, ?string $dir = null): array
     {
         $q = trim((string) $q);
+        $orderBy = TableSort::orderBy('categories', $sort, $dir);
         if ($q === '') {
             return $this->db->fetchAll(
                 'SELECT c.*, p.name AS parent_name, '
                 . '(SELECT COUNT(*) FROM categories ch WHERE ch.parent_id = c.id) AS child_count, '
                 . '(SELECT COUNT(*) FROM articles a WHERE a.category_id = c.id) AS article_count '
                 . 'FROM categories c LEFT JOIN categories p ON p.id = c.parent_id '
-                . 'ORDER BY c.name COLLATE NOCASE LIMIT ? OFFSET ?',
+                . 'ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?',
                 [$limit, $offset]
             );
         }
@@ -89,7 +90,7 @@ class CategoryRepository
             . '(SELECT COUNT(*) FROM articles a WHERE a.category_id = c.id) AS article_count '
             . 'FROM categories c LEFT JOIN categories p ON p.id = c.parent_id '
             . 'WHERE c.name LIKE ? OR c.slug LIKE ? '
-            . 'ORDER BY c.name COLLATE NOCASE LIMIT ? OFFSET ?',
+            . 'ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?',
             [$like, $like, $limit, $offset]
         );
     }
@@ -119,6 +120,35 @@ class CategoryRepository
             'SELECT * FROM categories WHERE name LIKE ? OR slug LIKE ? ORDER BY name COLLATE NOCASE LIMIT ?',
             [$like, $like, $limit]
         );
+    }
+
+    /** @return list<int> */
+    public function descendantIds(int $id): array
+    {
+        $rows = $this->db->fetchAll('SELECT descendant_id FROM category_closure WHERE ancestor_id = ?', [$id]);
+        $ids = array_map(static fn (array $r): int => (int) $r['descendant_id'], $rows);
+        if (!in_array($id, $ids, true)) {
+            $ids[] = $id;
+        }
+        return array_values(array_unique($ids));
+    }
+
+    /** Delete categories and their closure rows (callers delete dependent articles/pages first). */
+    public function deleteCascade(array $ids): void
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if ($ids === []) {
+            return;
+        }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $this->db->transaction(function () use ($ids, $placeholders): void {
+            $this->db->execute("UPDATE categories SET parent_id = NULL WHERE id IN ($placeholders)", $ids);
+            $this->db->execute(
+                "DELETE FROM category_closure WHERE descendant_id IN ($placeholders) OR ancestor_id IN ($placeholders)",
+                array_merge($ids, $ids)
+            );
+            $this->db->execute("DELETE FROM categories WHERE id IN ($placeholders)", $ids);
+        });
     }
 
     public function hasChildren(int $id): bool

@@ -91,29 +91,9 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
 
 ## Features
 
-- **Public editorial design (oat.ink)**: top utility bar with dynamic language
-  dropdown, editorial header with brand/logo and search, recursive pure-CSS
-  `<details>` category submenus (unlimited depth), hero featured article +
-  featured-posts sidebar, card grid, oat.ink pagination (`menu.buttons`),
-  breadcrumbs, alert/card/form components and footer with Admin link.
-- **Content**: articles (Trix WYSIWYG, optional main-menu placement, publish
-  datetime formatted by the per-language `date_style` pattern, e.g.
-  `HH-mm-ss le JJ-MM-YYYY`), static pages (no datetime, optional main-menu
-  placement), unlimited category nesting with closure-table breadcrumbs, and
-  public downloads with file uploads stored outside the web root (streamed with
-  `Content-Disposition: attachment`). Dynamic `/sitemap` page plus `/sitemap.xml`.
-- **Admin**: `/admin/login` (optional hCaptcha/CAPTCHA challenge controlled from
-  Settings), dashboard, CSS-tab navigation (`role="tablist"`/`role="tab"`),
-  category/article/page/download CRUD with search + oat pagination (pages also
-  choose a category like articles, shown in the admin list), translation
-  editor with dynamic language dropdown, theme switcher (`default`, `light`,
-  `dark`, `sepia`, `ocean`, `forest`) with instant preview (saved only on
-  submit), editable header/footer HTML (both using the Trix editor; custom
-  header content renders at the end of the header inner container) and logo
-  image, sitemap/downloads menu
-  toggles, items-per-page setting, mobile view menu position (slide from the
-  left / slide from the right, default right), CAPTCHA/provider/login settings,
-  database switch, and the change-password fieldset inside Settings.
+- **Public site:** Clean editorial design with a language selector, search, featured articles, category menus, article cards, pagination, breadcrumbs, and reusable alerts, cards, and forms. Includes a footer with an Admin link.
+- **Content:** Create articles, static pages, categories, and downloadable files. Organize categories in nested levels, choose which articles and pages appear in the main menu, and set article publication dates. Includes a sitemap page and XML sitemap.
+- **Admin:** Log in to manage content, languages, and site settings. Search, sort, and select items in the content lists; edit translations; preview and choose a theme; update the logo and header or footer content; and configure menus, pagination, mobile navigation, CAPTCHA, login, and the database. Deleting a category also removes its subcategories and associated content.
 - **Public SPA**: `/`, `/category/{slug}`, `/article/{slug}`, `/page/{slug}`,
   `/search`, `/sitemap`, `/downloads`; Mujs.js sends
   `X-Requested-With: XMLHttpRequest`, and the server returns `<title>` plus the
@@ -152,9 +132,10 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
 - `public/assets/` — vendored `mu.min.js`, `mu-setup.js`, `oat.min.css/.js`,
   `trix.js/.css`, plus `app.css` (theme/layout), `app.js` (live theme preview,
   dynamic language dropdowns, minimal submenu handling, native-navigation guard),
-  `slug-autocomplete.js` (loaded on admin pages, active on new article/page/category forms) and
+  `slug-autocomplete.js` (loaded on admin pages, active on new article/page/category forms),
   `trix-custom.js` (Trix toolbar/source/image/alignment customizations loaded only
-  on editor pages)
+  on editor pages), `oat-table.min.css` (oat-table extension CSS) and
+  `oat-table-admin.js` (admin select-all/delete-all behavior)
 - `config/` — SQL schema/seed scripts (SQLite and MariaDB)
 - `lang/` — editable language files
 - `storage/` — runtime database/config/secrets/uploads/downloads (git-ignored, owner-only)

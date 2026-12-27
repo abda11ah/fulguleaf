@@ -40,6 +40,7 @@ $languageSelect = static function (string $id = '') use ($e, $t, $locale, $local
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="stylesheet" href="/assets/oat.min.css">
 <link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/oat-table.min.css">
 <?php if (!empty($trix)): ?><link rel="stylesheet" href="/assets/trix.css"><?php endif; ?>
 </head>
 <body class="admin-body"<?= $sidebar ? ' data-sidebar-layout data-mobile-menu="' . $e($mobile_menu_position ?? 'right') . '"' : '' ?>>
@@ -108,6 +109,7 @@ $languageSelect = static function (string $id = '') use ($e, $t, $locale, $local
 <script src="/assets/oat.min.js"></script>
 <script src="/assets/app.js"></script>
 <script src="/assets/slug-autocomplete.js"></script>
+<script src="/assets/oat-table-admin.js"></script>
 <?php if (!empty($trix)): ?>
 <script src="/assets/trix-custom.js"></script>
 <script src="/assets/trix.js"></script>
