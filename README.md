@@ -158,3 +158,15 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
 - `lang/` — editable language files
 - `storage/` — runtime database/config/secrets/uploads/downloads (git-ignored, owner-only)
 - `docker-compose.yml` (with inline Dockerfile build), `Caddyfile` — FrankenPHP deployment
+
+## Credits
+
+Thanks to the open-source projects that make this CMS possible:
+
+- [FrankenPHP](https://frankenphp.dev/) — modern PHP application server and worker runtime
+- [oat.ink](https://oat.ink/) — ultra-lightweight semantic CSS/JS UI framework
+- [Slim Framework](https://www.slimframework.com/) — PHP micro-framework powering the backend
+- [Trix](https://trix-editor.org/) — rich-text WYSIWYG editor
+- [MuJS](https://mujs.org/) — lightweight frontend SPA/partial-navigation library
+- [SQLite](https://www.sqlite.org/) and [MariaDB](https://mariadb.org/) — database engines
+- [hCaptcha](https://www.hcaptcha.com/) — CAPTCHA protection

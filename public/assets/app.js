@@ -39,9 +39,73 @@
   }
 
   refreshLanguageSelectors();
+
+  // MuJS restores window scroll on back/forward through history.state. Our
+  // mobile layout scrolls <main> instead of window, so keep the current scroll
+  // position saved in the history entry (window + main) and restore it only for
+  // popstate renders; regular page changes start at the top.
+  var restoringHistory = false;
+  var scrollSaveScheduled = false;
+  function saveScrollPosition() {
+    scrollSaveScheduled = false;
+    var state = window.history.state;
+    if (!state || !state.mu) {
+      return;
+    }
+    var main = document.querySelector('main.site-main');
+    var y = window.scrollY;
+    var x = window.scrollX;
+    var mainTop = main ? main.scrollTop : 0;
+    if (state.scrollX === x && state.scrollY === y && state.mainScrollTop === mainTop) {
+      return;
+    }
+    state.scrollX = x;
+    state.scrollY = y;
+    state.mainScrollTop = mainTop;
+    window.history.replaceState(state, '');
+  }
+  function scheduleScrollSave() {
+    if (scrollSaveScheduled) {
+      return;
+    }
+    scrollSaveScheduled = true;
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(saveScrollPosition);
+    } else {
+      saveScrollPosition();
+    }
+  }
+  document.addEventListener('scroll', scheduleScrollSave, { capture: true, passive: true });
+
+  document.addEventListener('mu:before-render', function (event) {
+    restoringHistory = !!(event && event.detail && event.detail.config && event.detail.config._popstate);
+  });
   document.addEventListener('mu:after-render', function (event) {
     var finalUrl = event && event.detail && event.detail.finalUrl ? event.detail.finalUrl : null;
     refreshLanguageSelectors(finalUrl);
+    var main = document.querySelector('main.site-main');
+    var app = document.getElementById('app');
+    if (restoringHistory) {
+      var state = window.history.state || {};
+      var x = typeof state.scrollX === 'number' ? state.scrollX : 0;
+      var y = typeof state.scrollY === 'number' ? state.scrollY : 0;
+      window.scrollTo(x, y);
+      if (main) {
+        main.scrollTop = typeof state.mainScrollTop === 'number' ? state.mainScrollTop : 0;
+      }
+      if (app) {
+        app.scrollTop = 0;
+      }
+      restoringHistory = false;
+      return;
+    }
+    window.scrollTo(0, 0);
+    if (main) {
+      main.scrollTop = 0;
+    }
+    if (app) {
+      app.scrollTop = 0;
+    }
   });
   window.addEventListener('popstate', function () {
     refreshLanguageSelectors();
