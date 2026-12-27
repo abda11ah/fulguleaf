@@ -239,18 +239,18 @@ class AdminController
     public function categories(Request $request, Response $response): Response
     {
         $locale = $this->rt->localeFromRequest($request);
-        $perPage = $this->rt->itemsPerPage();
+        $perPage = $this->rt->itemsPerPage($request);
         $query = $request->getQueryParams();
         $q = trim((string) (is_string($query['q'] ?? null) ? $query['q'] : ''));
         $total = $this->rt->categories()->count($q);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
-        $sortVars = TableSort::vars('categories', $locale, $q, $query);
-        $vars = array_merge($this->tableListVars('categories', $sortVars, $q, $page), [
+        $sortVars = TableSort::vars('categories', $locale, $q, $query, $perPage, $page);
+        $vars = array_merge($this->tableListVars('categories', $sortVars, $q, $page), ['perPage' => $perPage,
             'tree' => $this->rt->categories()->tree(),
             'items' => $this->rt->categories()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('categories', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p),
+            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('categories', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p, $perPage),
         ]);
         return $this->render($request, 'categories', $vars, 'manage_categories');
     }
@@ -503,17 +503,17 @@ class AdminController
     public function articles(Request $request, Response $response): Response
     {
         $locale = $this->rt->localeFromRequest($request);
-        $perPage = $this->rt->itemsPerPage();
+        $perPage = $this->rt->itemsPerPage($request);
         $query = $request->getQueryParams();
         $q = trim((string) (is_string($query['q'] ?? null) ? $query['q'] : ''));
         $total = $this->rt->articles()->count($q);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
-        $sortVars = TableSort::vars('articles', $locale, $q, $query);
-        $vars = array_merge($this->tableListVars('articles', $sortVars, $q, $page), [
+        $sortVars = TableSort::vars('articles', $locale, $q, $query, $perPage, $page);
+        $vars = array_merge($this->tableListVars('articles', $sortVars, $q, $page), ['perPage' => $perPage,
             'articles' => $this->rt->articles()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('articles', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p),
+            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('articles', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p, $perPage),
         ]);
         return $this->render($request, 'articles', $vars, 'manage_articles');
     }
@@ -650,17 +650,17 @@ class AdminController
     public function pages(Request $request, Response $response): Response
     {
         $locale = $this->rt->localeFromRequest($request);
-        $perPage = $this->rt->itemsPerPage();
+        $perPage = $this->rt->itemsPerPage($request);
         $query = $request->getQueryParams();
         $q = trim((string) (is_string($query['q'] ?? null) ? $query['q'] : ''));
         $total = $this->rt->pages()->count($q);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
-        $sortVars = TableSort::vars('pages', $locale, $q, $query);
-        $vars = array_merge($this->tableListVars('pages', $sortVars, $q, $page), [
+        $sortVars = TableSort::vars('pages', $locale, $q, $query, $perPage, $page);
+        $vars = array_merge($this->tableListVars('pages', $sortVars, $q, $page), ['perPage' => $perPage,
             'items' => $this->rt->pages()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('pages', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p),
+            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('pages', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p, $perPage),
         ]);
         return $this->render($request, 'pages', $vars, 'manage_pages');
     }
@@ -880,17 +880,17 @@ class AdminController
     public function downloads(Request $request, Response $response): Response
     {
         $locale = $this->rt->localeFromRequest($request);
-        $perPage = $this->rt->itemsPerPage();
+        $perPage = $this->rt->itemsPerPage($request);
         $query = $request->getQueryParams();
         $q = trim((string) (is_string($query['q'] ?? null) ? $query['q'] : ''));
         $total = $this->rt->downloads()->count($q);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
-        $sortVars = TableSort::vars('downloads', $locale, $q, $query);
-        $vars = array_merge($this->tableListVars('downloads', $sortVars, $q, $page), [
+        $sortVars = TableSort::vars('downloads', $locale, $q, $query, $perPage, $page);
+        $vars = array_merge($this->tableListVars('downloads', $sortVars, $q, $page), ['perPage' => $perPage,
             'items' => $this->rt->downloads()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('downloads', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p),
+            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('downloads', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p, $perPage),
         ]);
         return $this->render($request, 'downloads', $vars, 'manage_downloads');
     }
@@ -1134,12 +1134,6 @@ class AdminController
             if (!in_array($theme, Settings::themes(), true)) {
                 throw new ValidationException($this->rt->translations()->get('invalid_theme', $locale));
             }
-            if (array_key_exists('items_per_page', $data)) {
-                $raw = trim((string) $data['items_per_page']);
-                if (!ctype_digit($raw) || (int) $raw < 1 || (int) $raw > 100) {
-                    throw new ValidationException($this->rt->translations()->get('items_per_page_invalid', $locale));
-                }
-            }
             $settings->set('theme', $theme);
             $provider = (string) ($data['captcha_provider'] ?? '');
             if (!in_array($provider, ['', 'hcaptcha', 'test'], true)) {
@@ -1168,9 +1162,6 @@ class AdminController
             }
             if (array_key_exists('downloads_in_menu', $data)) {
                 $settings->set('downloads_in_menu', Settings::bool((string) $data['downloads_in_menu']) ? '1' : '0');
-            }
-            if (array_key_exists('items_per_page', $data)) {
-                $settings->set('items_per_page', (string) (int) $data['items_per_page']);
             }
             if (array_key_exists('mobile_menu_position', $data)) {
                 $position = strtolower(trim((string) $data['mobile_menu_position']));

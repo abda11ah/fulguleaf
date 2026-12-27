@@ -84,9 +84,10 @@ class Runtime
         return new DownloadRepository($this->db());
     }
 
-    public function itemsPerPage(): int
+    public function itemsPerPage(\Psr\Http\Message\ServerRequestInterface $request): int
     {
-        return Settings::itemsPerPageValue($this->settings()->get('items_per_page', '6'));
+        $query = $request->getQueryParams();
+        return Settings::perPageValue(is_string($query['per_page'] ?? null) ? $query['per_page'] : null);
     }
 
     public function wantsPartial(\Psr\Http\Message\ServerRequestInterface $request): bool

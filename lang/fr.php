@@ -68,7 +68,6 @@ return array (
   'invalid_credentials' => 'Nom d’utilisateur ou mot de passe invalide.',
   'invalid_theme' => 'Thème invalide.',
   'items_per_page' => 'Éléments par page',
-  'items_per_page_invalid' => 'Le nombre d’éléments par page doit être entre 1 et 100.',
   'language' => 'Langue',
   'language_name' => 'Français',
   'latest_articles' => 'Derniers articles',

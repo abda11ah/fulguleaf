@@ -16,23 +16,26 @@ class Settings
         'logo_filename' => '',
         'sitemap_in_menu' => '1',
         'downloads_in_menu' => '1',
-        'items_per_page' => '6',
         'mobile_menu_position' => 'right',
     ];
+
+    public static function perPageValue(?string $value): int
+    {
+        $raw = trim((string) $value);
+        if ($raw === '' || !ctype_digit($raw)) {
+            return 10;
+        }
+        $n = (int) $raw;
+        if ($n < 1) {
+            return 10;
+        }
+        return min($n, 1000);
+    }
 
     public static function mobileMenuPosition(?string $value): string
     {
         $position = strtolower(trim((string) $value));
         return in_array($position, ['left', 'right'], true) ? $position : 'right';
-    }
-
-    public static function itemsPerPageValue(string $value): int
-    {
-        $n = (int) $value;
-        if ($n < 1) {
-            return 6;
-        }
-        return min($n, 100);
     }
 
     public static function bool(string $value): bool

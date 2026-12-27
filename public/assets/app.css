@@ -573,6 +573,17 @@ a[data-table-sort-button] {
   margin-block-end: var(--space-2);
 }
 
+.pagination-bar {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+}
+
+.pagination-per-page input {
+  width: 5rem;
+  margin-block-start: 0;
+}
+
 .admin-main .table {
   margin-block: var(--space-3);
 }

@@ -10,8 +10,7 @@ INSERT INTO settings (`key`, `value`) VALUES
 ('footer_html', ''),
 ('logo_filename', ''),
 ('sitemap_in_menu', '1'),
-('downloads_in_menu', '1'),
-('items_per_page', '6');
+('downloads_in_menu', '1');
 
 INSERT INTO categories (id, parent_id, name, slug) VALUES
 (1, NULL, 'Actualités', 'actualites'),

@@ -61,40 +61,47 @@ function formatBytes(int $bytes): string
  *
  * @param callable(int):string $url
  */
-function renderPagination(int $page, int $totalPages, callable $url, string $label = 'Pagination'): string
+function renderPagination(int $page, int $totalPages, callable $url, string $label = 'Pagination', int $perPage = 0, string $selectorLabel = ''): string
 {
-    if ($totalPages <= 1) {
-        return '';
-    }
-    $page = max(1, min($page, $totalPages));
-    $h = static fn (int $p): string => e($url($p));
-    $parts = [];
-    if ($page > 1) {
-        $parts[] = '<li><a class="button outline small" href="' . $h($page - 1) . '">&larr; Previous</a></li>';
-    }
-    $start = max(1, $page - 2);
-    $end = min($totalPages, $page + 2);
-    if ($start > 1) {
-        $parts[] = '<li><a class="button outline small" href="' . $h(1) . '">1</a></li>';
-        if ($start > 2) {
-            $parts[] = '<li><span class="button outline small" aria-disabled="true">…</span></li>';
+    $perPage = $perPage > 0 ? $perPage : 10;
+    $nav = '';
+    if ($totalPages > 1) {
+        $page = max(1, min($page, $totalPages));
+        $h = static fn (int $p): string => e($url($p));
+        $parts = [];
+        if ($page > 1) {
+            $parts[] = '<li><a class="button outline small" href="' . $h($page - 1) . '">&larr; Previous</a></li>';
         }
-    }
-    for ($p = $start; $p <= $end; $p++) {
-        if ($p === $page) {
-            $parts[] = '<li><a class="button small" aria-current="page" href="' . $h($p) . '">' . $p . '</a></li>';
-        } else {
-            $parts[] = '<li><a class="button outline small" href="' . $h($p) . '">' . $p . '</a></li>';
+        $start = max(1, $page - 2);
+        $end = min($totalPages, $page + 2);
+        if ($start > 1) {
+            $parts[] = '<li><a class="button outline small" href="' . $h(1) . '">1</a></li>';
+            if ($start > 2) {
+                $parts[] = '<li><span class="button outline small" aria-disabled="true">…</span></li>';
+            }
         }
-    }
-    if ($end < $totalPages) {
-        if ($end < $totalPages - 1) {
-            $parts[] = '<li><span class="button outline small" aria-disabled="true">…</span></li>';
+        for ($p = $start; $p <= $end; $p++) {
+            if ($p === $page) {
+                $parts[] = '<li><a class="button small" aria-current="page" href="' . $h($p) . '">' . $p . '</a></li>';
+            } else {
+                $parts[] = '<li><a class="button outline small" href="' . $h($p) . '">' . $p . '</a></li>';
+            }
         }
-        $parts[] = '<li><a class="button outline small" href="' . $h($totalPages) . '">' . $totalPages . '</a></li>';
+        if ($end < $totalPages) {
+            if ($end < $totalPages - 1) {
+                $parts[] = '<li><span class="button outline small" aria-disabled="true">…</span></li>';
+            }
+            $parts[] = '<li><a class="button outline small" href="' . $h($totalPages) . '">' . $totalPages . '</a></li>';
+        }
+        if ($page < $totalPages) {
+            $parts[] = '<li><a class="button outline small" href="' . $h($page + 1) . '">Next &rarr;</a></li>';
+        }
+        $nav = '<nav aria-label="' . e($label) . '"><menu class="buttons">' . implode('', $parts) . '</menu></nav>';
     }
-    if ($page < $totalPages) {
-        $parts[] = '<li><a class="button outline small" href="' . $h($page + 1) . '">Next &rarr;</a></li>';
-    }
-    return '<nav aria-label="' . e($label) . '"><menu class="buttons">' . implode('', $parts) . '</menu></nav>';
+    $aria = $selectorLabel !== '' ? $selectorLabel : 'Items per page';
+    $selector = '<div class="pagination-per-page hstack"><label class="hstack">'
+        . ($selectorLabel !== '' ? '<span class="text-light">' . e($selectorLabel) . '</span>' : '')
+        . '<input type="number" name="per_page" min="1" max="1000" step="1" value="' . e((string) $perPage) . '" data-per-page-select aria-label="' . e($aria) . '">'
+        . '</label></div>';
+    return '<div class="pagination-bar hstack justify-between">' . $nav . $selector . '</div>';
 }

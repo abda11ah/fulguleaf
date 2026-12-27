@@ -5,6 +5,7 @@
 </div>
 <form method="get" action="/admin/pages" class="hstack list-search" role="search">
   <input type="hidden" name="lang" value="<?= $e($locale) ?>">
+  <input type="hidden" name="per_page" value="<?= (int) ($perPage ?? 10) ?>">
   <?php if (($sort ?? '') !== ''): ?>
     <input type="hidden" name="sort" value="<?= $e($sort) ?>">
     <input type="hidden" name="dir" value="<?= $e($dir) ?>">
@@ -46,7 +47,7 @@
   </tbody>
 </table>
 </div>
-<?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, (string) $t('manage_pages')) ?>
+<?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, (string) $t('manage_pages'), (int) ($perPage ?? 10), (string) $t('items_per_page')) ?>
 <?php
   $deleteDialogTitle = $t('delete_page_confirm');
   $deleteDialogMessage = $t('delete_confirm_details');

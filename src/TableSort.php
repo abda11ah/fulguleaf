@@ -89,7 +89,7 @@ final class TableSort
         return $cfg['default_order'];
     }
 
-    public static function url(string $entity, string $locale, string $q, ?string $sort, string $dir, string $key): string
+    public static function url(string $entity, string $locale, string $q, ?string $sort, string $dir, string $key, ?int $perPage = null, ?int $page = null): string
     {
         $cfg = self::config($entity);
         $nextDir = ($sort === $key && $dir === 'asc') ? 'desc' : 'asc';
@@ -97,8 +97,14 @@ final class TableSort
         if ($q !== '') {
             $params['q'] = $q;
         }
+        if ($perPage !== null) {
+            $params['per_page'] = $perPage;
+        }
         $params['sort'] = $key;
         $params['dir'] = $nextDir;
+        if ($page !== null && $page > 1) {
+            $params['page'] = $page;
+        }
         return $cfg['path'] . '?' . http_build_query($params);
     }
 
@@ -110,12 +116,15 @@ final class TableSort
         return $dir === 'asc' ? 'ascending' : 'descending';
     }
 
-    public static function pageUrl(string $entity, string $locale, string $q, ?string $sort, string $dir, int $page): string
+    public static function pageUrl(string $entity, string $locale, string $q, ?string $sort, string $dir, int $page, ?int $perPage = null): string
     {
         $cfg = self::config($entity);
         $params = ['lang' => $locale];
         if ($q !== '') {
             $params['q'] = $q;
+        }
+        if ($perPage !== null) {
+            $params['per_page'] = $perPage;
         }
         if ($sort !== null) {
             $params['sort'] = $sort;
@@ -128,7 +137,7 @@ final class TableSort
     }
 
     /** @return array{sort: ?string, dir: string, sortUrl: callable, sortAria: callable} */
-    public static function vars(string $entity, string $locale, string $q, array $query): array
+    public static function vars(string $entity, string $locale, string $q, array $query, ?int $perPage = null, ?int $page = null): array
     {
         $state = self::resolve($entity, $query);
         $sort = $state['sort'];
@@ -136,7 +145,7 @@ final class TableSort
         return [
             'sort' => $sort,
             'dir' => $dir,
-            'sortUrl' => static fn (string $key): string => self::url($entity, $locale, $q, $sort, $dir, $key),
+            'sortUrl' => static fn (string $key): string => self::url($entity, $locale, $q, $sort, $dir, $key, $perPage, $page),
             'sortAria' => static fn (string $key): string => self::aria($sort, $dir, $key),
         ];
     }

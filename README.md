@@ -93,7 +93,7 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
 
 - **Public site:** Clean editorial design with a language selector, search, featured articles, category menus, article cards, pagination, breadcrumbs, and reusable alerts, cards, and forms. Includes a footer with an Admin link.
 - **Content:** Create articles, static pages, categories, and downloadable files. Organize categories in nested levels, choose which articles and pages appear in the main menu, and set article publication dates. Includes a sitemap page and XML sitemap.
-- **Admin:** Log in to manage content, languages, and site settings. Search, sort, and select items in the content lists; edit translations; preview and choose a theme; update the logo and header or footer content; and configure menus, pagination, mobile navigation, CAPTCHA, login, and the database. Deleting a category also removes its subcategories and associated content.
+- **Admin:** Log in to manage content, languages, and site settings. Search, sort, and select items in the content lists; edit translations; preview and choose a theme; update the logo and header or footer content; and configure menus, mobile navigation, CAPTCHA, login, and the database. Items per page is chosen per view via the editable selector next to pagination (stored in the URL `per_page` GET parameter). Deleting a category also removes its subcategories and associated content.
 - **Public SPA**: `/`, `/category/{slug}`, `/article/{slug}`, `/page/{slug}`,
   `/search`, `/sitemap`, `/downloads`; Mujs.js sends
   `X-Requested-With: XMLHttpRequest`, and the server returns `<title>` plus the

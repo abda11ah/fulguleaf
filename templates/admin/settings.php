@@ -86,14 +86,6 @@
   </fieldset>
 
   <fieldset>
-    <legend><?= $e($t('display')) ?></legend>
-    <div data-field>
-      <label for="items_per_page"><?= $e($t('items_per_page')) ?></label>
-      <input id="items_per_page" name="items_per_page" type="number" min="1" max="100" required value="<?= $e($settings['items_per_page'] ?? '6') ?>">
-    </div>
-  </fieldset>
-
-  <fieldset>
     <legend><?= $e($t('captcha')) ?></legend>
     <div data-field>
       <label for="captcha_provider"><?= $e($t('captcha_provider')) ?></label>

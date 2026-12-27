@@ -35,7 +35,7 @@ class PublicController
     public function home(Request $request, Response $response): Response
     {
         $locale = $this->rt->localeFromRequest($request);
-        $perPage = $this->rt->itemsPerPage();
+        $perPage = $this->rt->itemsPerPage($request);
         $total = $this->rt->articles()->count();
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($request->getQueryParams()['page'] ?? '1'), $totalPages));
@@ -49,8 +49,9 @@ class PublicController
             'cards' => $cards,
             'featuredPosts' => $featuredPosts,
             'page' => $page,
+            'perPage' => $perPage,
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => '/?lang=' . rawurlencode($locale) . ($p > 1 ? '&page=' . $p : ''),
+            'pageUrl' => static fn (int $p): string => '/?lang=' . rawurlencode($locale) . '&per_page=' . $perPage . ($p > 1 ? '&page=' . $p : ''),
             'title' => $this->rt->translations()->get('site_title', $locale),
         ];
         return $this->renderPublic($request, 'home', $vars, $locale);
@@ -64,7 +65,7 @@ class PublicController
             throw new NotFoundException($this->rt->translations()->get('category_not_found', $locale));
         }
         $id = (int) $cat['id'];
-        $perPage = $this->rt->itemsPerPage();
+        $perPage = $this->rt->itemsPerPage($request);
         $total = $this->rt->articles()->countByCategory($id);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($request->getQueryParams()['page'] ?? '1'), $totalPages));
@@ -75,8 +76,9 @@ class PublicController
             'pages' => $this->rt->pages()->byCategory($id),
             'articles' => $this->rt->articles()->byCategoryPaginated($id, $perPage, ($page - 1) * $perPage),
             'page' => $page,
+            'perPage' => $perPage,
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => '/category/' . rawurlencode((string) $cat['slug']) . '?lang=' . rawurlencode($locale) . ($p > 1 ? '&page=' . $p : ''),
+            'pageUrl' => static fn (int $p): string => '/category/' . rawurlencode((string) $cat['slug']) . '?lang=' . rawurlencode($locale) . '&per_page=' . $perPage . ($p > 1 ? '&page=' . $p : ''),
             'title' => (string) $cat['name'],
         ];
         return $this->renderPublic($request, 'category', $vars, $locale);
@@ -133,7 +135,7 @@ class PublicController
         $locale = $this->rt->localeFromRequest($request);
         $query = $request->getQueryParams();
         $q = trim((string) (is_string($query['q'] ?? null) ? $query['q'] : ''));
-        $perPage = $this->rt->itemsPerPage();
+        $perPage = $this->rt->itemsPerPage($request);
         $total = $q === '' ? 0 : $this->rt->articles()->count($q);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
@@ -143,8 +145,9 @@ class PublicController
             'pages' => $q === '' ? [] : $this->rt->pages()->search($q),
             'categories' => $q === '' ? [] : $this->rt->categories()->search($q),
             'page' => $page,
+            'perPage' => $perPage,
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => '/search?lang=' . rawurlencode($locale) . '&q=' . rawurlencode($q) . ($p > 1 ? '&page=' . $p : ''),
+            'pageUrl' => static fn (int $p): string => '/search?lang=' . rawurlencode($locale) . '&q=' . rawurlencode($q) . '&per_page=' . $perPage . ($p > 1 ? '&page=' . $p : ''),
             'title' => $this->rt->translations()->get('search', $locale),
         ];
         return $this->renderPublic($request, 'search', $vars, $locale);

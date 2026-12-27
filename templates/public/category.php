@@ -42,6 +42,6 @@
         <?php endforeach; ?>
       </div>
     <?php endif; ?>
-    <?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, (string) $category['name']) ?>
+    <?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, (string) $category['name'], (int) ($perPage ?? 10), (string) $t('items_per_page')) ?>
   </section>
 </main>

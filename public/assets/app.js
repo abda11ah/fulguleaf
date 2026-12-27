@@ -46,22 +46,44 @@
   // popstate renders; regular page changes start at the top.
   var restoringHistory = false;
   var scrollSaveScheduled = false;
+  var PER_PAGE_SCROLL_KEY = 'cwf:per-page-scroll';
+  function captureScrollPosition() {
+    var main = document.querySelector('main.site-main, main.admin-main');
+    return {
+      scrollX: window.scrollX,
+      scrollY: window.scrollY,
+      mainScrollTop: main ? main.scrollTop : 0
+    };
+  }
+  function restoreScrollPosition(pos) {
+    if (!pos || typeof pos !== 'object') {
+      return;
+    }
+    var x = typeof pos.scrollX === 'number' ? pos.scrollX : 0;
+    var y = typeof pos.scrollY === 'number' ? pos.scrollY : 0;
+    window.scrollTo(x, y);
+    var main = document.querySelector('main.site-main, main.admin-main');
+    if (main) {
+      main.scrollTop = typeof pos.mainScrollTop === 'number' ? pos.mainScrollTop : 0;
+    }
+    var app = document.getElementById('app');
+    if (app) {
+      app.scrollTop = 0;
+    }
+  }
   function saveScrollPosition() {
     scrollSaveScheduled = false;
     var state = window.history.state;
     if (!state || !state.mu) {
       return;
     }
-    var main = document.querySelector('main.site-main');
-    var y = window.scrollY;
-    var x = window.scrollX;
-    var mainTop = main ? main.scrollTop : 0;
-    if (state.scrollX === x && state.scrollY === y && state.mainScrollTop === mainTop) {
+    var pos = captureScrollPosition();
+    if (state.scrollX === pos.scrollX && state.scrollY === pos.scrollY && state.mainScrollTop === pos.mainScrollTop) {
       return;
     }
-    state.scrollX = x;
-    state.scrollY = y;
-    state.mainScrollTop = mainTop;
+    state.scrollX = pos.scrollX;
+    state.scrollY = pos.scrollY;
+    state.mainScrollTop = pos.mainScrollTop;
     window.history.replaceState(state, '');
   }
   function scheduleScrollSave() {
@@ -77,35 +99,43 @@
   }
   document.addEventListener('scroll', scheduleScrollSave, { capture: true, passive: true });
 
+  // Restore scroll position saved before a full-page per_page navigation.
+  function takePerPageScroll() {
+    try {
+      var raw = window.sessionStorage.getItem(PER_PAGE_SCROLL_KEY);
+      if (!raw) {
+        return null;
+      }
+      window.sessionStorage.removeItem(PER_PAGE_SCROLL_KEY);
+      var saved = JSON.parse(raw);
+      var current = window.location.pathname + window.location.search + window.location.hash;
+      return saved && saved.url === current ? saved : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  var perPageScroll = takePerPageScroll();
+  if (perPageScroll) {
+    restoreScrollPosition(perPageScroll);
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(function () {
+        restoreScrollPosition(perPageScroll);
+      });
+    }
+  }
+
   document.addEventListener('mu:before-render', function (event) {
     restoringHistory = !!(event && event.detail && event.detail.config && event.detail.config._popstate);
   });
   document.addEventListener('mu:after-render', function (event) {
     var finalUrl = event && event.detail && event.detail.finalUrl ? event.detail.finalUrl : null;
     refreshLanguageSelectors(finalUrl);
-    var main = document.querySelector('main.site-main');
-    var app = document.getElementById('app');
     if (restoringHistory) {
-      var state = window.history.state || {};
-      var x = typeof state.scrollX === 'number' ? state.scrollX : 0;
-      var y = typeof state.scrollY === 'number' ? state.scrollY : 0;
-      window.scrollTo(x, y);
-      if (main) {
-        main.scrollTop = typeof state.mainScrollTop === 'number' ? state.mainScrollTop : 0;
-      }
-      if (app) {
-        app.scrollTop = 0;
-      }
+      restoreScrollPosition(window.history.state || {});
       restoringHistory = false;
       return;
     }
-    window.scrollTo(0, 0);
-    if (main) {
-      main.scrollTop = 0;
-    }
-    if (app) {
-      app.scrollTop = 0;
-    }
+    restoreScrollPosition({ scrollX: 0, scrollY: 0, mainScrollTop: 0 });
   });
   window.addEventListener('popstate', function () {
     refreshLanguageSelectors();
@@ -182,5 +212,38 @@
       event.stopImmediatePropagation();
     }
   }, true);
+
+  // Items-per-page selector: store the chosen value only in the GET URL
+  // (per_page), preserving current query parameters and resetting pagination.
+  document.querySelectorAll('[data-per-page-select]').forEach(function (input) {
+    function applyPerPage() {
+      var raw = String(input.value || '').trim();
+      if (!/^\d+$/.test(raw) || parseInt(raw, 10) < 1) {
+        input.value = input.defaultValue || '10';
+        return;
+      }
+      var n = Math.min(parseInt(raw, 10), 1000);
+      var url = new URL(window.location.href);
+      url.searchParams.set('per_page', String(n));
+      url.searchParams.delete('page');
+      var next = url.pathname + url.search + url.hash;
+      var current = window.location.pathname + window.location.search + window.location.hash;
+      if (next !== current) {
+        try {
+          var pos = captureScrollPosition();
+          pos.url = next;
+          window.sessionStorage.setItem(PER_PAGE_SCROLL_KEY, JSON.stringify(pos));
+        } catch (e) {}
+        window.location.href = next;
+      }
+    }
+    input.addEventListener('change', applyPerPage);
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        applyPerPage();
+      }
+    });
+  });
 
 })();

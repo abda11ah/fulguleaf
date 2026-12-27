@@ -5,6 +5,7 @@
 </div>
 <form method="get" action="/admin/downloads" class="hstack list-search" role="search">
   <input type="hidden" name="lang" value="<?= $e($locale) ?>">
+  <input type="hidden" name="per_page" value="<?= (int) ($perPage ?? 10) ?>">
   <?php if (($sort ?? '') !== ''): ?>
     <input type="hidden" name="sort" value="<?= $e($sort) ?>">
     <input type="hidden" name="dir" value="<?= $e($dir) ?>">
@@ -44,7 +45,7 @@
   </tbody>
 </table>
 </div>
-<?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, (string) $t('manage_downloads')) ?>
+<?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, (string) $t('manage_downloads'), (int) ($perPage ?? 10), (string) $t('items_per_page')) ?>
 <?php
   $deleteDialogTitle = $t('delete_download_confirm');
   $deleteDialogMessage = $t('delete_confirm_details');

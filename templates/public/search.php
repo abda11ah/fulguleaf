@@ -3,6 +3,7 @@
     <h2><?= $e($t('search')) ?></h2>
     <form class="hstack" method="get" action="/search" role="search">
       <input type="hidden" name="lang" value="<?= $e($locale) ?>">
+      <input type="hidden" name="per_page" value="<?= (int) ($perPage ?? 10) ?>">
       <input type="search" name="q" value="<?= $e($q) ?>" placeholder="<?= $e($t('search_placeholder')) ?>" aria-label="<?= $e($t('search')) ?>">
       <button type="submit" class="small"><?= $e($t('search')) ?></button>
     </form>
@@ -45,6 +46,6 @@
         </div>
       </section>
     <?php endif; ?>
-    <?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, (string) $t('search')) ?>
+    <?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, (string) $t('search'), (int) ($perPage ?? 10), (string) $t('items_per_page')) ?>
   <?php endif; ?>
 </main>

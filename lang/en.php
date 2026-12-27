@@ -67,7 +67,6 @@ return array (
   'invalid_theme' => 'Invalid theme.',
   'invalid_credentials' => 'Invalid username or password.',
   'items_per_page' => 'Items per page',
-  'items_per_page_invalid' => 'Items per page must be between 1 and 100.',
   'language' => 'Language',
   'language_name' => 'English',
   'latest_articles' => 'Latest articles',
