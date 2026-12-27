@@ -83,7 +83,26 @@ class Settings
     /** @return list<string> */
     public static function themes(): array
     {
-        return ['default', 'light', 'dark', 'sepia', 'ocean', 'forest'];
+        return ['default', 'light', 'dark', 'sepia', 'ocean', 'forest', 'slate', 'stone', 'rose', 'blue', 'green', 'orange'];
+    }
+
+    /** @return array{ring: string, fill: string, highlight: string} */
+    public static function themeSwatch(string $theme): array
+    {
+        return match ($theme) {
+            'light' => ['ring' => '#d6d3d1', 'fill' => '#ffffff', 'highlight' => '#d9491d'],
+            'dark' => ['ring' => '#27272a', 'fill' => '#18181b', 'highlight' => '#a1a1aa'],
+            'sepia' => ['ring' => '#7a4f1d', 'fill' => '#e6d3ae', 'highlight' => '#f8f1e3'],
+            'ocean' => ['ring' => '#0f4c81', 'fill' => '#4a9bd1', 'highlight' => '#d6ecfa'],
+            'forest' => ['ring' => '#1f3d28', 'fill' => '#2f5e3b', 'highlight' => '#7fce8b'],
+            'slate' => ['ring' => '#0f172a', 'fill' => '#334155', 'highlight' => '#cbd5e1'],
+            'stone' => ['ring' => '#44403c', 'fill' => '#78716c', 'highlight' => '#e7e5e4'],
+            'rose' => ['ring' => '#9f1239', 'fill' => '#fb7185', 'highlight' => '#ffe4e6'],
+            'blue' => ['ring' => '#1d4ed8', 'fill' => '#60a5fa', 'highlight' => '#dbeafe'],
+            'green' => ['ring' => '#15803d', 'fill' => '#4ade80', 'highlight' => '#dcfce7'],
+            'orange' => ['ring' => '#c2410c', 'fill' => '#fb923c', 'highlight' => '#ffedd5'],
+            default => ['ring' => '#b83c16', 'fill' => '#f26a3d', 'highlight' => '#ffd7c2'],
+        };
     }
 
     public static function resolveTheme(?string $value): string

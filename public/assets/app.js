@@ -159,13 +159,14 @@
     });
   });
 
-  // Theme selector: instant preview only, persisted when the settings form is saved.
-  var themeSelect = document.getElementById('theme');
-  if (themeSelect) {
-    themeSelect.addEventListener('change', function () {
-      document.documentElement.setAttribute('data-theme', themeSelect.value);
+  // Theme swatches: instant preview only, persisted when the settings form is saved.
+  document.querySelectorAll('input[type="radio"][name="theme"]').forEach(function (input) {
+    input.addEventListener('change', function () {
+      if (input.checked) {
+        document.documentElement.setAttribute('data-theme', input.value);
+      }
     });
-  }
+  });
 
   // Submenus are pure HTML <details>; close siblings/outside clicks minimally.
   // oat.ink owns the hamburger toggle (data-sidebar-toggle / data-sidebar-open);

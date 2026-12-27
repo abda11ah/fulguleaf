@@ -18,12 +18,21 @@
   <fieldset>
     <legend><?= $e($t('appearance')) ?></legend>
     <div data-field>
-      <label for="theme"><?= $e($t('theme')) ?></label>
-      <select id="theme" name="theme">
+      <span class="field-label"><?= $e($t('theme')) ?></span>
+      <div class="theme-swatches" role="radiogroup" aria-label="<?= $e($t('theme')) ?>">
+        <?php $selectedTheme = (string) ($settings['theme'] ?? 'default'); ?>
         <?php foreach ($themes as $theme): ?>
-          <option value="<?= $e($theme) ?>" <?= ($settings['theme'] ?? 'default') === $theme ? 'selected' : '' ?>><?= $e($theme) ?></option>
+          <?php $swatch = \Fulguleaf\Settings::themeSwatch($theme); ?>
+          <label class="theme-swatch" title="<?= $e($theme) ?>">
+            <input type="radio" name="theme" value="<?= $e($theme) ?>" <?= $selectedTheme === $theme ? 'checked' : '' ?>>
+            <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+              <circle cx="24" cy="24" r="22" fill="<?= $e($swatch['ring']) ?>"></circle>
+              <circle cx="24" cy="24" r="16" fill="<?= $e($swatch['fill']) ?>" stroke="<?= $e($swatch['highlight']) ?>" stroke-width="2"></circle>
+            </svg>
+            <span class="visually-hidden"><?= $e($theme) ?></span>
+          </label>
         <?php endforeach; ?>
-      </select>
+      </div>
       <span data-hint><?= $e($t('theme_preview_hint')) ?></span>
     </div>
   </fieldset>
