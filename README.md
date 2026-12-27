@@ -151,9 +151,10 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
 - `templates/` — public and admin PHP templates
 - `public/assets/` — vendored `mu.min.js`, `mu-setup.js`, `oat.min.css/.js`,
   `trix.js/.css`, plus `app.css` (theme/layout), `app.js` (live theme preview,
-  dynamic language dropdowns, minimal submenu handling, native-navigation guard,
-  slug AJAX autocomplete) and `trix-custom.js` (Trix toolbar/source/image/alignment
-  customizations loaded only on editor pages)
+  dynamic language dropdowns, minimal submenu handling, native-navigation guard),
+  `slug-autocomplete.js` (loaded on admin pages, active on new article/page/category forms) and
+  `trix-custom.js` (Trix toolbar/source/image/alignment customizations loaded only
+  on editor pages)
 - `config/` — SQL schema/seed scripts (SQLite and MariaDB)
 - `lang/` — editable language files
 - `storage/` — runtime database/config/secrets/uploads/downloads (git-ignored, owner-only)

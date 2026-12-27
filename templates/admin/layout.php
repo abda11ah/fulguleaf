@@ -107,6 +107,7 @@ $languageSelect = static function (string $id = '') use ($e, $t, $locale, $local
 </main>
 <script src="/assets/oat.min.js"></script>
 <script src="/assets/app.js"></script>
+<script src="/assets/slug-autocomplete.js"></script>
 <?php if (!empty($trix)): ?>
 <script src="/assets/trix-custom.js"></script>
 <script src="/assets/trix.js"></script>
