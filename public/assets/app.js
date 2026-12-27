@@ -46,13 +46,18 @@
   // popstate renders; regular page changes start at the top.
   var restoringHistory = false;
   var scrollSaveScheduled = false;
-  var PER_PAGE_SCROLL_KEY = 'cwf:per-page-scroll';
+  function tableScrollContainer() {
+    var table = document.querySelector('[data-admin-table]');
+    return table ? table.closest('.table') : null;
+  }
   function captureScrollPosition() {
     var main = document.querySelector('main.site-main, main.admin-main');
+    var tableWrap = tableScrollContainer();
     return {
       scrollX: window.scrollX,
       scrollY: window.scrollY,
-      mainScrollTop: main ? main.scrollTop : 0
+      mainScrollTop: main ? main.scrollTop : 0,
+      tableScrollLeft: tableWrap ? tableWrap.scrollLeft : 0
     };
   }
   function restoreScrollPosition(pos) {
@@ -66,6 +71,10 @@
     if (main) {
       main.scrollTop = typeof pos.mainScrollTop === 'number' ? pos.mainScrollTop : 0;
     }
+    var tableWrap = tableScrollContainer();
+    if (tableWrap) {
+      tableWrap.scrollLeft = typeof pos.tableScrollLeft === 'number' ? pos.tableScrollLeft : 0;
+    }
     var app = document.getElementById('app');
     if (app) {
       app.scrollTop = 0;
@@ -78,12 +87,13 @@
       return;
     }
     var pos = captureScrollPosition();
-    if (state.scrollX === pos.scrollX && state.scrollY === pos.scrollY && state.mainScrollTop === pos.mainScrollTop) {
+    if (state.scrollX === pos.scrollX && state.scrollY === pos.scrollY && state.mainScrollTop === pos.mainScrollTop && state.tableScrollLeft === pos.tableScrollLeft) {
       return;
     }
     state.scrollX = pos.scrollX;
     state.scrollY = pos.scrollY;
     state.mainScrollTop = pos.mainScrollTop;
+    state.tableScrollLeft = pos.tableScrollLeft;
     window.history.replaceState(state, '');
   }
   function scheduleScrollSave() {
@@ -99,29 +109,33 @@
   }
   document.addEventListener('scroll', scheduleScrollSave, { capture: true, passive: true });
 
-  // Restore scroll position saved before a full-page per_page navigation.
-  function takePerPageScroll() {
+  // Full-page navigations that keep their scroll position (per_page, language):
+  // store the position in the target history entry, reload, then restore once.
+  function navigateWithScrollRestore(target) {
     try {
-      var raw = window.sessionStorage.getItem(PER_PAGE_SCROLL_KEY);
-      if (!raw) {
-        return null;
-      }
-      window.sessionStorage.removeItem(PER_PAGE_SCROLL_KEY);
-      var saved = JSON.parse(raw);
-      var current = window.location.pathname + window.location.search + window.location.hash;
-      return saved && saved.url === current ? saved : null;
+      var url = new URL(target, window.location.origin);
+      var state = Object.assign({}, window.history.state || {}, captureScrollPosition(), { cwfScrollRestore: true });
+      window.history.replaceState(state, '', url.pathname + url.search + url.hash);
+      window.location.reload();
     } catch (e) {
-      return null;
+      window.location.href = target;
     }
   }
-  var perPageScroll = takePerPageScroll();
-  if (perPageScroll) {
-    restoreScrollPosition(perPageScroll);
+  var restoredScroll = window.history.state;
+  if (restoredScroll && restoredScroll.cwfScrollRestore === true) {
+    restoreScrollPosition(restoredScroll);
     if (typeof window.requestAnimationFrame === 'function') {
       window.requestAnimationFrame(function () {
-        restoreScrollPosition(perPageScroll);
+        restoreScrollPosition(restoredScroll);
       });
     }
+    var cleaned = Object.assign({}, restoredScroll);
+    delete cleaned.cwfScrollRestore;
+    delete cleaned.scrollX;
+    delete cleaned.scrollY;
+    delete cleaned.mainScrollTop;
+    delete cleaned.tableScrollLeft;
+    window.history.replaceState(cleaned, '');
   }
 
   document.addEventListener('mu:before-render', function (event) {
@@ -151,10 +165,9 @@
           code = null;
         }
       }
-      if (code) {
-        window.location.href = localeSwitchUrl(code);
-      } else if (select.value) {
-        window.location.href = select.value;
+      var target = code ? localeSwitchUrl(code) : select.value;
+      if (target) {
+        navigateWithScrollRestore(target);
       }
     });
   });
@@ -205,6 +218,15 @@
       return;
     }
     var href = anchor.getAttribute('href') || '';
+    if (anchor.matches('[data-table-sort-button]')
+        && href !== ''
+        && event.button === 0
+        && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      navigateWithScrollRestore(href);
+      return;
+    }
     if (isNativeOnlyUrl(href)) {
       event.stopImmediatePropagation();
     }
@@ -233,12 +255,7 @@
       var next = url.pathname + url.search + url.hash;
       var current = window.location.pathname + window.location.search + window.location.hash;
       if (next !== current) {
-        try {
-          var pos = captureScrollPosition();
-          pos.url = next;
-          window.sessionStorage.setItem(PER_PAGE_SCROLL_KEY, JSON.stringify(pos));
-        } catch (e) {}
-        window.location.href = next;
+        navigateWithScrollRestore(next);
       }
     }
     input.addEventListener('change', applyPerPage);
