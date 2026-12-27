@@ -4,7 +4,7 @@ $headerHtml = $header_html ?? '';
 ?>
 <header class="site-header" data-topnav>
   <div class="container hstack justify-between header-inner">
-    <button type="button" data-sidebar-toggle class="outline" aria-label="<?= $e($t('toggle_menu')) ?>">☰</button>
+    <button type="button" data-sidebar-toggle class="outline" aria-label="<?= $e($t('toggle_menu')) ?>"><?= \Fulguleaf\menuToggleIcon() ?></button>
     <a class="brand hstack unstyled" href="/?lang=<?= $e($locale) ?>">
       <?php if ($logoUrl !== ''): ?>
         <img class="site-logo" src="<?= $e($logoUrl) ?>" alt="<?= $e($t('site_title')) ?>">
@@ -14,9 +14,7 @@ $headerHtml = $header_html ?? '';
       <span class="brand-name"><?= $e($t('site_title')) ?></span>
     </a>
     <nav class="site-nav" aria-label="Main navigation">
-      <ul class="unstyled hstack nav-list">
-        <?php include __DIR__ . '/_menu_items.php'; ?>
-      </ul>
+      <?php include __DIR__ . '/_top_nav.php'; ?>
     </nav>
     <form class="header-search hstack" method="get" action="/search" role="search">
       <input type="hidden" name="lang" value="<?= $e($locale) ?>">

@@ -177,8 +177,11 @@
     });
   }
   document.addEventListener('click', function (event) {
+    var group = event.target && event.target.closest ? event.target.closest('.submenu-group') : null;
     document.querySelectorAll('header[data-topnav] nav details[open], aside[data-sidebar] nav details[open]').forEach(function (details) {
-      if (!details.contains(event.target)) {
+      var container = details.closest('.submenu-group') || details.closest('.nav-tab-combo') || details;
+      var inGroup = group && (container === group || container.contains(event.target));
+      if (!details.contains(event.target) && !inGroup) {
         details.removeAttribute('open');
       }
     });

@@ -48,7 +48,7 @@ $languageSelect = static function (string $id = '') use ($e, $t, $locale, $local
   <div class="container">
     <div class="hstack justify-between admin-topline">
       <?php if ($sidebar): ?>
-        <button type="button" data-sidebar-toggle class="outline" aria-label="<?= $e($t('toggle_menu')) ?>">☰</button>
+        <button type="button" data-sidebar-toggle class="outline" aria-label="<?= $e($t('toggle_menu')) ?>"><?= \Fulguleaf\menuToggleIcon() ?></button>
       <?php endif; ?>
       <h1><a class="unstyled" href="<?= !empty($admin) ? '/admin?lang=' . $e($locale) : '/?lang=' . $e($locale) ?>"><?= $e($t('admin_title')) ?></a></h1>
       <div class="hstack admin-tools">
@@ -67,12 +67,16 @@ $languageSelect = static function (string $id = '') use ($e, $t, $locale, $local
     </div>
     <?php if ($sidebar): ?>
       <nav class="admin-tabs" aria-label="Admin navigation">
-        <div role="tablist">
-          <?php foreach ($tabs as [$href, $labelKey, $exact]): ?>
-            <a role="tab" aria-selected="<?= $isActive($href) ? 'true' : 'false' ?>" href="<?= $e($href) ?>?lang=<?= $e($locale) ?>"><?= $e($t($labelKey)) ?></a>
-          <?php endforeach; ?>
-          <a role="tab" aria-selected="false" href="/?lang=<?= $e($locale) ?>" target="_blank"><?= $e($t('view_site')) ?></a>
-        </div>
+        <ot-tabs class="admin-tabs-wrap">
+          <div role="tablist">
+            <?php foreach ($tabs as [$href, $labelKey, $exact]): ?>
+              <a role="tab" aria-selected="<?= $isActive($href) ? 'true' : 'false' ?>" href="<?= $e($href) ?>?lang=<?= $e($locale) ?>"><?= $e($t($labelKey)) ?></a>
+            <?php endforeach; ?>
+            <a role="tab" aria-selected="false" href="/?lang=<?= $e($locale) ?>" target="_blank"><?= $e($t('view_site')) ?></a>
+          </div>
+          <?php foreach ($tabs as $tab): ?><div role="tabpanel" class="tab-panel-placeholder" hidden></div><?php endforeach; ?>
+          <div role="tabpanel" class="tab-panel-placeholder" hidden></div>
+        </ot-tabs>
       </nav>
     <?php endif; ?>
   </div>

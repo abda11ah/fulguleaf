@@ -105,3 +105,18 @@ function renderPagination(int $page, int $totalPages, callable $url, string $lab
         . '</label></div>';
     return '<div class="pagination-bar hstack justify-between">' . $nav . $selector . '</div>';
 }
+
+function menuToggleIcon(): string
+{
+    return '<svg class="menu-toggle-icon" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" aria-hidden="true" focusable="false">'
+        . '<g class="menu-lines">'
+        . '<line class="menu-line" x1="4" y1="6" x2="20" y2="6"></line>'
+        . '<line class="menu-line" x1="4" y1="12" x2="20" y2="12"></line>'
+        . '<line class="menu-line" x1="4" y1="18" x2="20" y2="18"></line>'
+        . '</g>'
+        . '<g class="menu-cross" aria-hidden="true">'
+        . '<line class="menu-line" x1="5" y1="5" x2="19" y2="19"></line>'
+        . '<line class="menu-line" x1="19" y1="5" x2="5" y2="19"></line>'
+        . '</g>'
+        . '</svg>';
+}

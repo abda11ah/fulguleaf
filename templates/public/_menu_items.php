@@ -6,10 +6,9 @@ $renderMenuNodes = function (array $nodes) use (&$renderMenuNodes, $e, $locale):
         $url = '/category/' . $e($node['slug']) . '?lang=' . $e($locale);
         $children = $node['children'] ?? [];
         if ($children) {
-            $out .= '<li><details><summary>' . $e($node['name']) . '</summary><menu class="submenu-list">';
-            $out .= '<li><a href="' . $url . '">' . $e($node['name']) . '</a></li>';
-            $out .= $renderMenuNodes($children);
-            $out .= '</menu></details></li>';
+            $out .= '<li class="submenu-group"><a href="' . $url . '">' . $e($node['name']) . '</a>'
+                . '<details class="submenu-nested"><summary aria-label="' . $e($node['name']) . '"></summary></details>'
+                . '<menu class="submenu-list">' . $renderMenuNodes($children) . '</menu></li>';
         } else {
             $out .= '<li><a href="' . $url . '">' . $e($node['name']) . '</a></li>';
         }
