@@ -12,6 +12,15 @@
     <label for="slug"><?= $e($t('slug')) ?></label>
     <input id="slug" name="slug" value="<?= $e($old['slug'] ?? '') ?>">
   </div>
+  <div data-field>
+    <label for="category_id"><?= $e($t('category')) ?></label>
+    <select id="category_id" name="category_id" required>
+      <option value=""><?= $e($t('choose_category')) ?></option>
+      <?php foreach ($categories as $cat): ?>
+        <option value="<?= (int) $cat['id'] ?>" <?= ((string) ($old['category_id'] ?? '') === (string) $cat['id']) ? 'selected' : '' ?>><?= $e($cat['name']) ?></option>
+      <?php endforeach; ?>
+    </select>
+  </div>
   <input type="hidden" name="in_menu" value="0">
   <div data-field>
     <label><input type="checkbox" name="in_menu" value="1" <?= !empty($old['in_menu']) ? 'checked' : '' ?>> <?= $e($t('in_menu')) ?></label>

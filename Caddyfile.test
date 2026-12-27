@@ -1,0 +1,17 @@
+{
+	frankenphp
+}
+
+:8080 {
+	encode zstd gzip
+	route {
+		@assets path /assets/*
+		file_server @assets {
+			root /app/public
+		}
+		rewrite index.php
+		php {
+			root /app
+		}
+	}
+}

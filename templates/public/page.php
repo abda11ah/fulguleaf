@@ -2,6 +2,10 @@
   <nav class="breadcrumbs" aria-label="Breadcrumb">
     <ol class="unstyled hstack">
       <li><a class="unstyled" href="/?lang=<?= $e($locale) ?>"><?= $e($t('breadcrumb_home')) ?></a></li>
+      <?php foreach (($breadcrumbs ?? []) as $crumb): ?>
+        <li aria-hidden="true">/</li>
+        <li><a class="unstyled" href="/category/<?= $e($crumb['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($crumb['name']) ?></a></li>
+      <?php endforeach; ?>
       <li aria-hidden="true">/</li>
       <li aria-current="page"><strong><?= $e($page['title']) ?></strong></li>
     </ol>

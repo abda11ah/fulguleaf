@@ -501,19 +501,21 @@ class AdminController
     {
         $vars = [
             'page' => null,
+            'categories' => $this->rt->categories()->all(),
             'error' => null,
-            'old' => ['title' => '', 'slug' => '', 'body_html' => '', 'in_menu' => 1],
+            'old' => ['title' => '', 'slug' => '', 'category_id' => '', 'body_html' => '', 'in_menu' => 1],
         ];
         return $this->render($request, 'page_form', $vars, 'new_page', 200, true);
     }
 
-    /** @return array{title: string, slug: string, body: string, in_menu: bool} */
+    /** @return array{title: string, slug: string, category_id: int, body: string, in_menu: bool} */
     private function pageInput(Request $request): array
     {
         $data = (array) $request->getParsedBody();
         return [
             'title' => trim((string) ($data['title'] ?? '')),
             'slug' => trim((string) ($data['slug'] ?? '')),
+            'category_id' => (int) ($data['category_id'] ?? 0),
             'body' => (string) ($data['body'] ?? ''),
             'in_menu' => Settings::bool((string) ($data['in_menu'] ?? '0')),
         ];
@@ -523,16 +525,27 @@ class AdminController
     {
         $locale = $this->rt->localeFromRequest($request);
         $in = $this->pageInput($request);
-        $old = ['title' => $in['title'], 'slug' => $in['slug'], 'body_html' => $in['body'], 'in_menu' => $in['in_menu'] ? 1 : 0];
+        $old = [
+            'title' => $in['title'], 'slug' => $in['slug'], 'category_id' => $in['category_id'] ?: '',
+            'body_html' => $in['body'], 'in_menu' => $in['in_menu'] ? 1 : 0,
+        ];
         try {
             if ($in['title'] === '') {
                 throw new ValidationException($this->rt->translations()->get('title_required', $locale));
             }
+            if ($this->rt->categories()->find($in['category_id']) === null) {
+                throw new ValidationException($this->rt->translations()->get('category_required', $locale));
+            }
             $repo = $this->rt->pages();
             $slug = Slug::resolve($in['slug'], $in['title'], fn (string $s): bool => $repo->slugExists($s));
-            $repo->create($in['title'], $slug, RichText::sanitize($in['body']), $in['in_menu']);
+            $repo->create($in['category_id'], $in['title'], $slug, RichText::sanitize($in['body']), $in['in_menu']);
         } catch (ValidationException $e) {
-            $vars = ['page' => null, 'error' => $e->getMessage(), 'old' => $old];
+            $vars = [
+                'page' => null,
+                'categories' => $this->rt->categories()->all(),
+                'error' => $e->getMessage(),
+                'old' => $old,
+            ];
             return $this->render($request, 'page_form', $vars, 'new_page', 422, true);
         }
         $this->flash('success', $this->rt->translations()->get('saved', $locale));
@@ -547,7 +560,12 @@ class AdminController
         }
         $old = $page;
         $old['body_html'] = $page['body_html'] ?? '';
-        $vars = ['page' => $page, 'error' => null, 'old' => $old];
+        $vars = [
+            'page' => $page,
+            'categories' => $this->rt->categories()->all(),
+            'error' => null,
+            'old' => $old,
+        ];
         return $this->render($request, 'page_form', $vars, 'edit_page', 200, true);
     }
 
@@ -560,19 +578,30 @@ class AdminController
             throw new NotFoundException($this->rt->translations()->get('page_not_found', $locale));
         }
         $in = $this->pageInput($request);
-        $old = ['id' => $id, 'title' => $in['title'], 'slug' => $in['slug'], 'body_html' => $in['body'], 'in_menu' => $in['in_menu'] ? 1 : 0];
+        $old = [
+            'id' => $id, 'title' => $in['title'], 'slug' => $in['slug'], 'category_id' => $in['category_id'] ?: '',
+            'body_html' => $in['body'], 'in_menu' => $in['in_menu'] ? 1 : 0,
+        ];
         try {
             if ($in['title'] === '') {
                 throw new ValidationException($this->rt->translations()->get('title_required', $locale));
+            }
+            if ($this->rt->categories()->find($in['category_id']) === null) {
+                throw new ValidationException($this->rt->translations()->get('category_required', $locale));
             }
             $repo = $this->rt->pages();
             $finalSlug = Slug::resolve($in['slug'], $in['title'], fn (string $s): bool => $repo->slugExists($s, $id));
             if ($in['slug'] !== '' && Slug::normalize($in['slug']) === (string) $page['slug']) {
                 $finalSlug = (string) $page['slug'];
             }
-            $repo->update($id, $in['title'], $finalSlug, RichText::sanitize($in['body']), $in['in_menu']);
+            $repo->update($id, $in['category_id'], $in['title'], $finalSlug, RichText::sanitize($in['body']), $in['in_menu']);
         } catch (ValidationException $e) {
-            $vars = ['page' => $page, 'error' => $e->getMessage(), 'old' => $old];
+            $vars = [
+                'page' => $page,
+                'categories' => $this->rt->categories()->all(),
+                'error' => $e->getMessage(),
+                'old' => $old,
+            ];
             return $this->render($request, 'page_form', $vars, 'edit_page', 422, true);
         }
         $this->flash('success', $this->rt->translations()->get('saved', $locale));
@@ -871,7 +900,7 @@ class AdminController
 
     public function settings(Request $request, Response $response): Response
     {
-        return $this->render($request, 'settings', $this->settingsVars(), 'settings');
+        return $this->render($request, 'settings', $this->settingsVars(), 'settings', 200, true);
     }
 
     private function storeLogo(UploadedFileInterface $file, string $locale): string
@@ -993,7 +1022,7 @@ class AdminController
         } catch (ValidationException $e) {
             $vars = $this->settingsVars();
             $vars['error'] = $e->getMessage();
-            return $this->render($request, 'settings', $vars, 'settings', 422);
+            return $this->render($request, 'settings', $vars, 'settings', 422, true);
         }
         $this->flash('success', $this->rt->translations()->get('saved', $locale));
         return redirect($response, '/admin/settings?lang=' . rawurlencode($locale));
@@ -1001,7 +1030,7 @@ class AdminController
 
     public function passwordForm(Request $request, Response $response): Response
     {
-        return $this->render($request, 'settings', $this->settingsVars(), 'settings');
+        return $this->render($request, 'settings', $this->settingsVars(), 'settings', 200, true);
     }
 
     public function passwordSave(Request $request, Response $response): Response
@@ -1016,7 +1045,7 @@ class AdminController
         } catch (ValidationException $e) {
             $vars = $this->settingsVars();
             $vars['password_error'] = $e->getMessage();
-            return $this->render($request, 'settings', $vars, 'settings', 422);
+            return $this->render($request, 'settings', $vars, 'settings', 422, true);
         }
         $this->flash('success', $this->rt->translations()->get('password_changed', $locale));
         return redirect($response, '/admin/settings?lang=' . rawurlencode($locale) . '#password');

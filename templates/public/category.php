@@ -19,6 +19,16 @@
       </ul>
     </section>
   <?php endif; ?>
+  <?php if (!empty($pages)): ?>
+    <section class="section-block">
+      <h3><?= $e($t('pages')) ?></h3>
+      <ul class="unstyled vstack">
+        <?php foreach ($pages as $pageItem): ?>
+          <li><a href="/page/<?= $e($pageItem['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($pageItem['title']) ?></a></li>
+        <?php endforeach; ?>
+      </ul>
+    </section>
+  <?php endif; ?>
   <section class="section-block">
     <h3><?= $e($t('articles')) ?></h3>
     <?php if (!$articles): ?>

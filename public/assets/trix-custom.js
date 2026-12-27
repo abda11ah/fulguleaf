@@ -247,8 +247,11 @@ function toggleTrixSource(editor, button) {
   }
 }
 function getTrixImageInput(editor) {
-  var form = editor.closest('form');
-  var input = form ? form.querySelector('.trix-image-upload-input') : null;
+  var container = editor.parentElement;
+  var input = container ? container.querySelector('.trix-image-upload-input') : null;
+  if (input && input._trixEditor && input._trixEditor !== editor) {
+    input = null;
+  }
   if (!input) {
     input = document.createElement('input');
     input.type = 'file';
@@ -258,6 +261,7 @@ function getTrixImageInput(editor) {
     input.setAttribute('aria-label', getTrixLabels(editor).insert_image);
     editor.parentNode.insertBefore(input, editor.nextSibling);
   }
+  input._trixEditor = editor;
   if (!input._trixBound) {
     input._trixBound = true;
     input.addEventListener('change', function () {

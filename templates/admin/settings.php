@@ -2,6 +2,17 @@
 <?php if (!empty($error)): ?>
   <p role="alert" data-variant="danger"><?= $e($error) ?></p>
 <?php endif; ?>
+<?php $trixLabels = json_encode([
+  'source' => $t('trix_source'),
+  'source_hint' => $t('trix_source_hint'),
+  'insert_image' => $t('trix_insert_image'),
+  'invalid_image' => $t('trix_image_invalid'),
+  'upload_failed' => $t('upload_failed'),
+  'align_left' => $t('trix_align_left'),
+  'align_center' => $t('trix_align_center'),
+  'align_right' => $t('trix_align_right'),
+  'align_justify' => $t('trix_align_justify'),
+], JSON_UNESCAPED_UNICODE); ?>
 <form method="post" action="/admin/settings?lang=<?= $e($locale) ?>" enctype="multipart/form-data">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <fieldset>
@@ -20,12 +31,16 @@
   <fieldset>
     <legend><?= $e($t('website')) ?></legend>
     <div data-field>
-      <label for="header_html"><?= $e($t('header_html')) ?></label>
-      <textarea id="header_html" name="header_html"><?= $e($settings['header_html'] ?? '') ?></textarea>
+      <span class="field-label"><?= $e($t('header_html')) ?></span>
+      <input id="header_html" type="hidden" name="header_html" value="<?= $e($settings['header_html'] ?? '') ?>">
+      <trix-editor input="header_html" aria-label="<?= $e($t('header_html')) ?>" data-trix-labels="<?= $e($trixLabels) ?>" data-trix-upload-url="<?= $e('/admin/trix-upload?lang=' . $locale) ?>"></trix-editor>
+      <input type="file" class="trix-image-upload-input visually-hidden" accept="image/png,image/jpeg,image/gif,image/webp" tabindex="-1" aria-label="<?= $e($t('trix_insert_image')) ?>">
     </div>
     <div data-field>
-      <label for="footer_html"><?= $e($t('footer_html')) ?></label>
-      <textarea id="footer_html" name="footer_html"><?= $e($settings['footer_html'] ?? '') ?></textarea>
+      <span class="field-label"><?= $e($t('footer_html')) ?></span>
+      <input id="footer_html" type="hidden" name="footer_html" value="<?= $e($settings['footer_html'] ?? '') ?>">
+      <trix-editor input="footer_html" aria-label="<?= $e($t('footer_html')) ?>" data-trix-labels="<?= $e($trixLabels) ?>" data-trix-upload-url="<?= $e('/admin/trix-upload?lang=' . $locale) ?>"></trix-editor>
+      <input type="file" class="trix-image-upload-input visually-hidden" accept="image/png,image/jpeg,image/gif,image/webp" tabindex="-1" aria-label="<?= $e($t('trix_insert_image')) ?>">
     </div>
     <div data-field>
       <label for="logo_file"><?= $e($t('logo')) ?></label>

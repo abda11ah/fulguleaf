@@ -44,12 +44,14 @@ CREATE TABLE articles (
 
 CREATE TABLE pages (
     id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    category_id INT NULL,
     title VARCHAR(255) NOT NULL,
     slug VARCHAR(190) NOT NULL UNIQUE,
     body_html MEDIUMTEXT NOT NULL,
     in_menu TINYINT(1) NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL,
-    updated_at DATETIME NOT NULL
+    updated_at DATETIME NOT NULL,
+    CONSTRAINT fk_pages_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE downloads (

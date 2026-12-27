@@ -12,12 +12,13 @@
 <?php else: ?>
 <div class="table">
 <table>
-  <thead><tr><th><?= $e($t('title')) ?></th><th><?= $e($t('slug')) ?></th><th><?= $e($t('in_menu')) ?></th><th><?= $e($t('actions')) ?></th></tr></thead>
+  <thead><tr><th><?= $e($t('title')) ?></th><th><?= $e($t('slug')) ?></th><th><?= $e($t('category')) ?></th><th><?= $e($t('in_menu')) ?></th><th><?= $e($t('actions')) ?></th></tr></thead>
   <tbody>
   <?php foreach ($items as $pageItem): ?>
     <tr>
       <td><?= $e($pageItem['title']) ?></td>
       <td><?= $e($pageItem['slug']) ?></td>
+      <td><?= $e($pageItem['category_name'] ?? '') ?></td>
       <td><?= !empty($pageItem['in_menu']) ? $e($t('yes')) : '—' ?></td>
       <td class="hstack">
         <a href="/admin/pages/<?= (int) $pageItem['id'] ?>/edit?lang=<?= $e($locale) ?>"><?= $e($t('edit')) ?></a>

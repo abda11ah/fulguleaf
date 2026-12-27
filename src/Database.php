@@ -153,6 +153,7 @@ class Database
                 }
                 $pdo->exec('CREATE TABLE IF NOT EXISTS pages (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    category_id INTEGER NULL REFERENCES categories(id) ON DELETE SET NULL,
                     title TEXT NOT NULL,
                     slug TEXT NOT NULL UNIQUE,
                     body_html TEXT NOT NULL DEFAULT \'\',
@@ -160,6 +161,13 @@ class Database
                     created_at TEXT NOT NULL DEFAULT (datetime(\'now\')),
                     updated_at TEXT NOT NULL DEFAULT (datetime(\'now\'))
                 )');
+                $pageCols = array_map(
+                    static fn (array $r): string => (string) ($r['name'] ?? ''),
+                    $pdo->query('PRAGMA table_info(pages)')->fetchAll(PDO::FETCH_ASSOC)
+                );
+                if (!in_array('category_id', $pageCols, true)) {
+                    $pdo->exec('ALTER TABLE pages ADD COLUMN category_id INTEGER NULL REFERENCES categories(id) ON DELETE SET NULL');
+                }
                 $pdo->exec('CREATE TABLE IF NOT EXISTS downloads (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     title TEXT NOT NULL,
@@ -188,13 +196,27 @@ class Database
             }
             $pdo->exec('CREATE TABLE IF NOT EXISTS pages (
                 id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                category_id INT NULL,
                 title VARCHAR(255) NOT NULL,
                 slug VARCHAR(190) NOT NULL UNIQUE,
                 body_html MEDIUMTEXT NOT NULL,
                 in_menu TINYINT(1) NOT NULL DEFAULT 1,
                 created_at DATETIME NOT NULL,
-                updated_at DATETIME NOT NULL
+                updated_at DATETIME NOT NULL,
+                CONSTRAINT fk_pages_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+            $pageCols = array_map(
+                static fn (array $r): string => (string) ($r['Field'] ?? ''),
+                $pdo->query('SHOW COLUMNS FROM pages')->fetchAll(PDO::FETCH_ASSOC)
+            );
+            if (!in_array('category_id', $pageCols, true)) {
+                $pdo->exec('ALTER TABLE pages ADD COLUMN category_id INT NULL');
+                try {
+                    $pdo->exec('ALTER TABLE pages ADD CONSTRAINT fk_pages_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL');
+                } catch (PDOException) {
+                    // Existing data/schema may already define an equivalent constraint.
+                }
+            }
             $pdo->exec('CREATE TABLE IF NOT EXISTS downloads (
                 id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
                 title VARCHAR(255) NOT NULL,

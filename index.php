@@ -61,7 +61,7 @@ $handleRequest = static function () use ($root): void {
     }
 };
 
-if (function_exists('frankenphp_handle_request')) {
+if (function_exists('frankenphp_handle_request') && getenv('FRANKENPHP_WORKER')) {
     $maxRequests = (int) ($_SERVER['MAX_REQUESTS'] ?? 0);
     for ($nbRequests = 0; !$maxRequests || $nbRequests < $maxRequests; ++$nbRequests) {
         try {

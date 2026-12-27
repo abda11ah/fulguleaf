@@ -53,19 +53,23 @@ http://127.0.0.1:8080/admin/login for the admin panel (`admin` / `admin123`).
 The document root is `public/`; `index.php` is the front controller and worker
 entry, and PHP's built-in server serves `public/assets/*` directly.
 
-### Run with Docker (FrankenPHP worker mode)
+### Run with Docker (FrankenPHP)
 
 ```bash
 docker compose up --build
 ```
 
 The image is based on `dunglas/frankenphp:alpine` with
-`APP_ENV=test`; in test mode any existing project file such as
-`GET /adminer.php` is served directly from `index.php`. The default host port is `8088` (override with
-`WEB_PORT=8080 docker compose up --build`). The Caddyfile roots at `/app/public` (serving static
-assets directly) and configures the FrankenPHP worker at `/app/index.php` with
-`match *` so non-static requests run through `index.php` in worker mode.
-`storage/` and `lang/` are mounted for persistence and admin edits.
+`APP_ENV=test`. In test mode the container selects `Caddyfile.test` (classic,
+non-worker mode) so template/PHP edits are visible without restarting a worker,
+and any existing project file such as `GET /adminer.php` is served directly
+from `index.php`. When `APP_ENV` is not `test` (for example `production`), it
+selects `Caddyfile` and runs `/app/index.php` in FrankenPHP worker mode with
+`match *`. A single `index.php` supports both modes by detecting
+`FRANKENPHP_WORKER`. The default host port is `8088` (override with
+`WEB_PORT=8080 docker compose up --build`). The project directory is mounted at
+`/app` for live edits; run `composer dump-autoload -o` after changing
+`composer.json`.
 
 ### Manage with Dockge (optional)
 
@@ -100,10 +104,13 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
   `Content-Disposition: attachment`). Dynamic `/sitemap` page plus `/sitemap.xml`.
 - **Admin**: `/admin/login` (optional hCaptcha/CAPTCHA challenge controlled from
   Settings), dashboard, CSS-tab navigation (`role="tablist"`/`role="tab"`),
-  category/article/page/download CRUD with search + oat pagination, translation
+  category/article/page/download CRUD with search + oat pagination (pages also
+  choose a category like articles, shown in the admin list), translation
   editor with dynamic language dropdown, theme switcher (`default`, `light`,
   `dark`, `sepia`, `ocean`, `forest`) with instant preview (saved only on
-  submit), editable header/footer HTML and logo image, sitemap/downloads menu
+  submit), editable header/footer HTML (both using the Trix editor; custom
+  header content renders at the end of the header inner container) and logo
+  image, sitemap/downloads menu
   toggles, items-per-page setting, mobile view menu position (slide from the
   left / slide from the right, default right), CAPTCHA/provider/login settings,
   database switch, and the change-password fieldset inside Settings.
@@ -124,7 +131,8 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
   dropdowns generated from the detected list (`language_name` in each file
   supplies its label).
 - **Schema upgrades**: `Database::connect()` idempotently adds the Task-2
-  `pages`/`downloads` tables, article `in_menu`/`published_at` columns and new
+  `pages`/`downloads` tables, article `in_menu`/`published_at` columns, page
+  `category_id` column and new
   default settings to existing SQLite/MariaDB databases; fresh installs still
   use `config/schema*.sql` and `config/init*.sql`.
 - **Security**: authenticated admin routes, CSRF tokens on admin mutations,

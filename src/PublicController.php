@@ -72,6 +72,7 @@ class PublicController
             'category' => $cat,
             'breadcrumbs' => $this->rt->categories()->breadcrumbs($id),
             'children' => $this->rt->categories()->children($id),
+            'pages' => $this->rt->pages()->byCategory($id),
             'articles' => $this->rt->articles()->byCategoryPaginated($id, $perPage, ($page - 1) * $perPage),
             'page' => $page,
             'totalPages' => $totalPages,
@@ -116,8 +117,12 @@ class PublicController
         if ($page === null) {
             throw new NotFoundException($this->rt->translations()->get('page_not_found', $locale));
         }
+        $categoryId = isset($page['category_id']) && $page['category_id'] !== null ? (int) $page['category_id'] : null;
+        $cat = $categoryId !== null ? $this->rt->categories()->find($categoryId) : null;
         $vars = [
             'page' => $page,
+            'category' => $cat,
+            'breadcrumbs' => $cat !== null ? $this->rt->categories()->breadcrumbs((int) $cat['id']) : [],
             'title' => (string) $page['title'],
         ];
         return $this->renderPublic($request, 'page', $vars, $locale);

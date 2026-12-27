@@ -42,6 +42,7 @@ CREATE TABLE articles (
 
 CREATE TABLE pages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category_id INTEGER NULL REFERENCES categories(id) ON DELETE SET NULL,
     title TEXT NOT NULL,
     slug TEXT NOT NULL UNIQUE,
     body_html TEXT NOT NULL DEFAULT '',

@@ -33,13 +33,29 @@ class PageRepository
     /** @return list<array<string, mixed>> */
     public function all(): array
     {
-        return $this->db->fetchAll('SELECT * FROM pages ORDER BY title');
+        return $this->db->fetchAll(
+            'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM pages p '
+            . 'LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.title'
+        );
     }
 
     /** @return list<array<string, mixed>> */
     public function inMenu(): array
     {
-        return $this->db->fetchAll('SELECT * FROM pages WHERE in_menu = 1 ORDER BY title');
+        return $this->db->fetchAll(
+            'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM pages p '
+            . 'LEFT JOIN categories c ON c.id = p.category_id WHERE p.in_menu = 1 ORDER BY p.title'
+        );
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function byCategory(int $categoryId): array
+    {
+        return $this->db->fetchAll(
+            'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM pages p '
+            . 'LEFT JOIN categories c ON c.id = p.category_id WHERE p.category_id = ? ORDER BY p.title',
+            [$categoryId]
+        );
     }
 
     /** @return list<array<string, mixed>> */
@@ -48,13 +64,16 @@ class PageRepository
         $q = trim((string) $q);
         if ($q === '') {
             return $this->db->fetchAll(
-                'SELECT * FROM pages ORDER BY title LIMIT ? OFFSET ?',
+                'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM pages p '
+                . 'LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.title LIMIT ? OFFSET ?',
                 [$limit, $offset]
             );
         }
         $like = '%' . $q . '%';
         return $this->db->fetchAll(
-            'SELECT * FROM pages WHERE title LIKE ? OR slug LIKE ? OR body_html LIKE ? ORDER BY title LIMIT ? OFFSET ?',
+            'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM pages p '
+            . 'LEFT JOIN categories c ON c.id = p.category_id '
+            . 'WHERE p.title LIKE ? OR p.slug LIKE ? OR p.body_html LIKE ? ORDER BY p.title LIMIT ? OFFSET ?',
             [$like, $like, $like, $limit, $offset]
         );
     }
@@ -86,22 +105,22 @@ class PageRepository
         );
     }
 
-    public function create(string $title, string $slug, string $bodyHtml, bool $inMenu): int
+    public function create(?int $categoryId, string $title, string $slug, string $bodyHtml, bool $inMenu): int
     {
         $now = gmdate('Y-m-d H:i:s');
         $this->db->execute(
-            'INSERT INTO pages (title, slug, body_html, in_menu, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-            [$title, $slug, $bodyHtml, $inMenu ? 1 : 0, $now, $now]
+            'INSERT INTO pages (category_id, title, slug, body_html, in_menu, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [$categoryId, $title, $slug, $bodyHtml, $inMenu ? 1 : 0, $now, $now]
         );
         return $this->db->lastInsertId();
     }
 
-    public function update(int $id, string $title, string $slug, string $bodyHtml, bool $inMenu): void
+    public function update(int $id, ?int $categoryId, string $title, string $slug, string $bodyHtml, bool $inMenu): void
     {
         $now = gmdate('Y-m-d H:i:s');
         $this->db->execute(
-            'UPDATE pages SET title = ?, slug = ?, body_html = ?, in_menu = ?, updated_at = ? WHERE id = ?',
-            [$title, $slug, $bodyHtml, $inMenu ? 1 : 0, $now, $id]
+            'UPDATE pages SET category_id = ?, title = ?, slug = ?, body_html = ?, in_menu = ?, updated_at = ? WHERE id = ?',
+            [$categoryId, $title, $slug, $bodyHtml, $inMenu ? 1 : 0, $now, $id]
         );
     }
 

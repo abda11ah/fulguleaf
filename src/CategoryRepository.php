@@ -131,6 +131,11 @@ class CategoryRepository
         return $this->db->fetchOne('SELECT id FROM articles WHERE category_id = ? LIMIT 1', [$id]) !== null;
     }
 
+    public function hasPages(int $id): bool
+    {
+        return $this->db->fetchOne('SELECT id FROM pages WHERE category_id = ? LIMIT 1', [$id]) !== null;
+    }
+
     public function create(string $name, string $slug, ?int $parentId): int
     {
         return $this->db->transaction(function () use ($name, $slug, $parentId): int {
@@ -248,6 +253,9 @@ class CategoryRepository
         }
         if ($this->hasArticles($id)) {
             throw new ValidationException('Cannot delete a category that still has articles.');
+        }
+        if ($this->hasPages($id)) {
+            throw new ValidationException('Cannot delete a category that still has pages.');
         }
         $this->db->transaction(function () use ($id): void {
             $this->db->execute('DELETE FROM category_closure WHERE descendant_id = ? OR ancestor_id = ?', [$id, $id]);

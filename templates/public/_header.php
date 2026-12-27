@@ -23,8 +23,8 @@ $headerHtml = $header_html ?? '';
       <input type="search" name="q" value="<?= $e($q ?? '') ?>" placeholder="<?= $e($t('search_placeholder')) ?>" aria-label="<?= $e($t('search')) ?>">
       <button type="submit" class="outline small"><?= $e($t('search')) ?></button>
     </form>
+    <?php if ($headerHtml !== ''): ?>
+      <div class="container site-header-extra"><?= \Fulguleaf\RichText::sanitize($headerHtml) ?></div>
+    <?php endif; ?>
   </div>
-  <?php if ($headerHtml !== ''): ?>
-    <div class="container site-header-extra"><?= \Fulguleaf\RichText::sanitize($headerHtml) ?></div>
-  <?php endif; ?>
 </header>
