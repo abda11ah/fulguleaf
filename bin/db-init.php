@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Initialise the Blog CMS database from config/schema*.sql and config/init*.sql.
+ * Initialise the Fulguleaf database from config/schema*.sql and config/init*.sql.
  *
  * Usage:
  *   php bin/db-init.php [sqlite|mariadb] [--force]

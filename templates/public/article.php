@@ -39,6 +39,7 @@
       <p role="alert" data-variant="danger"><?= $e($comment_error) ?></p>
     <?php endif; ?>
     <form method="post" action="/article/<?= $e($article['slug']) ?>/comment?lang=<?= $e($locale) ?>">
+      <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
       <div data-field>
         <label for="author_name"><?= $e($t('name')) ?></label>
         <input id="author_name" name="author_name" required maxlength="100" value="<?= $e($comment_old['author_name'] ?? '') ?>">

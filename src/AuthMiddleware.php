@@ -19,7 +19,7 @@ class AuthMiddleware implements MiddlewareInterface
     public function process(Request $request, Handler $handler): Response
     {
         $path = $request->getUri()->getPath();
-        if (str_starts_with($path, '/admin') && $path !== '/admin/login') {
+        if (strpos($path, '/admin') === 0 && $path !== '/admin/login') {
             if (!$this->rt->auth()->check()) {
                 $res = new SlimResponse();
                 $lang = rawurlencode($this->rt->localeFromRequest($request));

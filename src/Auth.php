@@ -15,19 +15,24 @@ class Auth
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
-        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-        session_name('blogcms_session');
+        // Strict mode refuses client-supplied session IDs not issued by the
+        // server (DbSessionHandler::validateId() applies the same check).
+        @ini_set('session.use_strict_mode', '1');
+        @ini_set('session.use_only_cookies', '1');
+        session_name(strtolower(Config::SITE_NAME) . '_session');
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => '/',
             'httponly' => true,
-            'secure' => $https,
-            'samesite' => 'Lax',
+            'secure' => false,
+            'samesite' => 'Strict',
         ]);
         $handler = new DbSessionHandler($this->db, $this->config->sessionAbsoluteSeconds());
         session_set_save_handler($handler, true);
         @session_start();
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            error_log(Config::SITE_NAME . ': session_start failed.');
+        }
     }
 
     public function check(): bool
@@ -93,6 +98,8 @@ class Auth
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);
         }
+        // Rotate the CSRF token on login so a pre-login token cannot be reused.
+        unset($_SESSION['_csrf']);
         $_SESSION['admin_id'] = (int) $user['id'];
         $_SESSION['login_at'] = $now;
         $_SESSION['last_activity'] = $now;
@@ -110,7 +117,8 @@ class Auth
                     'expires' => time() - 42000,
                     'path' => $p['path'] ?: '/',
                     'httponly' => true,
-                    'samesite' => 'Lax',
+                    'secure' => false,
+                    'samesite' => 'Strict',
                 ]);
             }
             session_destroy();

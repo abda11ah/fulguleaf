@@ -13,10 +13,19 @@ class CsrfMiddleware implements MiddlewareInterface
 {
     private const SAFE = ['GET', 'HEAD', 'OPTIONS'];
 
+    public function __construct(private readonly Runtime $rt)
+    {
+    }
+
     public function process(Request $request, Handler $handler): Response
     {
-        $path = $request->getUri()->getPath();
-        if (str_starts_with($path, '/admin') && !in_array(strtoupper($request->getMethod()), self::SAFE, true)) {
+        // Method-based, not path-based: every non-safe request must carry a
+        // valid token, so future POST endpoints are protected automatically.
+        // Pages rendering forms start the session that mints the token
+        // (admin via SessionMiddleware, article via its controller).
+        if (!in_array(strtoupper($request->getMethod()), self::SAFE, true)) {
+            // Fresh session for this request, independent of middleware order.
+            $this->rt->auth()->sessionStart();
             $data = (array) $request->getParsedBody();
             $token = $data['_csrf'] ?? $request->getHeaderLine('X-CSRF-Token');
             if (!Csrf::validate($token)) {

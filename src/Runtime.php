@@ -157,9 +157,9 @@ class Runtime
                 return null;
             }
             $endpoint = $this->config->isTest()
-                ? (getenv('CWF_HCAPTCHA_VERIFY_URL') ?: 'https://hcaptcha.com/siteverify')
+                ? (getenv('HCAPTCHA_VERIFY_URL') ?: 'https://hcaptcha.com/siteverify')
                 : 'https://hcaptcha.com/siteverify';
-            $timeout = $this->config->isTest() ? $this->config->intSetting('CWF_HCAPTCHA_TIMEOUT', 2) : 5;
+            $timeout = $this->config->isTest() ? $this->config->intSetting('HCAPTCHA_TIMEOUT', 2) : 5;
             return new HcaptchaVerifier($secret, (string) $endpoint, $timeout);
         }
         if ($provider === 'test' && $this->config->isTest()) {

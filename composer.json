@@ -1,6 +1,6 @@
 {
   "name": "fulguleaf/blog-cms",
-  "description": "Lightweight multilingual blog CMS (Slim 4 + FrankenPHP + SQLite/MariaDB)",
+  "description": "Fulguleaf: lightweight multilingual blog CMS (Slim 4 + FrankenPHP + SQLite/MariaDB)",
   "type": "project",
   "license": "MIT",
   "require": {

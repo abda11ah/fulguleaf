@@ -67,7 +67,7 @@ class DateFormatter
     private static function baseLocale(string $locale): string
     {
         $lower = strtolower($locale);
-        if (str_starts_with($lower, 'fr')) {
+        if (strpos($lower, 'fr') === 0) {
             return 'fr';
         }
         return 'en';

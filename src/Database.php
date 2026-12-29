@@ -68,7 +68,7 @@ class Database
             if ($driver === 'mariadb' || $driver === 'mysql') {
                 $host = (string) ($cfg['host'] ?? '127.0.0.1');
                 $port = (string) ($cfg['port'] ?? '3306');
-                $name = (string) ($cfg['database'] ?? 'blogcms');
+                $name = (string) ($cfg['database'] ?? strtolower(Config::SITE_NAME));
                 $user = (string) ($cfg['user'] ?? '');
                 $password = (string) ($cfg['password'] ?? '');
                 if ($name === '' || $user === '') {

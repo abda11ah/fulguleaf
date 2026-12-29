@@ -75,7 +75,7 @@ class AppFactory
 
         $app->addRoutingMiddleware();
         $app->add(new AuthMiddleware($rt));
-        $app->add(new CsrfMiddleware());
+        $app->add(new CsrfMiddleware($rt));
         $app->add(new SessionMiddleware($rt));
         $errorMiddleware = $app->addErrorMiddleware($config->debug(), true, $config->debug());
         $errorMiddleware->setDefaultErrorHandler(new ErrorHandler($rt));

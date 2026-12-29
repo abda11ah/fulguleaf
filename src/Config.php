@@ -11,6 +11,9 @@ namespace Fulguleaf;
  */
 class Config
 {
+    /** Site/product name used everywhere instead of hard-coded literals. */
+    public const SITE_NAME = 'Fulguleaf';
+
     public readonly string $env;
 
     public function __construct(public readonly string $root)
@@ -54,22 +57,22 @@ class Config
 
     public function databaseConfigPath(): string
     {
-        return $this->pathFromEnv('CWF_DB_CONFIG', 'storage/database.php');
+        return $this->pathFromEnv('DB_CONFIG', 'storage/database.php');
     }
 
     public function secretsPath(): string
     {
-        return $this->pathFromEnv('CWF_SECRETS_FILE', 'storage/secrets.php');
+        return $this->pathFromEnv('SECRETS_FILE', 'storage/secrets.php');
     }
 
     public function langDir(): string
     {
-        return $this->pathFromEnv('CWF_LANG_DIR', 'lang');
+        return $this->pathFromEnv('LANG_DIR', 'lang');
     }
 
     public function storageDir(): string
     {
-        return $this->pathFromEnv('CWF_STORAGE_DIR', 'storage');
+        return $this->pathFromEnv('STORAGE_DIR', 'storage');
     }
 
     public function templatesDir(): string
@@ -118,26 +121,26 @@ class Config
 
     public function sessionIdleSeconds(): int
     {
-        return $this->intSetting('CWF_SESSION_IDLE_SECONDS', 1800);
+        return $this->intSetting('SESSION_IDLE_SECONDS', 1800);
     }
 
     public function sessionAbsoluteSeconds(): int
     {
-        return $this->intSetting('CWF_SESSION_ABSOLUTE_SECONDS', 28800);
+        return $this->intSetting('SESSION_ABSOLUTE_SECONDS', 28800);
     }
 
     public function loginMaxAttempts(): int
     {
-        return $this->intSetting('CWF_LOGIN_MAX_ATTEMPTS', 5);
+        return $this->intSetting('LOGIN_MAX_ATTEMPTS', 5);
     }
 
     public function loginWindowSeconds(): int
     {
-        return $this->intSetting('CWF_LOGIN_WINDOW_SECONDS', 900);
+        return $this->intSetting('LOGIN_WINDOW_SECONDS', 900);
     }
 
     public function loginLockSeconds(): int
     {
-        return $this->intSetting('CWF_LOGIN_LOCK_SECONDS', 900);
+        return $this->intSetting('LOGIN_LOCK_SECONDS', 900);
     }
 }

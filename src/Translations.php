@@ -92,7 +92,7 @@ class Translations
 
     private function cacheKey(string $locale): string
     {
-        return 'blogcms.lang.' . $locale;
+        return strtolower(Config::SITE_NAME) . '.lang.' . $locale;
     }
 
     /** @return array<string, string> */

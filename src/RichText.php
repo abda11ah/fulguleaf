@@ -33,11 +33,11 @@ class RichText
         }
         $doc = new DOMDocument('1.0', 'UTF-8');
         $prev = libxml_use_internal_errors(true);
-        $wrapped = '<?xml encoding="UTF-8"><div id="__cwf_root__">' . $html . '</div>';
+        $wrapped = '<?xml encoding="UTF-8"><div id="__root__">' . $html . '</div>';
         $loaded = $doc->loadHTML($wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
         libxml_clear_errors();
         libxml_use_internal_errors($prev);
-        $root = $loaded ? $doc->getElementById('__cwf_root__') : null;
+        $root = $loaded ? $doc->getElementById('__root__') : null;
         if (!$root instanceof DOMElement) {
             // Fail closed: never return unsanitised HTML.
             return htmlspecialchars($html, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -156,7 +156,7 @@ class RichText
         }
         if ($trimmed[0] === '/') {
             // Local uploaded media (e.g. /media/trix-...) is allowed for img src.
-            return !$allowMailto && !str_starts_with($trimmed, '//');
+            return !$allowMailto && strpos($trimmed, '//') !== 0;
         }
         if (!preg_match('/^([a-zA-Z][a-zA-Z0-9+.-]*):/', $trimmed, $m)) {
             return false;

@@ -31,7 +31,7 @@ class ErrorHandler
         if ($exception instanceof AppException) {
             return $this->render($request, $exception->getMessage(), $exception->status);
         }
-        error_log('Blog CMS error: ' . $exception->getMessage() . ' in ' . $exception->getFile() . ':' . $exception->getLine());
+        error_log(Config::SITE_NAME . ' error: ' . $exception->getMessage() . ' in ' . $exception->getFile() . ':' . $exception->getLine());
         $message = $this->rt->config->debug()
             ? $exception->getMessage()
             : 'An unexpected error occurred. Please try again later.';

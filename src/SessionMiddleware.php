@@ -18,7 +18,10 @@ class SessionMiddleware implements MiddlewareInterface
     public function process(Request $request, Handler $handler): Response
     {
         $path = $request->getUri()->getPath();
-        if (str_starts_with($path, '/admin')) {
+        // Admin pages only. Public pages rendering a form start their own
+        // session in the controller (see PublicController::article());
+        // non-safe requests get one from CsrfMiddleware.
+        if (strpos($path, '/admin') === 0) {
             $this->rt->auth()->sessionStart();
         }
         return $handler->handle($request);

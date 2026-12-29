@@ -54,7 +54,9 @@ class View
             ),
             'theme' => $theme,
             'title' => $title,
-            'csrf' => '',
+            // Public pages only carry a token when a session was started
+            // (article pages, for the comment form).
+            'csrf' => session_status() === PHP_SESSION_ACTIVE ? Csrf::token() : '',
         ];
         $all = array_merge($base, $vars);
         $content = $this->render('public/' . $template, $all);

@@ -1,6 +1,6 @@
-# Blog CMS
+# Fulguleaf
 
-Lightweight multilingual (currently French / English) blog CMS built as a server-rendered
+Fulguleaf is a lightweight multilingual (currently French / English) blog CMS built as a server-rendered
 Single Page Application shell using **Slim 4**, **FrankenPHP** (worker mode),
 **SQLite** (default) or **MariaDB**, **Mujs.js** partial navigation, **oat.ink**
 themes, **Trix** rich text, **APCu**-cached translations, and a closure-table
@@ -34,8 +34,8 @@ Create a database and user, set the connection fields in `storage/database.php`
 (or from the admin Settings page), then apply the MariaDB scripts:
 
 ```bash
-mysql -u blogcms -p blogcms < config/schema.mariadb.sql
-mysql -u blogcms -p blogcms < config/init.mariadb.sql
+mysql -u fulguleaf -p fulguleaf < config/schema.mariadb.sql
+mysql -u fulguleaf -p fulguleaf < config/init.mariadb.sql
 ```
 
 Or run `php bin/db-init.php mariadb` after filling `storage/database.php`.

@@ -16,7 +16,7 @@ $isActive = static function (string $href) use ($path): bool {
     if ($href === '/admin/settings' && $path === '/admin/password') {
         return true;
     }
-    return $path === $href || str_starts_with($path, $href . '/');
+    return $path === $href || strpos($path, $href . '/') === 0;
 };
 $sidebar = !empty($admin);
 $switchPath = $currentPath ?? '/admin';

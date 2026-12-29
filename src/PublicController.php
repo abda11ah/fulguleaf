@@ -104,6 +104,8 @@ class PublicController
 
     public function article(Request $request, Response $response, array $args): Response
     {
+        // Anonymous session carrying the comment form's CSRF token.
+        $this->rt->auth()->sessionStart();
         $locale = $this->rt->localeFromRequest($request);
         $article = $this->rt->articles()->findBySlug((string) $args['slug']);
         if ($article === null) {

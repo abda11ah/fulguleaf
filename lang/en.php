@@ -118,7 +118,7 @@ return array (
   'select_language' => 'Choose language',
   'session_expired' => 'Your session has expired, please log in again.',
   'settings' => 'Settings',
-  'site_title' => 'Blog CMS',
+  'site_title' => 'Fulguleaf',
   'sitemap' => 'Sitemap',
   'sitemap_in_menu' => 'Show sitemap in menu',
   'downloads_in_menu' => 'Show downloads in menu',
