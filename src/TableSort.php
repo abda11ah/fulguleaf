@@ -11,18 +11,6 @@ namespace Fulguleaf;
 final class TableSort
 {
     private const CONFIG = [
-        'categories' => [
-            'path' => '/admin/categories',
-            'default_key' => 'name',
-            'default_dir' => 'asc',
-            'default_order' => '(c.name IS NULL) ASC, LOWER(c.name) ASC, c.id ASC',
-            'columns' => [
-                'name' => 'LOWER(c.name)',
-                'slug' => 'LOWER(c.slug)',
-                'parent_name' => 'LOWER(p.name)',
-            ],
-            'id' => 'c.id',
-        ],
         'articles' => [
             'path' => '/admin/articles',
             'default_key' => 'published_at',

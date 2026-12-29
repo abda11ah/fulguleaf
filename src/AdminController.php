@@ -239,29 +239,101 @@ class AdminController
     public function categories(Request $request, Response $response): Response
     {
         $locale = $this->rt->localeFromRequest($request);
-        $perPage = $this->rt->itemsPerPage($request);
         $query = $request->getQueryParams();
         $q = trim((string) (is_string($query['q'] ?? null) ? $query['q'] : ''));
-        $total = $this->rt->categories()->count($q);
-        $totalPages = max(1, (int) ceil($total / $perPage));
-        $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
-        $sortVars = TableSort::vars('categories', $locale, $q, $query, $perPage, $page);
-        $vars = array_merge($this->tableListVars('categories', $sortVars, $q, $page), ['perPage' => $perPage,
-            'tree' => $this->rt->categories()->tree(),
-            'items' => $this->rt->categories()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
-            'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('categories', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p, $perPage),
-        ]);
+        $limitRaw = is_string($query['limit'] ?? null) ? trim($query['limit']) : '';
+        $limit = ($limitRaw !== '' && ctype_digit($limitRaw))
+            ? max(1, min(1000, (int) $limitRaw))
+            : 20;
+        $vars = [
+            'locale' => $locale,
+            'q' => $q,
+            'limit' => $limit,
+            'treeData' => $this->rt->adminCategoryTree($q, $limit),
+        ];
         return $this->render($request, 'categories', $vars, 'manage_categories');
+    }
+
+    /**
+     * JSON move endpoint for the category tree: reassigns a category (subtree
+     * move via closure table), article, or page to a new parent category.
+     * Strict typing only — no coercion — with JSON errors for controller
+     * outcomes; middleware failures (auth redirect, CSRF 403) stay HTML by
+     * design and the client treats anything but {"ok": true} as failure.
+     */
+    public function treeMove(Request $request, Response $response): Response
+    {
+        $locale = $this->rt->localeFromRequest($request);
+        $t = $this->rt->translations();
+        $invalid = fn (): Response => $this->jsonResponse(
+            ['ok' => false, 'error' => $t->get('tree_move_invalid', $locale)],
+            400
+        );
+        if (strpos(strtolower($request->getHeaderLine('Content-Type')), 'application/json') === false) {
+            return $invalid();
+        }
+        $raw = (string) $request->getBody();
+        if (strlen($raw) > 8192) {
+            return $invalid();
+        }
+        $data = json_decode($raw, true);
+        if (!is_array($data)) {
+            return $invalid();
+        }
+        $type = $data['type'] ?? null;
+        $id = $data['id'] ?? null;
+        $parentId = $data['new_parent_id'] ?? null;
+        $mode = $data['mode'] ?? null;
+        $anchorId = $data['anchor_id'] ?? null;
+        if (!in_array($type, ['category', 'article', 'page'], true)
+            || !is_int($id) || $id < 1
+            || !(is_int($parentId) || $parentId === null) || ($parentId !== null && $parentId < 1)
+            || !in_array($mode, ['before', 'after', 'inside'], true)
+            || !(is_int($anchorId) || $anchorId === null) || ($anchorId !== null && $anchorId < 1)) {
+            return $invalid();
+        }
+        try {
+            if ($type === 'category') {
+                if ($mode !== 'inside' && $anchorId !== null) {
+                    $anchor = $this->rt->categories()->find($anchorId);
+                    if ($anchor !== null
+                        && (int) ($anchor['parent_id'] ?? 0) !== (int) ($parentId ?? 0)) {
+                        throw new ValidationException($t->get('tree_move_invalid', $locale));
+                    }
+                }
+                $this->rt->categories()->move($id, $parentId);
+            } elseif ($type === 'article') {
+                if ($parentId === null) {
+                    throw new ValidationException($t->get('tree_move_invalid', $locale));
+                }
+                $this->rt->articles()->moveCategory($id, $parentId);
+            } else {
+                $this->rt->pages()->moveCategory($id, $parentId);
+            }
+        } catch (NotFoundException) {
+            return $this->jsonResponse(['ok' => false, 'error' => $t->get('tree_move_not_found', $locale)], 404);
+        } catch (ValidationException $e) {
+            return $this->jsonResponse(['ok' => false, 'error' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            error_log(Config::SITE_NAME . ' tree move failed: ' . $e->getMessage());
+            return $this->jsonResponse(['ok' => false, 'error' => $t->get('tree_move_failed', $locale)], 500);
+        }
+        return $this->jsonResponse(['ok' => true]);
     }
 
     public function categoryNew(Request $request, Response $response): Response
     {
+        $parentRaw = $request->getQueryParams()['parent'] ?? null;
+        $parentId = '';
+        if (is_string($parentRaw) && ctype_digit($parentRaw)
+            && $this->rt->categories()->find((int) $parentRaw) !== null) {
+            $parentId = $parentRaw;
+        }
         $vars = [
             'category' => null,
             'all' => $this->rt->categories()->all(),
             'error' => null,
-            'old' => ['name' => '', 'slug' => '', 'parent_id' => ''],
+            'old' => ['name' => '', 'slug' => '', 'parent_id' => $parentId],
         ];
         return $this->render($request, 'category_form', $vars, 'new_category');
     }
@@ -401,7 +473,6 @@ class AdminController
         $data = (array) $request->getParsedBody();
         $entity = is_string($data['entity'] ?? null) ? $data['entity'] : '';
         $paths = [
-            'categories' => '/admin/categories',
             'articles' => '/admin/articles',
             'pages' => '/admin/pages',
             'downloads' => '/admin/downloads',
@@ -432,15 +503,7 @@ class AdminController
             }
             $ids = array_values($ids);
             $warning = false;
-            if ($entity === 'categories') {
-                $repo = $this->rt->categories();
-                foreach ($ids as $id) {
-                    if ($repo->find($id) === null) {
-                        throw new ValidationException($t->get('bulk_not_found', $locale));
-                    }
-                }
-                $warning = $this->cascadeDeleteCategories($ids, $locale);
-            } elseif ($entity === 'articles') {
+            if ($entity === 'articles') {
                 $repo = $this->rt->articles();
                 $records = [];
                 foreach ($ids as $id) {
@@ -520,6 +583,12 @@ class AdminController
 
     public function articleNew(Request $request, Response $response): Response
     {
+        $catRaw = $request->getQueryParams()['category'] ?? null;
+        $catId = '';
+        if (is_string($catRaw) && ctype_digit($catRaw)
+            && $this->rt->categories()->find((int) $catRaw) !== null) {
+            $catId = $catRaw;
+        }
         $vars = [
             'article' => null,
             'categories' => $this->rt->categories()->all(),
@@ -527,7 +596,7 @@ class AdminController
             'old' => [
                 'title' => '',
                 'slug' => '',
-                'category_id' => '',
+                'category_id' => $catId,
                 'body_html' => '',
                 'in_menu' => 0,
                 'published_at' => gmdate('Y-m-d\TH:i'),
@@ -667,11 +736,17 @@ class AdminController
 
     public function pageNew(Request $request, Response $response): Response
     {
+        $catRaw = $request->getQueryParams()['category'] ?? null;
+        $catId = '';
+        if (is_string($catRaw) && ctype_digit($catRaw)
+            && $this->rt->categories()->find((int) $catRaw) !== null) {
+            $catId = $catRaw;
+        }
         $vars = [
             'page' => null,
             'categories' => $this->rt->categories()->all(),
             'error' => null,
-            'old' => ['title' => '', 'slug' => '', 'category_id' => '', 'body_html' => '', 'in_menu' => 1],
+            'old' => ['title' => '', 'slug' => '', 'category_id' => $catId, 'body_html' => '', 'in_menu' => 1],
         ];
         return $this->render($request, 'page_form', $vars, 'new_page', 200, true);
     }

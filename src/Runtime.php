@@ -127,6 +127,131 @@ class Runtime
         ];
     }
 
+    /**
+     * Admin category tree: categories with their articles/pages attached.
+     * Without $q, at most $limit elements (categories + articles + pages,
+     * depth-first) are returned. With $q, matching nodes are returned with
+     * all their ancestors, bypassing the limit.
+     *
+     * @return array{tree: list<array<string, mixed>>, uncategorisedPages: list<array<string, mixed>>, shown: int, total: int}
+     */
+    public function adminCategoryTree(string $q, int $limit): array
+    {
+        $articles = $this->articles()->titlesByCategory();
+        $pages = $this->pages()->titlesByCategory();
+        $uncatPages = $pages[0] ?? [];
+
+        $attach = function (array $nodes) use (&$attach, $articles, $pages): array {
+            $out = [];
+            foreach ($nodes as $node) {
+                $id = (int) $node['id'];
+                $node['articles'] = $articles[$id] ?? [];
+                $node['pages'] = $pages[$id] ?? [];
+                $node['children'] = $attach($node['children'] ?? []);
+                $node['matched'] = false;
+                $out[] = $node;
+            }
+            return $out;
+        };
+        $tree = $attach($this->categories()->tree());
+
+        $countAll = function (array $nodes, array $uncat) use (&$countAll): int {
+            $n = count($uncat);
+            foreach ($nodes as $node) {
+                $n += 1 + count($node['articles']) + count($node['pages']) + $countAll($node['children'], []);
+            }
+            return $n;
+        };
+        $total = $countAll($tree, $uncatPages);
+
+        if ($q !== '') {
+            $filterNode = function (array $node) use (&$filterNode, $q): ?array {
+                $matched = mb_stripos((string) $node['name'], $q) !== false;
+                $children = [];
+                foreach ($node['children'] as $child) {
+                    $kept = $filterNode($child);
+                    if ($kept !== null) {
+                        $children[] = $kept;
+                    }
+                }
+                $arts = [];
+                foreach ($node['articles'] as $a) {
+                    $a['matched'] = mb_stripos((string) $a['title'], $q) !== false;
+                    if ($a['matched']) {
+                        $arts[] = $a;
+                    }
+                }
+                $pgs = [];
+                foreach ($node['pages'] as $p) {
+                    $p['matched'] = mb_stripos((string) $p['title'], $q) !== false;
+                    if ($p['matched']) {
+                        $pgs[] = $p;
+                    }
+                }
+                if (!$matched && $children === [] && $arts === [] && $pgs === []) {
+                    return null;
+                }
+                $node['matched'] = $matched;
+                $node['children'] = $children;
+                $node['articles'] = $arts;
+                $node['pages'] = $pgs;
+                return $node;
+            };
+            $filtered = [];
+            foreach ($tree as $node) {
+                $kept = $filterNode($node);
+                if ($kept !== null) {
+                    $filtered[] = $kept;
+                }
+            }
+            $uncat = [];
+            foreach ($uncatPages as $p) {
+                $p['matched'] = mb_stripos((string) $p['title'], $q) !== false;
+                if ($p['matched']) {
+                    $uncat[] = $p;
+                }
+            }
+            return [
+                'tree' => $filtered,
+                'uncategorisedPages' => $uncat,
+                'shown' => $countAll($filtered, $uncat),
+                'total' => $total,
+            ];
+        }
+
+        $budget = max(0, $limit);
+        $shown = 0;
+        $sliceNodes = function (array $nodes) use (&$sliceNodes, &$budget, &$shown): array {
+            $out = [];
+            foreach ($nodes as $node) {
+                if ($budget <= 0) {
+                    break;
+                }
+                $budget--;
+                $shown++;
+                $node['articles'] = array_slice($node['articles'], 0, $budget);
+                $shown += count($node['articles']);
+                $budget -= count($node['articles']);
+                $node['pages'] = array_slice($node['pages'], 0, $budget);
+                $shown += count($node['pages']);
+                $budget -= count($node['pages']);
+                $node['children'] = $sliceNodes($node['children']);
+                $out[] = $node;
+            }
+            return $out;
+        };
+        $tree = $sliceNodes($tree);
+        $uncatPages = array_slice($uncatPages, 0, $budget);
+        $shown += count($uncatPages);
+
+        return [
+            'tree' => $tree,
+            'uncategorisedPages' => $uncatPages,
+            'shown' => $shown,
+            'total' => $total,
+        ];
+    }
+
     public function htmlResponse(string $html, int $status = 200): \Psr\Http\Message\ResponseInterface
     {
         $res = new \Slim\Psr7\Response();

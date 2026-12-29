@@ -69,46 +69,6 @@ class CategoryRepository
     }
 
     /** @return list<array<string, mixed>> */
-    public function paginated(?string $q, int $limit, int $offset, ?string $sort = null, ?string $dir = null): array
-    {
-        $q = trim((string) $q);
-        $orderBy = TableSort::orderBy('categories', $sort, $dir);
-        if ($q === '') {
-            return $this->db->fetchAll(
-                'SELECT c.*, p.name AS parent_name, '
-                . '(SELECT COUNT(*) FROM categories ch WHERE ch.parent_id = c.id) AS child_count, '
-                . '(SELECT COUNT(*) FROM articles a WHERE a.category_id = c.id) AS article_count '
-                . 'FROM categories c LEFT JOIN categories p ON p.id = c.parent_id '
-                . 'ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?',
-                [$limit, $offset]
-            );
-        }
-        $like = '%' . $q . '%';
-        return $this->db->fetchAll(
-            'SELECT c.*, p.name AS parent_name, '
-            . '(SELECT COUNT(*) FROM categories ch WHERE ch.parent_id = c.id) AS child_count, '
-            . '(SELECT COUNT(*) FROM articles a WHERE a.category_id = c.id) AS article_count '
-            . 'FROM categories c LEFT JOIN categories p ON p.id = c.parent_id '
-            . 'WHERE c.name LIKE ? OR c.slug LIKE ? '
-            . 'ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?',
-            [$like, $like, $limit, $offset]
-        );
-    }
-
-    public function count(?string $q = null): int
-    {
-        $q = trim((string) $q);
-        if ($q === '') {
-            return (int) ($this->db->fetchOne('SELECT COUNT(*) AS c FROM categories')['c'] ?? 0);
-        }
-        $like = '%' . $q . '%';
-        return (int) ($this->db->fetchOne(
-            'SELECT COUNT(*) AS c FROM categories WHERE name LIKE ? OR slug LIKE ?',
-            [$like, $like]
-        )['c'] ?? 0);
-    }
-
-    /** @return list<array<string, mixed>> */
     public function search(string $q, int $limit = 5): array
     {
         $q = trim($q);
@@ -202,25 +162,12 @@ class CategoryRepository
             throw new NotFoundException('Category not found.');
         }
         $this->db->transaction(function () use ($id, $name, $slug, $parentId, $current): void {
-            if ($parentId !== $id && $parentId !== null) {
-                if ($this->find($parentId) === null) {
-                    throw new ValidationException('Parent category does not exist.');
-                }
-                if ($this->isDescendant($parentId, $id)) {
-                    throw new ValidationException('Cannot move a category under itself or its own descendant.');
-                }
-            } elseif ($parentId === $id) {
-                throw new ValidationException('Cannot move a category under itself or its own descendant.');
-            }
             $now = gmdate('Y-m-d H:i:s');
             $this->db->execute(
                 'UPDATE categories SET name = ?, slug = ?, updated_at = ? WHERE id = ?',
                 [$name, $slug, $now, $id]
             );
-            if ((int) ($current['parent_id'] ?? 0) !== (int) ($parentId ?? 0)) {
-                $this->reparent($id, $parentId);
-                $this->db->execute('UPDATE categories SET parent_id = ? WHERE id = ?', [$parentId, $id]);
-            }
+            $this->applyMove($current, $parentId);
         });
     }
 
@@ -231,6 +178,45 @@ class CategoryRepository
             'SELECT 1 FROM category_closure WHERE ancestor_id = ? AND descendant_id = ?',
             [$ancestor, $candidate]
         ) !== null;
+    }
+
+    /** Move a category (with its subtree) to a new parent. Used by the tree endpoint. */
+    public function move(int $id, ?int $newParentId): void
+    {
+        $this->db->transaction(function () use ($id, $newParentId): void {
+            $current = $this->find($id);
+            if ($current === null) {
+                throw new NotFoundException('Category not found.');
+            }
+            $this->applyMove($current, $newParentId);
+        });
+    }
+
+    /**
+     * Shared move core for update() and move(): validates the target parent
+     * (a category must never become its own ancestor) and rewrites closure
+     * rows. Caller must already be inside a transaction.
+     *
+     * @param array<string, mixed> $current
+     */
+    private function applyMove(array $current, ?int $newParentId): void
+    {
+        $id = (int) $current['id'];
+        if ($newParentId !== null) {
+            if ($newParentId === $id || $this->isDescendant($newParentId, $id)) {
+                throw new ValidationException('Cannot move a category under itself or its own descendant.');
+            }
+            if ($this->find($newParentId) === null) {
+                throw new ValidationException('Parent category does not exist.');
+            }
+        }
+        if ((int) ($current['parent_id'] ?? 0) !== (int) ($newParentId ?? 0)) {
+            $this->reparent($id, $newParentId);
+            $this->db->execute(
+                'UPDATE categories SET parent_id = ?, updated_at = ? WHERE id = ?',
+                [$newParentId, gmdate('Y-m-d H:i:s'), $id]
+            );
+        }
     }
 
     private function reparent(int $id, ?int $newParentId): void

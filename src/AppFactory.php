@@ -64,6 +64,7 @@ class AppFactory
         $app->get('/admin/downloads/{id:[0-9]+}/edit', [$admin, 'downloadEdit']);
         $app->post('/admin/downloads/{id:[0-9]+}', [$admin, 'downloadUpdate']);
         $app->post('/admin/downloads/{id:[0-9]+}/delete', [$admin, 'downloadDelete']);
+        $app->post('/admin/tree-move', [$admin, 'treeMove']);
         $app->post('/admin/bulk-delete', [$admin, 'bulkDelete']);
 
         $app->get('/admin/translations', [$admin, 'translations']);

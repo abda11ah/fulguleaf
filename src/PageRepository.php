@@ -39,6 +39,40 @@ class PageRepository
         );
     }
 
+    /**
+     * Lightweight id/title/category listing grouped by category id (key 0 =
+     * uncategorised), for the admin category tree.
+     *
+     * @return array<int, list<array{id: int, title: string}>>
+     */
+    public function titlesByCategory(): array
+    {
+        $grouped = [];
+        $rows = $this->db->fetchAll('SELECT id, title, category_id FROM pages ORDER BY title COLLATE NOCASE');
+        foreach ($rows as $row) {
+            $grouped[(int) ($row['category_id'] ?? 0)][] = ['id' => (int) $row['id'], 'title' => (string) $row['title']];
+        }
+        return $grouped;
+    }
+
+    /** Reassign a page to another category, or to uncategorised (null). */
+    public function moveCategory(int $id, ?int $categoryId): void
+    {
+        $this->db->transaction(function () use ($id, $categoryId): void {
+            if ($this->find($id) === null) {
+                throw new NotFoundException('Page not found.');
+            }
+            if ($categoryId !== null
+                && $this->db->fetchOne('SELECT id FROM categories WHERE id = ?', [$categoryId]) === null) {
+                throw new ValidationException('Category does not exist.');
+            }
+            $this->db->execute(
+                'UPDATE pages SET category_id = ?, updated_at = ? WHERE id = ?',
+                [$categoryId, gmdate('Y-m-d H:i:s'), $id]
+            );
+        });
+    }
+
     /** @return list<array<string, mixed>> */
     public function inMenu(): array
     {

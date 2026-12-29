@@ -267,4 +267,33 @@
     });
   });
 
+  // Category tree element-limit selector: same GET-only pattern with the
+  // `limit` parameter. Delegated so it also works after MuJS partial renders.
+  document.addEventListener('change', function (event) {
+    var input = event.target && event.target.closest ? event.target.closest('[data-tree-limit-select]') : null;
+    if (!input) {
+      return;
+    }
+    var raw = String(input.value || '').trim();
+    if (!/^\d+$/.test(raw) || parseInt(raw, 10) < 1) {
+      input.value = input.defaultValue || '20';
+      return;
+    }
+    var n = Math.min(parseInt(raw, 10), 1000);
+    var url = new URL(window.location.href);
+    url.searchParams.set('limit', String(n));
+    var next = url.pathname + url.search + url.hash;
+    var current = window.location.pathname + window.location.search + window.location.hash;
+    if (next !== current) {
+      navigateWithScrollRestore(next);
+    }
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && event.target && event.target.closest
+        && event.target.closest('[data-tree-limit-select]')) {
+      event.preventDefault();
+      event.target.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+
 })();
