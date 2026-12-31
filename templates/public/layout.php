@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="<?= $e($locale) ?>" data-theme="<?= $e($theme) ?>">
+<html lang="<?= $e(str_replace('_', '-', $locale)) ?>" dir="<?= $e($dir ?? 'ltr') ?>" data-theme="<?= $e($theme) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

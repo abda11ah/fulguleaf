@@ -13,6 +13,16 @@
   'align_right' => $t('trix_align_right'),
   'align_justify' => $t('trix_align_justify'),
 ], JSON_UNESCAPED_UNICODE); ?>
+<?php $pwActive = !empty($password_error); ?>
+<ot-tabs>
+  <div role="tablist">
+    <button type="button" role="tab" aria-selected="<?= $pwActive ? 'false' : 'true' ?>"><?= $e($t('appearance')) ?></button>
+    <button type="button" role="tab" aria-selected="false"><?= $e($t('captcha')) ?></button>
+    <button type="button" role="tab" aria-selected="false"><?= $e($t('database')) ?></button>
+    <button type="button" role="tab" aria-selected="false"><?= $e($t('locales')) ?></button>
+    <button type="button" role="tab" aria-selected="<?= $pwActive ? 'true' : 'false' ?>"><?= $e($t('security')) ?></button>
+  </div>
+  <div role="tabpanel"<?= $pwActive ? ' hidden' : '' ?>>
 <form method="post" action="/admin/settings?lang=<?= $e($locale) ?>" enctype="multipart/form-data">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <fieldset>
@@ -93,7 +103,13 @@
       </select>
     </div>
   </fieldset>
+  <button type="submit"><?= $e($t('save')) ?></button>
+</form>
 
+    </div>
+    <div role="tabpanel" hidden>
+<form method="post" action="/admin/settings?lang=<?= $e($locale) ?>">
+  <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <fieldset>
     <legend><?= $e($t('captcha')) ?></legend>
     <div data-field>
@@ -118,7 +134,13 @@
       <label><input type="checkbox" role="switch" name="login_captcha_enabled" value="1" <?= \Fulguleaf\Settings::bool((string) ($settings['login_captcha_enabled'] ?? '0')) ? 'checked' : '' ?>> <?= $e($t('login_captcha_enabled')) ?></label>
     </div>
   </fieldset>
+  <button type="submit"><?= $e($t('save')) ?></button>
+</form>
 
+    </div>
+    <div role="tabpanel" hidden>
+<form method="post" action="/admin/settings?lang=<?= $e($locale) ?>">
+  <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <fieldset>
     <legend><?= $e($t('database')) ?></legend>
     <div data-field>
@@ -126,6 +148,7 @@
       <select id="db_driver" name="db_driver">
         <option value="sqlite" <?= ($db['driver'] ?? 'sqlite') === 'sqlite' ? 'selected' : '' ?>>SQLite</option>
         <option value="mariadb" <?= ($db['driver'] ?? '') === 'mariadb' ? 'selected' : '' ?>>MariaDB</option>
+        <option value="pgsql" <?= ($db['driver'] ?? '') === 'pgsql' ? 'selected' : '' ?>>PostgreSQL</option>
       </select>
     </div>
     <div data-field>
@@ -150,10 +173,36 @@
       <span data-hint><?= $e($t('secret_write_only_hint')) ?></span>
     </div>
   </fieldset>
-
   <button type="submit"><?= $e($t('save')) ?></button>
 </form>
 
+    </div>
+    <div role="tabpanel" hidden>
+<form method="post" action="/admin/settings?lang=<?= $e($locale) ?>">
+  <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+  <fieldset>
+    <legend><?= $e($t('locales')) ?></legend>
+    <div data-field>
+      <label for="timezone"><?= $e($t('timezone')) ?></label>
+      <select id="timezone" name="timezone">
+        <?php foreach (($timezones ?? []) as $tzId): ?>
+          <option value="<?= $e($tzId) ?>"<?= ($settings['timezone'] ?? 'UTC') === $tzId ? ' selected' : '' ?>><?= $e($tzId) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <div data-field>
+      <label for="measurement_system"><?= $e($t('measurement_system')) ?></label>
+      <select id="measurement_system" name="measurement_system">
+        <option value="metric"<?= ($settings['measurement_system'] ?? 'metric') === 'metric' ? ' selected' : '' ?>><?= $e($t('measurement_metric')) ?></option>
+        <option value="imperial"<?= ($settings['measurement_system'] ?? '') === 'imperial' ? ' selected' : '' ?>><?= $e($t('measurement_imperial')) ?></option>
+      </select>
+    </div>
+  </fieldset>
+  <button type="submit"><?= $e($t('save')) ?></button>
+</form>
+
+    </div>
+    <div role="tabpanel"<?= $pwActive ? '' : ' hidden' ?>>
 <form method="post" action="/admin/password?lang=<?= $e($locale) ?>" class="section-block">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <input type="text" name="username" autocomplete="username" value="<?= $e($admin['username'] ?? 'admin') ?>" hidden>
@@ -177,3 +226,5 @@
     <button type="submit"><?= $e($t('save')) ?></button>
   </fieldset>
 </form>
+    </div>
+  </ot-tabs>

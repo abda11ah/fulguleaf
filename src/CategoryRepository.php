@@ -132,7 +132,7 @@ class CategoryRepository
             if ($parentId !== null && $this->find($parentId) === null) {
                 throw new ValidationException('Parent category does not exist.');
             }
-            $now = gmdate('Y-m-d H:i:s');
+            $now = $this->db->nowForStorage();
             $this->db->execute(
                 'INSERT INTO categories (parent_id, name, slug, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
                 [$parentId, $name, $slug, $now, $now]
@@ -162,7 +162,7 @@ class CategoryRepository
             throw new NotFoundException('Category not found.');
         }
         $this->db->transaction(function () use ($id, $name, $slug, $parentId, $current): void {
-            $now = gmdate('Y-m-d H:i:s');
+            $now = $this->db->nowForStorage();
             $this->db->execute(
                 'UPDATE categories SET name = ?, slug = ?, updated_at = ? WHERE id = ?',
                 [$name, $slug, $now, $id]
@@ -214,7 +214,7 @@ class CategoryRepository
             $this->reparent($id, $newParentId);
             $this->db->execute(
                 'UPDATE categories SET parent_id = ?, updated_at = ? WHERE id = ?',
-                [$newParentId, gmdate('Y-m-d H:i:s'), $id]
+                [$newParentId, $this->db->nowForStorage(), $id]
             );
         }
     }

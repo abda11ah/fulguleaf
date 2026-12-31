@@ -17,6 +17,8 @@ class Settings
         'sitemap_in_menu' => '1',
         'downloads_in_menu' => '1',
         'mobile_menu_position' => 'right',
+        'timezone' => 'UTC',
+        'measurement_system' => 'metric',
     ];
 
     public static function perPageValue(?string $value): int
@@ -30,6 +32,21 @@ class Settings
             return 10;
         }
         return min($n, 1000);
+    }
+
+    public static function timezoneValue(?string $value): string
+    {
+        $tz = trim((string) $value);
+        if ($tz === '' || !in_array($tz, \DateTimeZone::listIdentifiers(), true)) {
+            return 'UTC';
+        }
+        return $tz;
+    }
+
+    public static function measurementValue(?string $value): string
+    {
+        $v = strtolower(trim((string) $value));
+        return $v === 'imperial' ? 'imperial' : 'metric';
     }
 
     public static function mobileMenuPosition(?string $value): string

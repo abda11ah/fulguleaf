@@ -191,7 +191,7 @@ class PublicController
         foreach ($urls as $u) {
             $xml .= '  <url><loc>' . e($u['loc']) . '</loc>';
             if (!empty($u['lastmod'])) {
-                $xml .= '<lastmod>' . e(str_replace(' ', 'T', $u['lastmod']) . 'Z') . '</lastmod>';
+                $xml .= '<lastmod>' . e($u['lastmod']) . '</lastmod>';
             }
             $xml .= "</url>\n";
         }

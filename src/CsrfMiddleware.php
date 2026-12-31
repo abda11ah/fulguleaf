@@ -8,6 +8,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as Handler;
+use Slim\Psr7\Response as SlimResponse;
 
 class CsrfMiddleware implements MiddlewareInterface
 {
@@ -29,6 +30,16 @@ class CsrfMiddleware implements MiddlewareInterface
             $data = (array) $request->getParsedBody();
             $token = $data['_csrf'] ?? $request->getHeaderLine('X-CSRF-Token');
             if (!Csrf::validate($token)) {
+                // Expired session on the login form: a fresh session has no
+                // token yet, so the stale form token cannot match. Send the
+                // user back to the login form with the expiry notice —
+                // no authentication happens here, so login CSRF gains nothing.
+                if ($request->getUri()->getPath() === '/admin/login' && empty($_SESSION['_csrf'])) {
+                    $_SESSION['expired'] = true;
+                    $res = new SlimResponse();
+                    $lang = rawurlencode($this->rt->localeFromRequest($request));
+                    return redirect($res, '/admin/login?lang=' . $lang, 303);
+                }
                 throw new ForbiddenException('Invalid or missing CSRF token.');
             }
         }

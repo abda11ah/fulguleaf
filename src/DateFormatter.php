@@ -5,71 +5,58 @@ declare(strict_types=1);
 namespace Fulguleaf;
 
 /**
- * Formats a stored UTC datetime using the per-language 'date_style' pattern.
- * Supported tokens (longest match first): YYYY, YY, MMMM, MMM, MM, M, DD, D,
- * JJ, J, HH, H, hh, h, mm, m, ss, s. Any other text is kept literally, so a
- * style such as "HH-mm-ss le JJ-MM-YYYY" renders as expected.
+ * Formats a stored ISO 8601 UTC datetime for display.
+ *
+ * Styles are official ICU patterns consumed by IntlDateFormatter
+ * (ext-intl): month/day names, numerals and 12/24h rendering come from
+ * ICU for the target locale, in the configured display timezone.
+ * An empty style uses the locale's LONG date / SHORT time format.
+ * Invalid patterns fall back to that default, then to PHP's native
+ * date() pattern if ext-intl is unavailable.
  */
 class DateFormatter
 {
-    private const MONTHS = [
-        'fr' => ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
-        'en' => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-    ];
+    /** Current UTC time in the storage format: ISO 8601 with Z suffix. */
+    public static function nowIso(): string
+    {
+        return gmdate('Y-m-d\TH:i:s\Z');
+    }
 
-    public static function format(?string $datetime, ?string $style = null, string $locale = 'en'): string
+    public static function format(?string $datetime, ?string $style = null, string $locale = 'en_US', string $timezone = 'UTC'): string
     {
         $value = trim((string) $datetime);
         if ($value === '') {
             return '';
         }
         try {
-            $dt = new \DateTimeImmutable($value, new \DateTimeZone('UTC'));
+            $dt = (ctype_digit(ltrim($value, '-')) && strlen(ltrim($value, '-')) >= 9)
+                ? new \DateTimeImmutable('@' . $value)
+                : new \DateTimeImmutable($value, new \DateTimeZone('UTC'));
         } catch (\Throwable) {
             return $value;
         }
+        try {
+            $tz = new \DateTimeZone($timezone);
+        } catch (\Throwable) {
+            $tz = new \DateTimeZone('UTC');
+        }
+        $dt = $dt->setTimezone(new \DateTimeZone('UTC'))->setTimezone($tz);
         $pattern = trim((string) $style);
-        if ($pattern === '') {
-            $pattern = 'YYYY-MM-DD HH:mm';
-        }
-        $months = self::MONTHS[self::baseLocale($locale)] ?? self::MONTHS['en'];
-        $monthIndex = (int) $dt->format('n') - 1;
 
-        return (string) preg_replace_callback(
-            '/YYYY|YY|MMMM|MMM|MM|M|DD|D|JJ|J|HH|H|hh|h|mm|m|ss|s/',
-            static function (array $m) use ($dt, $months, $monthIndex): string {
-                return match ($m[0]) {
-                    'YYYY' => $dt->format('Y'),
-                    'YY' => $dt->format('y'),
-                    'MMMM' => $months[$monthIndex],
-                    'MMM' => mb_substr($months[$monthIndex], 0, 4),
-                    'MM' => $dt->format('m'),
-                    'M' => $dt->format('n'),
-                    'DD' => $dt->format('d'),
-                    'D' => $dt->format('j'),
-                    'JJ' => $dt->format('d'),
-                    'J' => $dt->format('j'),
-                    'HH' => $dt->format('H'),
-                    'H' => $dt->format('G'),
-                    'hh' => $dt->format('h'),
-                    'h' => $dt->format('g'),
-                    'mm' => $dt->format('i'),
-                    'm' => $dt->format('i'),
-                    'ss' => $dt->format('s'),
-                    's' => $dt->format('s'),
-                    default => $m[0],
-                };
-            },
-            $pattern
-        );
-    }
-
-    private static function baseLocale(string $locale): string
-    {
-        $lower = strtolower($locale);
-        if (strpos($lower, 'fr') === 0) {
-            return 'fr';
+        if (class_exists(\IntlDateFormatter::class)) {
+            $formatter = $pattern === ''
+                ? \IntlDateFormatter::create($locale, \IntlDateFormatter::LONG, \IntlDateFormatter::SHORT, $tz, \IntlDateFormatter::GREGORIAN)
+                : \IntlDateFormatter::create($locale, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $tz, \IntlDateFormatter::GREGORIAN, $pattern);
+            if ($formatter === false && $pattern !== '') {
+                $formatter = \IntlDateFormatter::create($locale, \IntlDateFormatter::LONG, \IntlDateFormatter::SHORT, $tz, \IntlDateFormatter::GREGORIAN);
+            }
+            if ($formatter !== false) {
+                $out = $formatter->format($dt->getTimestamp());
+                if (is_string($out) && $out !== '') {
+                    return $out;
+                }
+            }
         }
-        return 'en';
+        return $dt->format('Y-m-d H:i');
     }
 }

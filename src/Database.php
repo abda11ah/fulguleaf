@@ -16,6 +16,48 @@ class Database
     {
     }
 
+    public function driver(): string
+    {
+        return (string) $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    }
+
+    /**
+     * Current time as a Unix timestamp (BIGINT storage on both drivers).
+     * ISO 8601 is an application-layer representation only (toIso8601()).
+     */
+    public function nowForStorage(): int
+    {
+        return time();
+    }
+
+    /** Convert any stored datetime value to ISO 8601 (app-layer output). */
+    public function toIso8601(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        try {
+            if (is_int($value) || (is_string($value) && ctype_digit(ltrim($value, '-')) && strlen(ltrim($value, '-')) >= 9)) {
+                $dt = new \DateTimeImmutable('@' . (int) $value);
+            } else {
+                $dt = new \DateTimeImmutable((string) $value, new \DateTimeZone('UTC'));
+            }
+            return $dt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /** Convert an ISO 8601 app-layer value to a Unix timestamp for storage. */
+    public function toStorageDatetime(string $iso): ?int
+    {
+        $converted = $this->toIso8601($iso);
+        if ($converted === null) {
+            return null;
+        }
+        return (new \DateTimeImmutable($converted))->getTimestamp();
+    }
+
     /**
      * Load the database configuration file, creating the SQLite default when absent.
      *
@@ -58,10 +100,10 @@ class Database
         $driver = (string) ($cfg['driver'] ?? 'sqlite');
         $configFile = $config->databaseConfigPath();
 
-        if (!in_array($driver, ['sqlite', 'mariadb', 'mysql'], true)) {
+        if (!in_array($driver, ['sqlite', 'mariadb', 'mysql', 'pgsql'], true)) {
             throw new DatabaseException(
                 "Unknown database driver '$driver' in the database configuration file ($configFile). "
-                . "Use 'sqlite' or 'mariadb' and fix the file to recover."
+                . "Use 'sqlite', 'mariadb' or 'pgsql' and fix the file to recover."
             );
         }
         try {
@@ -95,11 +137,41 @@ class Database
                 return new self($pdo);
             }
 
+            if ($driver === 'pgsql') {
+                $host = (string) ($cfg['host'] ?? '127.0.0.1');
+                $port = (string) ($cfg['port'] ?? '5432');
+                $name = (string) ($cfg['database'] ?? strtolower(Config::SITE_NAME));
+                $user = (string) ($cfg['user'] ?? '');
+                $password = (string) ($cfg['password'] ?? '');
+                if ($name === '' || $user === '') {
+                    throw new DatabaseException(
+                        "Database is not configured: PostgreSQL requires database name and user. "
+                        . "Edit the database configuration file ($configFile) or switch back to SQLite."
+                    );
+                }
+                $dsn = "pgsql:host=$host;port=$port;dbname=$name";
+                $pdo = new PDO($dsn, $user, $password, [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                    PDO::ATTR_EMULATE_PREPARES => false,
+                ]);
+                try {
+                    $pdo->query('SELECT 1 FROM settings LIMIT 1');
+                } catch (PDOException) {
+                    throw new DatabaseException(
+                        "The PostgreSQL database is not initialised. Apply config/schema.psql.sql and "
+                        . "config/init.psql.sql, or edit the database configuration file ($configFile) to return to SQLite."
+                    );
+                }
+                self::migrate($pdo, 'pgsql');
+                return new self($pdo);
+            }
+
             $path = (string) ($cfg['sqlite_path'] ?? $config->defaultSqlitePath());
             if (!is_file($path) || filesize($path) === 0) {
                 throw new DatabaseException(
-                    "The SQLite database file is missing or empty. Initialise it with config/schema.sql and "
-                    . "config/init.sql (see README.md), or edit the database configuration file ($configFile)."
+                    "The SQLite database file is missing or empty. Initialise it with config/schema.sqlite.sql and "
+                    . "config/init.sqlite.sql (see README.md), or edit the database configuration file ($configFile)."
                 );
             }
             @chmod($path, 0600);
@@ -113,7 +185,7 @@ class Database
                 $pdo->query('SELECT 1 FROM settings LIMIT 1');
             } catch (PDOException) {
                 throw new DatabaseException(
-                    "The database schema is not initialised. Apply config/schema.sql and config/init.sql "
+                    "The database schema is not initialised. Apply config/schema.sqlite.sql and config/init.sqlite.sql "
                     . "to $path (see README.md) or edit the database configuration file ($configFile)."
                 );
             }
@@ -149,7 +221,7 @@ class Database
                     $pdo->exec('ALTER TABLE articles ADD COLUMN in_menu INTEGER NOT NULL DEFAULT 0');
                 }
                 if (!in_array('published_at', $cols, true)) {
-                    $pdo->exec('ALTER TABLE articles ADD COLUMN published_at TEXT NULL');
+                    $pdo->exec('ALTER TABLE articles ADD COLUMN published_at INTEGER NULL');
                 }
                 $pdo->exec('CREATE TABLE IF NOT EXISTS pages (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -182,6 +254,50 @@ class Database
                 foreach (Settings::DEFAULTS as $key => $value) {
                     $stmt->execute([$key, $value]);
                 }
+                // Currency is locale metadata (lang files), not a DB setting.
+                $pdo->exec("DELETE FROM settings WHERE key = 'locale_currencies'");
+                // BIGINT Unix timestamps everywhere: convert legacy
+                // 'Y-m-d H:i:s' / ISO 8601 text rows to epoch integers once.
+                // (SQLite columns keep their declared type; values are epochs.)
+                $epochCols = [
+                    'categories' => ['created_at', 'updated_at'],
+                    'articles' => ['created_at', 'updated_at', 'published_at'],
+                    'pages' => ['created_at', 'updated_at'],
+                    'comments' => ['created_at'],
+                    'downloads' => ['created_at'],
+                ];
+                foreach ($epochCols as $table => $cols) {
+                    foreach ($cols as $col) {
+                        $pdo->exec("UPDATE {$table} SET {$col} = CAST(strftime('%s', REPLACE(REPLACE({$col}, 'T', ' '), 'Z', '')) AS INTEGER) WHERE {$col} IS NOT NULL AND CAST({$col} AS TEXT) LIKE '%-%'");
+                    }
+                }
+                return;
+            }
+            if ($driver === 'pgsql') {
+                $epochCols = [
+                    'categories' => ['created_at', 'updated_at'],
+                    'articles' => ['created_at', 'updated_at', 'published_at'],
+                    'pages' => ['created_at', 'updated_at'],
+                    'comments' => ['created_at'],
+                    'downloads' => ['created_at'],
+                ];
+                foreach ($epochCols as $table => $cols) {
+                    foreach ($cols as $col) {
+                        $stmt = $pdo->prepare("SELECT data_type FROM information_schema.columns WHERE table_name = ? AND column_name = ?");
+                        $stmt->execute([$table, $col]);
+                        $type = strtolower((string) ($stmt->fetchColumn() ?: ''));
+                        if (in_array($type, ['character varying', 'text'], true)) {
+                            $pdo->exec("ALTER TABLE {$table} ALTER COLUMN {$col} TYPE BIGINT USING CASE WHEN {$col} IS NULL THEN NULL ELSE CAST(EXTRACT(EPOCH FROM REPLACE(REPLACE({$col}::text, 'T', ' '), 'Z', '')::timestamp) AS BIGINT) END");
+                        } elseif (strpos($type, 'timestamp') === 0 || $type === 'date') {
+                            $pdo->exec("ALTER TABLE {$table} ALTER COLUMN {$col} TYPE BIGINT USING CAST(EXTRACT(EPOCH FROM {$col}) AS BIGINT)");
+                        }
+                    }
+                }
+                $stmt = $pdo->prepare('INSERT INTO settings ("key", "value") VALUES (?, ?) ON CONFLICT ("key") DO NOTHING');
+                foreach (Settings::DEFAULTS as $key => $value) {
+                    $stmt->execute([$key, $value]);
+                }
+                $pdo->exec("DELETE FROM settings WHERE \"key\" = 'locale_currencies'");
                 return;
             }
             $cols = array_map(
@@ -192,7 +308,7 @@ class Database
                 $pdo->exec('ALTER TABLE articles ADD COLUMN in_menu TINYINT(1) NOT NULL DEFAULT 0');
             }
             if (!in_array('published_at', $cols, true)) {
-                $pdo->exec('ALTER TABLE articles ADD COLUMN published_at DATETIME NULL');
+                $pdo->exec('ALTER TABLE articles ADD COLUMN published_at BIGINT NULL');
             }
             $pdo->exec('CREATE TABLE IF NOT EXISTS pages (
                 id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -201,8 +317,8 @@ class Database
                 slug VARCHAR(190) NOT NULL UNIQUE,
                 body_html MEDIUMTEXT NOT NULL,
                 in_menu TINYINT(1) NOT NULL DEFAULT 1,
-                created_at DATETIME NOT NULL,
-                updated_at DATETIME NOT NULL,
+                created_at BIGINT NOT NULL DEFAULT UNIX_TIMESTAMP(),
+                updated_at BIGINT NOT NULL DEFAULT UNIX_TIMESTAMP(),
                 CONSTRAINT fk_pages_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
             $pageCols = array_map(
@@ -225,16 +341,51 @@ class Database
                 original_name VARCHAR(255) NOT NULL,
                 mime VARCHAR(190) NOT NULL DEFAULT \'application/octet-stream\',
                 size BIGINT NOT NULL DEFAULT 0,
-                created_at DATETIME NOT NULL
+                created_at BIGINT NOT NULL DEFAULT UNIX_TIMESTAMP()
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+            // BIGINT Unix timestamps everywhere: convert legacy temporal
+            // or string columns to epoch integers once. ISO 8601 exists
+            // only at the application layer (Database::toIso8601()).
+            $epochCols = [
+                'categories' => ['created_at', 'updated_at'],
+                'articles' => ['created_at', 'updated_at', 'published_at'],
+                'pages' => ['created_at', 'updated_at'],
+                'comments' => ['created_at'],
+                'downloads' => ['created_at'],
+            ];
+            $pdo->exec("SET time_zone = '+00:00'");
+            foreach ($epochCols as $table => $cols) {
+                $colInfo = [];
+                foreach ($pdo->query("SHOW COLUMNS FROM {$table}")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                    $colInfo[(string) $r['Field']] = $r;
+                }
+                foreach ($cols as $col) {
+                    if (!isset($colInfo[$col])) {
+                        continue;
+                    }
+                    $type = strtolower((string) ($colInfo[$col]['Type'] ?? ''));
+                    $null = (($colInfo[$col]['Null'] ?? 'YES') === 'YES' || $col === 'published_at') ? 'NULL' : 'NOT NULL';
+                    if (strpos($type, 'datetime') === 0 || strpos($type, 'timestamp') === 0) {
+                        $pdo->exec("ALTER TABLE {$table} MODIFY {$col} VARCHAR(35) {$null}");
+                        $type = 'varchar(35)';
+                    }
+                    if (strpos($type, 'varchar') === 0 || strpos($type, 'text') === 0) {
+                        $pdo->exec("UPDATE {$table} SET {$col} = REPLACE(REPLACE({$col}, 'T', ' '), 'Z', '') WHERE {$col} IS NOT NULL AND {$col} LIKE '%T%'");
+                        $pdo->exec("UPDATE {$table} SET {$col} = UNIX_TIMESTAMP({$col}) WHERE {$col} IS NOT NULL AND CAST({$col} AS CHAR) LIKE '%-%'");
+                        $pdo->exec("ALTER TABLE {$table} MODIFY {$col} BIGINT {$null}");
+                    }
+                }
+            }
             $stmt = $pdo->prepare('INSERT IGNORE INTO settings (`key`, `value`) VALUES (?, ?)');
             foreach (Settings::DEFAULTS as $key => $value) {
                 $stmt->execute([$key, $value]);
             }
+            // Currency is locale metadata (lang files), not a DB setting.
+            $pdo->exec("DELETE FROM settings WHERE `key` = 'locale_currencies'");
         } catch (PDOException $e) {
             throw new DatabaseException(
                 'The database schema could not be upgraded automatically: ' . $e->getMessage()
-                . '. Re-initialise with config/schema.sql and config/init.sql if needed.'
+                . '. Re-initialise with config/schema.sqlite.sql and config/init.sqlite.sql if needed.'
             );
         }
     }
@@ -276,6 +427,9 @@ class Database
 
     public function lastInsertId(): int
     {
+        if ($this->driver() === 'pgsql') {
+            return (int) $this->pdo->query('SELECT lastval()')->fetchColumn();
+        }
         return (int) $this->pdo->lastInsertId();
     }
 

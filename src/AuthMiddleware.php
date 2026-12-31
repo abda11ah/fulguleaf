@@ -20,6 +20,14 @@ class AuthMiddleware implements MiddlewareInterface
     {
         $path = $request->getUri()->getPath();
         if (strpos($path, '/admin') === 0 && $path !== '/admin/login') {
+            // An expired DB session row reads back as a fresh empty session:
+            // a session cookie was sent but no data came back — treat it as
+            // expiry so the login form shows the expiry notice.
+            $cookies = $request->getCookieParams();
+            if (!empty($cookies[strtolower(Config::SITE_NAME) . '_session'] ?? '')
+                && empty($_SESSION['admin_id']) && empty($_SESSION['_csrf']) && empty($_SESSION['expired'])) {
+                $_SESSION['expired'] = true;
+            }
             if (!$this->rt->auth()->check()) {
                 $res = new SlimResponse();
                 $lang = rawurlencode($this->rt->localeFromRequest($request));

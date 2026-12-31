@@ -16,7 +16,7 @@
             <h2><a href="/article/<?= $e($featured['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($featured['title']) ?></a></h2>
             <p class="text-light"><?= $e(\Fulguleaf\excerpt((string) $featured['body_html'], 220)) ?></p>
             <p class="post-meta text-light">
-              <time datetime="<?= $e($featured['published_at'] ?? $featured['created_at'] ?? '') ?>"><?= $e($formatDate($featured['published_at'] ?? $featured['created_at'] ?? '', $locale)) ?></time>
+              <time datetime="<?= $e($formatIso($featured['published_at'] ?? $featured['created_at'] ?? '')) ?>"><?= $e($formatDate($featured['published_at'] ?? $featured['created_at'] ?? '', $locale)) ?></time>
             </p>
             <a class="button small" href="/article/<?= $e($featured['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($t('read_more')) ?></a>
           </div>
@@ -31,7 +31,7 @@
             <?php foreach ($featuredPosts as $post): ?>
               <li>
                 <a href="/article/<?= $e($post['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($post['title']) ?></a>
-                <time class="text-light" datetime="<?= $e($post['published_at'] ?? $post['created_at'] ?? '') ?>"><?= $e($formatDate($post['published_at'] ?? $post['created_at'] ?? '', $locale)) ?></time>
+                <time class="text-light" datetime="<?= $e($formatIso($post['published_at'] ?? $post['created_at'] ?? '')) ?>"><?= $e($formatDate($post['published_at'] ?? $post['created_at'] ?? '', $locale)) ?></time>
               </li>
             <?php endforeach; ?>
           </ul>

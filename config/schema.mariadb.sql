@@ -2,7 +2,7 @@ CREATE TABLE users (
     id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(190) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    created_at DATETIME NOT NULL
+    created_at BIGINT NOT NULL DEFAULT UNIX_TIMESTAMP()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE settings (
@@ -15,8 +15,8 @@ CREATE TABLE categories (
     parent_id INT NULL,
     name VARCHAR(255) NOT NULL,
     slug VARCHAR(190) NOT NULL UNIQUE,
-    created_at DATETIME NOT NULL,
-    updated_at DATETIME NOT NULL,
+    created_at BIGINT NOT NULL DEFAULT UNIX_TIMESTAMP(),
+    updated_at BIGINT NOT NULL DEFAULT UNIX_TIMESTAMP(),
     CONSTRAINT fk_categories_parent FOREIGN KEY (parent_id) REFERENCES categories(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -36,9 +36,9 @@ CREATE TABLE articles (
     slug VARCHAR(190) NOT NULL UNIQUE,
     body_html MEDIUMTEXT NOT NULL,
     in_menu TINYINT(1) NOT NULL DEFAULT 0,
-    published_at DATETIME NULL,
-    created_at DATETIME NOT NULL,
-    updated_at DATETIME NOT NULL,
+    published_at BIGINT NULL,
+    created_at BIGINT NOT NULL DEFAULT UNIX_TIMESTAMP(),
+    updated_at BIGINT NOT NULL DEFAULT UNIX_TIMESTAMP(),
     CONSTRAINT fk_articles_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -49,8 +49,8 @@ CREATE TABLE pages (
     slug VARCHAR(190) NOT NULL UNIQUE,
     body_html MEDIUMTEXT NOT NULL,
     in_menu TINYINT(1) NOT NULL DEFAULT 1,
-    created_at DATETIME NOT NULL,
-    updated_at DATETIME NOT NULL,
+    created_at BIGINT NOT NULL DEFAULT UNIX_TIMESTAMP(),
+    updated_at BIGINT NOT NULL DEFAULT UNIX_TIMESTAMP(),
     CONSTRAINT fk_pages_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -62,7 +62,7 @@ CREATE TABLE downloads (
     original_name VARCHAR(255) NOT NULL,
     mime VARCHAR(190) NOT NULL DEFAULT 'application/octet-stream',
     size BIGINT NOT NULL DEFAULT 0,
-    created_at DATETIME NOT NULL
+    created_at BIGINT NOT NULL DEFAULT UNIX_TIMESTAMP()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE comments (
@@ -71,7 +71,7 @@ CREATE TABLE comments (
     author_name VARCHAR(100) NOT NULL,
     author_email VARCHAR(254) NULL,
     body TEXT NOT NULL,
-    created_at DATETIME NOT NULL,
+    created_at BIGINT NOT NULL DEFAULT UNIX_TIMESTAMP(),
     CONSTRAINT fk_comments_article FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

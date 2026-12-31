@@ -29,13 +29,13 @@ INSERT INTO category_closure (ancestor_id, descendant_id, depth) VALUES
 
 INSERT INTO articles (id, category_id, title, slug, body_html, in_menu, published_at, created_at, updated_at) VALUES
 (1, 3, 'Bienvenue sur Fulguleaf', 'bienvenue-blog-cms',
- '<p>Bienvenue sur ce blog léger et multilingue construit avec <strong>Slim</strong>, <strong>FrankenPHP</strong> et <strong>SQLite</strong>.</p>', 0, NOW(), NOW(), NOW()),
+ '<p>Bienvenue sur ce blog léger et multilingue construit avec <strong>Slim</strong>, <strong>FrankenPHP</strong> et <strong>SQLite</strong>.</p>', 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 (2, 4, 'Carnet de voyage', 'carnet-de-voyage',
- '<p>Quelques notes de voyage pour tester la hiérarchie des catégories et le fil d''Ariane.</p>', 0, NOW(), NOW(), NOW()),
+ '<p>Quelques notes de voyage pour tester la hiérarchie des catégories et le fil d''Ariane.</p>', 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 (3, 1, 'Les tendances du web en 2026', 'tendances-web-2026',
- '<p>Panorama des pratiques web légères : performance, accessibilité et publication multilingue.</p>', 0, NOW(), NOW(), NOW()),
+ '<p>Panorama des pratiques web légères : performance, accessibilité et publication multilingue.</p>', 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()),
 (4, 4, 'Guide du voyage léger', 'guide-voyage-leger',
- '<p>Préparer un sac minimaliste et profiter pleinement de chaque étape.</p>', 0, NOW(), NOW(), NOW());
+ '<p>Préparer un sac minimaliste et profiter pleinement de chaque étape.</p>', 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), UNIX_TIMESTAMP());
 
 INSERT INTO pages (id, title, slug, body_html, in_menu, created_at, updated_at) VALUES
-(1, 'À propos', 'a-propos', '<p>Ce site est un blog léger construit avec Slim, FrankenPHP et SQLite.</p>', 1, NOW(), NOW());
+(1, 'À propos', 'a-propos', '<p>Ce site est un blog léger construit avec Slim, FrankenPHP et SQLite.</p>', 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP());

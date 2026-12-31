@@ -9,6 +9,9 @@
 		worker {
 			file /app/index.php
 			match *
+			# Development only: restart workers when PHP files change.
+			# Remove this line in production.
+			watch /app/**/*.php
 		}
 	}
 }

@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Initialise the Fulguleaf database from config/schema*.sql and config/init*.sql.
  *
  * Usage:
- *   php bin/db-init.php [sqlite|mariadb] [--force]
+ *   php bin/db-init.php [sqlite|mariadb|pgsql] [--force]
  *
  * Re-running on an existing database is refused unless --force is given
  * (SQLite: the existing file is then replaced). SQLite initialisation runs in
@@ -26,10 +26,10 @@ $force = false;
 foreach (array_slice($argv, 1) as $arg) {
     if ($arg === '--force') {
         $force = true;
-    } elseif (in_array($arg, ['sqlite', 'mariadb'], true)) {
+    } elseif (in_array($arg, ['sqlite', 'mariadb', 'pgsql'], true)) {
         $driver = $arg;
     } else {
-        fwrite(STDERR, "Unknown argument: $arg\nUsage: php bin/db-init.php [sqlite|mariadb] [--force]\n");
+        fwrite(STDERR, "Unknown argument: $arg\nUsage: php bin/db-init.php [sqlite|mariadb|pgsql] [--force]\n");
         exit(2);
     }
 }
@@ -45,8 +45,9 @@ try {
 $cfg['driver'] = $driver;
 
 $sqlDir = $root . '/config';
-$schemaFile = $driver === 'mariadb' ? $sqlDir . '/schema.mariadb.sql' : $sqlDir . '/schema.sql';
-$initFile = $driver === 'mariadb' ? $sqlDir . '/init.mariadb.sql' : $sqlDir . '/init.sql';
+$suffix = $driver === 'mariadb' ? '.mariadb' : ($driver === 'pgsql' ? '.psql' : '.sqlite');
+$schemaFile = $sqlDir . '/schema' . $suffix . '.sql';
+$initFile = $sqlDir . '/init' . $suffix . '.sql';
 
 if ($driver === 'sqlite') {
     $path = (string) ($cfg['sqlite_path'] ?? $config->defaultSqlitePath());
@@ -81,6 +82,39 @@ if ($driver === 'sqlite') {
     @chmod($path, 0600);
     $store->write($cfg);
     echo "SQLite database initialised at $path\n";
+    exit(0);
+}
+
+if ($driver === 'pgsql') {
+    $host = (string) ($cfg['host'] ?? '127.0.0.1');
+    $port = (string) ($cfg['port'] ?? '5432');
+    $name = (string) ($cfg['database'] ?? '');
+    $user = (string) ($cfg['user'] ?? '');
+    $password = (string) ($cfg['password'] ?? '');
+    if ($name === '' || $user === '') {
+        fwrite(STDERR, "PostgreSQL database and user are required in storage/database.php\n");
+        exit(1);
+    }
+    $dsn = "pgsql:host=$host;port=$port;dbname=$name";
+    $pdo = new PDO($dsn, $user, $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $existing = $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'users'")->fetchColumn();
+    if ((int) $existing > 0 && !$force) {
+        fwrite(STDERR, "PostgreSQL database already initialised; refusing to overwrite. Pass --force to continue.\n");
+        exit(3);
+    }
+    try {
+        $pdo->beginTransaction();
+        $pdo->exec((string) file_get_contents($schemaFile));
+        $pdo->exec((string) file_get_contents($initFile));
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        fwrite(STDERR, "PostgreSQL initialisation failed and was rolled back: " . $e->getMessage() . "\n");
+        exit(1);
+    }
+    echo "PostgreSQL database initialised on $host/$name\n";
     exit(0);
 }
 

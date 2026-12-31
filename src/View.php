@@ -8,7 +8,8 @@ class View
 {
     public function __construct(
         private readonly string $templatesDir,
-        private readonly Translations $translations
+        private readonly Translations $translations,
+        private readonly string $timezone = 'UTC'
     ) {
     }
 
@@ -50,13 +51,16 @@ class View
             'formatDate' => fn (?string $dt, ?string $loc = null): string => DateFormatter::format(
                 $dt,
                 $this->translations->get('date_style', $loc ?? $locale),
-                $loc ?? $locale
+                $loc ?? $locale,
+                $this->timezone
             ),
             'theme' => $theme,
             'title' => $title,
             // Public pages only carry a token when a session was started
             // (article pages, for the comment form).
             'csrf' => session_status() === PHP_SESSION_ACTIVE ? Csrf::token() : '',
+            'formatIso' => static fn (mixed $dt): string => ArticleRepository::normalizeDatetime(is_scalar($dt) ? (string) $dt : '') ?? '',
+            'dir' => $this->translations->meta($locale, 'locale_dir', 'ltr'),
         ];
         $all = array_merge($base, $vars);
         $content = $this->render('public/' . $template, $all);
@@ -84,12 +88,15 @@ class View
             'formatDate' => fn (?string $dt, ?string $loc = null): string => DateFormatter::format(
                 $dt,
                 $this->translations->get('date_style', $loc ?? $locale),
-                $loc ?? $locale
+                $loc ?? $locale,
+                $this->timezone
             ),
             'theme' => $theme,
             'title' => $title,
             'trix' => $trix,
             'csrf' => Csrf::token(),
+            'formatIso' => static fn (mixed $dt): string => ArticleRepository::normalizeDatetime(is_scalar($dt) ? (string) $dt : '') ?? '',
+            'dir' => $this->translations->meta($locale, 'locale_dir', 'ltr'),
             'admin' => $vars['admin'] ?? null,
         ];
         $all = array_merge($layoutVars, $vars);

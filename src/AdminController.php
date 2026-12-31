@@ -652,9 +652,8 @@ class AdminController
             throw new NotFoundException($this->rt->translations()->get('article_not_found', $this->rt->localeFromRequest($request)));
         }
         $old = $article;
-        $old['published_at'] = isset($article['published_at']) && $article['published_at'] !== null && $article['published_at'] !== ''
-            ? str_replace(' ', 'T', substr((string) $article['published_at'], 0, 16))
-            : '';
+        $publishedIso = $this->rt->db()->toIso8601($article['published_at'] ?? null);
+        $old['published_at'] = $publishedIso !== null ? substr($publishedIso, 0, 16) : '';
         $vars = [
             'article' => $article,
             'categories' => $this->rt->categories()->all(),
@@ -1151,6 +1150,7 @@ class AdminController
         $logo = basename(trim($settings->get('logo_filename', '')));
         return [
             'themes' => Settings::themes(),
+            'timezones' => \DateTimeZone::listIdentifiers(),
             'captcha_secret_set' => $secrets->has('captcha_secret'),
             'db' => $dbCfg,
             'db_password_set' => $dbPasswordSet,
@@ -1205,20 +1205,26 @@ class AdminController
         $locale = $this->rt->localeFromRequest($request);
         $settings = $this->rt->settings();
         try {
-            $theme = (string) ($data['theme'] ?? 'default');
-            if (!in_array($theme, Settings::themes(), true)) {
-                throw new ValidationException($this->rt->translations()->get('invalid_theme', $locale));
+            if (array_key_exists('theme', $data)) {
+                $theme = (string) $data['theme'];
+                if (!in_array($theme, Settings::themes(), true)) {
+                    throw new ValidationException($this->rt->translations()->get('invalid_theme', $locale));
+                }
+                $settings->set('theme', $theme);
             }
-            $settings->set('theme', $theme);
-            $provider = (string) ($data['captcha_provider'] ?? '');
-            if (!in_array($provider, ['', 'hcaptcha', 'test'], true)) {
-                $provider = '';
+            if (array_key_exists('captcha_provider', $data)) {
+                $provider = (string) $data['captcha_provider'];
+                if (!in_array($provider, ['', 'hcaptcha', 'test'], true)) {
+                    $provider = '';
+                }
+                if ($provider === 'test' && !$this->rt->config->isTest()) {
+                    $provider = '';
+                }
+                $settings->set('captcha_provider', $provider);
             }
-            if ($provider === 'test' && !$this->rt->config->isTest()) {
-                $provider = '';
+            if (array_key_exists('captcha_site_key', $data)) {
+                $settings->set('captcha_site_key', trim((string) $data['captcha_site_key']));
             }
-            $settings->set('captcha_provider', $provider);
-            $settings->set('captcha_site_key', trim((string) ($data['captcha_site_key'] ?? '')));
             $captchaSecret = trim((string) ($data['captcha_secret'] ?? ''));
             if ($captchaSecret !== '') {
                 $this->rt->config->secrets()->put(['captcha_secret' => $captchaSecret]);
@@ -1244,6 +1250,20 @@ class AdminController
                     throw new ValidationException($this->rt->translations()->get('invalid_mobile_menu_position', $locale));
                 }
                 $settings->set('mobile_menu_position', $position);
+            }
+            if (array_key_exists('timezone', $data)) {
+                $tz = trim((string) $data['timezone']);
+                if (!in_array($tz, \DateTimeZone::listIdentifiers(), true)) {
+                    throw new ValidationException($this->rt->translations()->get('invalid_timezone', $locale));
+                }
+                $settings->set('timezone', $tz);
+            }
+            if (array_key_exists('measurement_system', $data)) {
+                $measurement = strtolower(trim((string) $data['measurement_system']));
+                if (!in_array($measurement, ['metric', 'imperial'], true)) {
+                    throw new ValidationException($this->rt->translations()->get('invalid_measurement_system', $locale));
+                }
+                $settings->set('measurement_system', $measurement);
             }
             $oldLogo = basename(trim($settings->get('logo_filename', '')));
             if (Settings::bool((string) ($data['remove_logo'] ?? '0'))) {

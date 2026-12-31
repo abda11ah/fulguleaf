@@ -55,7 +55,7 @@ class DownloadRepository
 
     public function create(string $title, string $description, string $filename, string $originalName, string $mime, int $size): int
     {
-        $now = gmdate('Y-m-d H:i:s');
+        $now = $this->db->nowForStorage();
         $this->db->execute(
             'INSERT INTO downloads (title, description, filename, original_name, mime, size, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [$title, $description, $filename, $originalName, $mime, $size, $now]

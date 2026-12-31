@@ -68,7 +68,7 @@ class PageRepository
             }
             $this->db->execute(
                 'UPDATE pages SET category_id = ?, updated_at = ? WHERE id = ?',
-                [$categoryId, gmdate('Y-m-d H:i:s'), $id]
+                [$categoryId, $this->db->nowForStorage(), $id]
             );
         });
     }
@@ -156,7 +156,7 @@ class PageRepository
 
     public function create(?int $categoryId, string $title, string $slug, string $bodyHtml, bool $inMenu): int
     {
-        $now = gmdate('Y-m-d H:i:s');
+        $now = $this->db->nowForStorage();
         $this->db->execute(
             'INSERT INTO pages (category_id, title, slug, body_html, in_menu, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [$categoryId, $title, $slug, $bodyHtml, $inMenu ? 1 : 0, $now, $now]
@@ -166,7 +166,7 @@ class PageRepository
 
     public function update(int $id, ?int $categoryId, string $title, string $slug, string $bodyHtml, bool $inMenu): void
     {
-        $now = gmdate('Y-m-d H:i:s');
+        $now = $this->db->nowForStorage();
         $this->db->execute(
             'UPDATE pages SET category_id = ?, title = ?, slug = ?, body_html = ?, in_menu = ?, updated_at = ? WHERE id = ?',
             [$categoryId, $title, $slug, $bodyHtml, $inMenu ? 1 : 0, $now, $id]

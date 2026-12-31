@@ -7,7 +7,7 @@ services:
         # (xdebug 3.5.x requires PHP < 8.6). composer.json requires php >=8.5.
         FROM dunglas/frankenphp:1-php8.5-alpine
 
-        RUN install-php-extensions pdo_sqlite pdo_mysql apcu mbstring intl curl xdebug
+        RUN install-php-extensions pdo_sqlite pdo_mysql pdo_pgsql apcu mbstring intl curl xdebug
 
         WORKDIR /app
 

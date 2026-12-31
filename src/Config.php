@@ -121,12 +121,12 @@ class Config
 
     public function sessionIdleSeconds(): int
     {
-        return $this->intSetting('SESSION_IDLE_SECONDS', 1800);
+        return $this->intSetting('SESSION_IDLE_SECONDS', 86400);
     }
 
     public function sessionAbsoluteSeconds(): int
     {
-        return $this->intSetting('SESSION_ABSOLUTE_SECONDS', 28800);
+        return $this->intSetting('SESSION_ABSOLUTE_SECONDS', 86400);
     }
 
     public function loginMaxAttempts(): int

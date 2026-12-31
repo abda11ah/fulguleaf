@@ -2,13 +2,14 @@
 
 Fulguleaf is a lightweight multilingual (currently French / English) blog CMS built as a server-rendered
 Single Page Application shell using **Slim 4**, **FrankenPHP** (worker mode),
-**SQLite** (default) or **MariaDB**, **Mujs.js** partial navigation, **oat.ink**
+**SQLite** (default), **MariaDB** or **PostgreSQL**, **Mujs.js** partial navigation, **oat.ink**
 themes, **Trix** rich text, **APCu**-cached translations, and a closure-table
 category hierarchy with a hCaptcha-protected public comment form.
 
 ## Requirements
 
-- PHP 8.5+ CLI with `pdo_sqlite`, `pdo_mysql` (optional), `mbstring`, `dom`,
+- PHP 8.5+ CLI with `pdo_sqlite`, `pdo_mysql` / `pdo_pgsql` (optional, depending
+  on the database driver used), `mbstring`, `dom`,
   `curl`, and `apcu` (recommended; translations fall back to per-request memory
   without it)
 - Composer
@@ -21,10 +22,10 @@ composer install
 php bin/db-init.php sqlite
 ```
 
-`bin/db-init.php` applies `config/schema.sql` and `config/init.sql`, creates
+`bin/db-init.php` applies `config/schema.sqlite.sql` and `config/init.sqlite.sql`, creates
 `storage/database.sqlite` and `storage/database.php` (mode `0600` in a `0700`
 directory). Default seed data creates the admin user `admin` / `admin123`, the
-`fr` and `en` language files, sample categories and articles, and default
+`fr_FR`, `en_US` and `ar_MA` language files, sample categories and articles, and default
 settings. Re-running `php bin/db-init.php sqlite` on an existing database is
 refused unless `--force` is given (which reinitialises it).
 
@@ -41,6 +42,22 @@ mysql -u fulguleaf -p fulguleaf < config/init.mariadb.sql
 Or run `php bin/db-init.php mariadb` after filling `storage/database.php`.
 Switching back to SQLite is always possible by editing `storage/database.php`
 (restore `'driver' => 'sqlite'`) even when MariaDB is unreachable.
+
+### PostgreSQL
+
+Create a database and user, set the connection fields in `storage/database.php`
+(`'driver' => 'pgsql'`, port default `5432`; or via the admin Settings page),
+then apply the PostgreSQL scripts:
+
+```bash
+psql -U fulguleaf -d fulguleaf < config/schema.psql.sql
+psql -U fulguleaf -d fulguleaf < config/init.psql.sql
+```
+
+Or run `php bin/db-init.php pgsql` after filling `storage/database.php`.
+
+All three engines store timestamps as BIGINT Unix seconds; ISO 8601 exists
+only as an application-layer representation (display, sitemap, API output).
 
 ### Run locally (PHP built-in server)
 
@@ -103,8 +120,9 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
   default, `test` provider only when `APP_ENV=test`), fail-closed when
   unconfigured or the verification call fails.
 - **i18n**: available languages are autodetected from `lang/*.php` files (the
-  shipped files are `lang/fr.php` and `lang/en.php`; adding e.g.
-  `lang/de.php` makes German available automatically). Each language file is
+  shipped files are `lang/fr_FR.php`, `lang/en_US.php` and `lang/ar_MA.php`;
+  adding e.g. `lang/de_DE.php` makes German available automatically, and
+  legacy short codes such as `?lang=fr` keep working as aliases). Each language file is
   editable from the admin panel, served through APCu (60 s TTL, invalidated on
   save), with `?lang=<code>` locale selection, a French default (or the first
   detected locale), fallback across detected locales then the key, and language
@@ -113,10 +131,10 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
 - **Schema upgrades**: `Database::connect()` idempotently adds the Task-2
   `pages`/`downloads` tables, article `in_menu`/`published_at` columns, page
   `category_id` column and new
-  default settings to existing SQLite/MariaDB databases; fresh installs still
-  use `config/schema*.sql` and `config/init*.sql`.
+  default settings to existing SQLite/MariaDB/PostgreSQL databases; fresh installs still
+  use the per-engine `config/schema.*.sql` and `config/init.*.sql` files.
 - **Security**: authenticated admin routes, CSRF tokens on admin mutations,
-  session ID regeneration, idle (30 min) and absolute (8 h) expiration,
+  session ID regeneration, idle and absolute (24 h) expiration,
   `password_hash(PASSWORD_DEFAULT)`, login throttling (5 failures / 15 min lock),
   HTML escaping, full rich-text allow-list on save and render, write-only
   secrets, owner-only (`0600`/`0700`) storage files, upload validation and
@@ -136,7 +154,7 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
   `trix-custom.js` (Trix toolbar/source/image/alignment customizations loaded only
   on editor pages), `oat-table.min.css` (oat-table extension CSS) and
   `oat-table-admin.js` (admin select-all/delete-all behavior)
-- `config/` — SQL schema/seed scripts (SQLite and MariaDB)
+- `config/` — SQL schema/seed scripts per engine (`schema.*.sql` / `init.*.sql` for SQLite, MariaDB and PostgreSQL; timestamps are BIGINT Unix seconds everywhere)
 - `lang/` — editable language files
 - `storage/` — runtime database/config/secrets/uploads/downloads (git-ignored, owner-only)
 - `docker-compose.yml` (with inline Dockerfile build), `Caddyfile` — FrankenPHP deployment
@@ -150,5 +168,6 @@ Thanks to the open-source projects that make this CMS possible:
 - [Slim Framework](https://www.slimframework.com/) — PHP micro-framework powering the backend
 - [Trix](https://trix-editor.org/) — rich-text WYSIWYG editor
 - [MuJS](https://mujs.org/) — lightweight frontend SPA/partial-navigation library
-- [SQLite](https://www.sqlite.org/) and [MariaDB](https://mariadb.org/) — database engines
+- [SQLite](https://www.sqlite.org/), [MariaDB](https://mariadb.org/) and
+  [PostgreSQL](https://www.postgresql.org/) — database engines
 - [hCaptcha](https://www.hcaptcha.com/) — CAPTCHA protection

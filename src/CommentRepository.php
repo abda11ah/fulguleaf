@@ -21,7 +21,7 @@ class CommentRepository
 
     public function create(int $articleId, string $authorName, ?string $email, string $body): int
     {
-        $now = gmdate('Y-m-d H:i:s');
+        $now = $this->db->nowForStorage();
         $this->db->execute(
             'INSERT INTO comments (article_id, author_name, author_email, body, created_at) VALUES (?, ?, ?, ?, ?)',
             [$articleId, $authorName, $email, $body, $now]

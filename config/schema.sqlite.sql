@@ -4,7 +4,7 @@ CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER))
 );
 
 CREATE TABLE settings (
@@ -17,8 +17,8 @@ CREATE TABLE categories (
     parent_id INTEGER NULL REFERENCES categories(id) ON DELETE RESTRICT,
     name TEXT NOT NULL,
     slug TEXT NOT NULL UNIQUE,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER)),
+    updated_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER))
 );
 
 CREATE TABLE category_closure (
@@ -35,9 +35,9 @@ CREATE TABLE articles (
     slug TEXT NOT NULL UNIQUE,
     body_html TEXT NOT NULL DEFAULT '',
     in_menu INTEGER NOT NULL DEFAULT 0,
-    published_at TEXT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    published_at INTEGER NULL,
+    created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER)),
+    updated_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER))
 );
 
 CREATE TABLE pages (
@@ -47,8 +47,8 @@ CREATE TABLE pages (
     slug TEXT NOT NULL UNIQUE,
     body_html TEXT NOT NULL DEFAULT '',
     in_menu INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER)),
+    updated_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER))
 );
 
 CREATE TABLE downloads (
@@ -59,7 +59,7 @@ CREATE TABLE downloads (
     original_name TEXT NOT NULL,
     mime TEXT NOT NULL DEFAULT 'application/octet-stream',
     size INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER))
 );
 
 CREATE TABLE comments (
@@ -68,7 +68,7 @@ CREATE TABLE comments (
     author_name TEXT NOT NULL,
     author_email TEXT NULL,
     body TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER))
 );
 
 CREATE TABLE login_attempts (

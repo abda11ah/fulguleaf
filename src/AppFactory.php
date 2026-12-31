@@ -75,8 +75,11 @@ class AppFactory
         $app->post('/admin/password', [$admin, 'passwordSave']);
 
         $app->addRoutingMiddleware();
-        $app->add(new AuthMiddleware($rt));
+        // Slim runs middleware LIFO (last added first): Auth before CSRF so
+        // an expired session redirects to login (with the expiry notice)
+        // instead of failing CSRF validation on the stale token.
         $app->add(new CsrfMiddleware($rt));
+        $app->add(new AuthMiddleware($rt));
         $app->add(new SessionMiddleware($rt));
         $errorMiddleware = $app->addErrorMiddleware($config->debug(), true, $config->debug());
         $errorMiddleware->setDefaultErrorHandler(new ErrorHandler($rt));

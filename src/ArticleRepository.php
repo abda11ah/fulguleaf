@@ -67,7 +67,7 @@ class ArticleRepository
             }
             $this->db->execute(
                 'UPDATE articles SET category_id = ?, updated_at = ? WHERE id = ?',
-                [$categoryId, gmdate('Y-m-d H:i:s'), $id]
+                [$categoryId, $this->db->nowForStorage(), $id]
             );
         });
     }
@@ -175,8 +175,9 @@ class ArticleRepository
 
     public function create(int $categoryId, string $title, string $slug, string $bodyHtml, bool $inMenu = false, ?string $publishedAt = null): int
     {
-        $now = gmdate('Y-m-d H:i:s');
-        $publishedAt = self::normalizeDatetime($publishedAt);
+        $now = $this->db->nowForStorage();
+        $publishedIso = self::normalizeDatetime($publishedAt);
+        $publishedAt = $publishedIso !== null ? $this->db->toStorageDatetime($publishedIso) : null;
         $this->db->execute(
             'INSERT INTO articles (category_id, title, slug, body_html, in_menu, published_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             [$categoryId, $title, $slug, $bodyHtml, $inMenu ? 1 : 0, $publishedAt ?? $now, $now, $now]
@@ -186,9 +187,10 @@ class ArticleRepository
 
     public function update(int $id, int $categoryId, string $title, string $slug, string $bodyHtml, bool $inMenu = false, ?string $publishedAt = null): void
     {
-        $now = gmdate('Y-m-d H:i:s');
+        $now = $this->db->nowForStorage();
         $existing = $this->find($id);
-        $publishedAt = self::normalizeDatetime($publishedAt)
+        $publishedIso = self::normalizeDatetime($publishedAt);
+        $publishedAt = ($publishedIso !== null ? $this->db->toStorageDatetime($publishedIso) : null)
             ?? (isset($existing['published_at']) && $existing['published_at'] !== null && $existing['published_at'] !== ''
                 ? (string) $existing['published_at'] : $now);
         $this->db->execute(
@@ -206,6 +208,11 @@ class ArticleRepository
     }
 
     /** Convert an HTML datetime-local or stored datetime into Y-m-d H:i:s (UTC). */
+    /**
+     * App-layer ISO 8601 representation of any stored or input datetime
+     * (native DATETIME string, ISO string, form value, or unix epoch).
+     * Storage format conversion happens in Database::toStorageDatetime().
+     */
     public static function normalizeDatetime(?string $value): ?string
     {
         $value = trim((string) $value);
@@ -213,8 +220,12 @@ class ArticleRepository
             return null;
         }
         try {
-            $dt = new \DateTimeImmutable($value, new \DateTimeZone('UTC'));
-            return $dt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+            if (ctype_digit(ltrim($value, '-')) && strlen(ltrim($value, '-')) >= 9) {
+                $dt = new \DateTimeImmutable('@' . $value);
+            } else {
+                $dt = new \DateTimeImmutable($value, new \DateTimeZone('UTC'));
+            }
+            return $dt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
         } catch (\Throwable) {
             return null;
         }

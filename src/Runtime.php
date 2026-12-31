@@ -56,7 +56,12 @@ class Runtime
 
     public function view(): View
     {
-        return new View($this->config->templatesDir(), $this->translations());
+        $timezone = 'UTC';
+        try {
+            $timezone = Settings::timezoneValue($this->settings()->get('timezone', 'UTC'));
+        } catch (\Throwable) {
+        }
+        return new View($this->config->templatesDir(), $this->translations(), $timezone);
     }
 
     public function categories(): CategoryRepository

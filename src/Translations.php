@@ -8,6 +8,16 @@ class Translations
 {
     public const CACHE_TTL = 60;
 
+    /** Legacy short codes accepted in URLs, mapped to canonical ISO locales. */
+    private const ALIASES = [
+        'fr' => 'fr_FR',
+        'en' => 'en_US',
+        'ar' => 'ar_MA',
+    ];
+
+    /** @var array<string, array<string, string>> */
+    private array $metaCache = [];
+
     /** @var list<string>|null */
     private ?array $localeList = null;
 
@@ -65,17 +75,65 @@ class Translations
     public function defaultLocale(): string
     {
         $locales = $this->locales();
-        if (in_array('fr', $locales, true)) {
-            return 'fr';
+        if (in_array('fr_FR', $locales, true)) {
+            return 'fr_FR';
         }
-        return $locales[0] ?? 'fr';
+        return $locales[0] ?? 'fr_FR';
     }
 
     public function normalizeLocale(?string $locale): string
     {
-        return (is_string($locale) && in_array($locale, $this->locales(), true))
-            ? $locale
-            : $this->defaultLocale();
+        if (!is_string($locale) || $locale === '') {
+            return $this->defaultLocale();
+        }
+        $candidate = str_replace('-', '_', trim($locale));
+        $locales = $this->locales();
+        if (in_array($candidate, $locales, true)) {
+            return $candidate;
+        }
+        foreach ($locales as $known) {
+            if (strcasecmp($known, $candidate) === 0) {
+                return $known;
+            }
+        }
+        $lang = strtolower(explode('_', $candidate)[0]);
+        if (isset(self::ALIASES[$lang]) && in_array(self::ALIASES[$lang], $locales, true)) {
+            return self::ALIASES[$lang];
+        }
+        return $this->defaultLocale();
+    }
+
+    /**
+     * Locale metadata (locale_* keys) from the raw language file. These are
+     * fixed standards (writing direction, first weekday, default currency…),
+     * never editable UI strings, so they stay out of all()/save().
+     */
+    public function meta(string $locale, string $key, string $default = ''): string
+    {
+        return $this->localeMeta($locale)[$key] ?? $default;
+    }
+
+    /** @return array<string, string> locale_* metadata of a locale file */
+    public function localeMeta(string $locale): array
+    {
+        $locale = $this->normalizeLocale($locale);
+        if (!array_key_exists($locale, $this->metaCache)) {
+            $out = [];
+            $file = $this->fileFor($locale);
+            if (is_file($file) && is_readable($file)) {
+                try {
+                    $raw = (new DataFile($file, 0644, 0755))->readStrict();
+                    foreach ($raw as $k => $v) {
+                        if (is_string($k) && is_string($v) && strpos($k, 'locale_') === 0) {
+                            $out[$k] = $v;
+                        }
+                    }
+                } catch (\RuntimeException) {
+                }
+            }
+            $this->metaCache[$locale] = $out;
+        }
+        return $this->metaCache[$locale];
     }
 
     public function label(string $locale): string
@@ -117,7 +175,7 @@ class Translations
         }
         $data = [];
         foreach ($loaded as $k => $v) {
-            if (is_string($k) && is_string($v)) {
+            if (is_string($k) && is_string($v) && strpos($k, 'locale_') !== 0) {
                 $data[$k] = $v;
             }
         }
@@ -174,7 +232,7 @@ class Translations
         $clean = [];
         $existing = $this->all($locale);
         foreach ($values as $k => $v) {
-            if (!is_string($k) || !preg_match('/^[a-z0-9_]{1,64}$/', $k)) {
+            if (!is_string($k) || !preg_match('/^[a-z0-9_]{1,64}$/', $k) || strpos($k, 'locale_') === 0) {
                 continue;
             }
             $clean[$k] = trim((string) $v);
@@ -194,8 +252,20 @@ class Translations
                 }
             }
         }
+        // Locale metadata is fixed per file: preserve this locale's own
+        // locale_* keys, never import another locale's.
+        $meta = $this->localeMeta($locale);
+        foreach ($meta as $k => $v) {
+            $clean[$k] = $v;
+        }
         ksort($clean);
-        (new DataFile($this->fileFor($locale), 0644, 0755))->write($clean);
+        $headerParts = ["Language file for '{$locale}' — editable from the admin panel."];
+        foreach (['locale_dir', 'locale_first_day_of_week', 'locale_first_week', 'locale_calendar', 'locale_timezone_default', 'locale_currency_default', 'locale_measurement_default'] as $metaKey) {
+            if (isset($meta[$metaKey])) {
+                $headerParts[] = substr($metaKey, 7) . '=' . $meta[$metaKey];
+            }
+        }
+        (new DataFile($this->fileFor($locale), 0644, 0755))->write($clean, implode(' ', $headerParts));
         $this->cache->delete($this->cacheKey($locale));
     }
 }

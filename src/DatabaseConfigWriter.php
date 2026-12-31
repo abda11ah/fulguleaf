@@ -18,7 +18,8 @@ class DatabaseConfigWriter
     {
         $store = $this->config->databaseConfig();
         $old = $store->read();
-        $driver = ($input['driver'] ?? 'sqlite') === 'mariadb' ? 'mariadb' : 'sqlite';
+        $requested = (string) ($input['driver'] ?? 'sqlite');
+        $driver = in_array($requested, ['mariadb', 'pgsql'], true) ? $requested : 'sqlite';
         if ($driver === 'sqlite') {
             $new = [
                 'driver' => 'sqlite',
@@ -26,9 +27,9 @@ class DatabaseConfigWriter
             ];
         } else {
             $new = [
-                'driver' => 'mariadb',
+                'driver' => $driver,
                 'host' => trim((string) ($input['host'] ?? '127.0.0.1')),
-                'port' => (int) ($input['port'] ?? 3306),
+                'port' => (int) ($input['port'] ?? ($driver === 'pgsql' ? 5432 : 3306)),
                 'database' => trim((string) ($input['database'] ?? '')),
                 'user' => trim((string) ($input['user'] ?? '')),
                 // Empty password leaves the stored secret unchanged.

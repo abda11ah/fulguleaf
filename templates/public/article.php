@@ -13,7 +13,7 @@
       <?php if (!empty($category['name'])): ?>
         <span class="badge outline"><?= $e($category['name']) ?></span>
       <?php endif; ?>
-      <time class="text-light" datetime="<?= $e($article['published_at'] ?? $article['created_at'] ?? '') ?>"><?= $e($formatDate($article['published_at'] ?? $article['created_at'] ?? '', $locale)) ?></time>
+      <time class="text-light" datetime="<?= $e($formatIso($article['published_at'] ?? $article['created_at'] ?? '')) ?>"><?= $e($formatDate($article['published_at'] ?? $article['created_at'] ?? '', $locale)) ?></time>
     </p>
     <h1><?= $e($article['title']) ?></h1>
     <div class="card rich-text"><?= \Fulguleaf\RichText::sanitize((string) $article['body_html']) ?></div>
@@ -26,7 +26,7 @@
     <?php else: ?>
       <?php foreach ($comments as $comment): ?>
         <div class="card comment">
-          <p><strong><?= $e($comment['author_name']) ?></strong> <small class="text-light"><?= $e($comment['created_at']) ?></small></p>
+          <p><strong><?= $e($comment['author_name']) ?></strong> <small class="text-light"><?= $e($formatDate($comment['created_at'] ?? '', $locale)) ?></small></p>
           <p><?= nl2br($e($comment['body'])) ?></p>
         </div>
       <?php endforeach; ?>
