@@ -22,14 +22,14 @@ services:
         EXPOSE 8080
 
     ports:
-      - "${WEB_PORT:-8088}:8080"
+      - 8088:8080
     # Let the container reach the IDE's Xdebug listener on the host (port 9003)
-    # via host.docker.internal / host.containers.internal.
+    # via host.docker.internal / host.containers.internal. (useful for linux)
     extra_hosts:
       - "host.docker.internal:host-gateway"
       - "host.containers.internal:host-gateway"
-    environment:
-      APP_ENV: ${APP_ENV:-test}
+    env_file:
+      - .env
     volumes:
       - ./:/app
     # Xdebug is configured in Caddyfile.test's php_ini block and therefore

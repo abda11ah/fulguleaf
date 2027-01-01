@@ -17,7 +17,6 @@
 <ot-tabs>
   <div role="tablist">
     <button type="button" role="tab" aria-selected="<?= $pwActive ? 'false' : 'true' ?>"><?= $e($t('appearance')) ?></button>
-    <button type="button" role="tab" aria-selected="false"><?= $e($t('captcha')) ?></button>
     <button type="button" role="tab" aria-selected="false"><?= $e($t('database')) ?></button>
     <button type="button" role="tab" aria-selected="false"><?= $e($t('locales')) ?></button>
     <button type="button" role="tab" aria-selected="<?= $pwActive ? 'true' : 'false' ?>"><?= $e($t('security')) ?></button>
@@ -111,37 +110,6 @@
 <form method="post" action="/admin/settings?lang=<?= $e($locale) ?>">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <fieldset>
-    <legend><?= $e($t('captcha')) ?></legend>
-    <div data-field>
-      <label for="captcha_provider"><?= $e($t('captcha_provider')) ?></label>
-      <select id="captcha_provider" name="captcha_provider">
-        <?php foreach (['' => 'none', 'hcaptcha' => 'hCaptcha', 'test' => 'test (test mode only)'] as $val => $label): ?>
-          <option value="<?= $e($val) ?>" <?= ($settings['captcha_provider'] ?? '') === $val ? 'selected' : '' ?>><?= $e($label) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </div>
-    <div data-field>
-      <label for="captcha_site_key"><?= $e($t('captcha_site_key')) ?></label>
-      <input id="captcha_site_key" name="captcha_site_key" value="<?= $e($settings['captcha_site_key'] ?? '') ?>">
-    </div>
-    <div data-field>
-      <label for="captcha_secret"><?= $e($t('captcha_secret')) ?> (<?= $captcha_secret_set ? $e($t('secret_set')) : $e($t('secret_unset')) ?>)</label>
-      <input id="captcha_secret" name="captcha_secret" type="password" autocomplete="new-password" value="">
-      <span data-hint><?= $e($t('secret_write_only_hint')) ?></span>
-    </div>
-    <input type="hidden" name="login_captcha_enabled" value="0">
-    <div data-field>
-      <label><input type="checkbox" role="switch" name="login_captcha_enabled" value="1" <?= \Fulguleaf\Settings::bool((string) ($settings['login_captcha_enabled'] ?? '0')) ? 'checked' : '' ?>> <?= $e($t('login_captcha_enabled')) ?></label>
-    </div>
-  </fieldset>
-  <button type="submit"><?= $e($t('save')) ?></button>
-</form>
-
-    </div>
-    <div role="tabpanel" hidden>
-<form method="post" action="/admin/settings?lang=<?= $e($locale) ?>">
-  <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-  <fieldset>
     <legend><?= $e($t('database')) ?></legend>
     <div data-field>
       <label for="db_driver"><?= $e($t('database_driver')) ?></label>
@@ -203,6 +171,54 @@
 
     </div>
     <div role="tabpanel"<?= $pwActive ? '' : ' hidden' ?>>
+<form method="post" action="/admin/settings?lang=<?= $e($locale) ?>">
+  <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+  <fieldset>
+    <legend><?= $e($t('login_throttling')) ?></legend>
+    <div data-field>
+      <label for="login_max_attempts"><?= $e($t('login_max_attempts')) ?></label>
+      <input id="login_max_attempts" name="login_max_attempts" type="number" min="1" max="1000" step="1" required value="<?= $e($settings['login_max_attempts'] ?? '5') ?>">
+    </div>
+    <div data-field>
+      <label for="login_window_seconds"><?= $e($t('login_window_seconds')) ?></label>
+      <input id="login_window_seconds" name="login_window_seconds" type="number" min="1" max="86400" step="1" required value="<?= $e($settings['login_window_seconds'] ?? '180') ?>">
+    </div>
+    <div data-field>
+      <label for="login_lock_seconds"><?= $e($t('login_lock_seconds')) ?></label>
+      <input id="login_lock_seconds" name="login_lock_seconds" type="number" min="1" max="604800" step="1" required value="<?= $e($settings['login_lock_seconds'] ?? '20') ?>">
+    </div>
+    <button type="submit"><?= $e($t('save')) ?></button>
+  </fieldset>
+</form>
+<form method="post" action="/admin/settings?lang=<?= $e($locale) ?>">
+  <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+  <fieldset>
+    <legend><?= $e($t('captcha')) ?></legend>
+    <div data-field>
+      <label for="captcha_provider"><?= $e($t('captcha_provider')) ?></label>
+      <select id="captcha_provider" name="captcha_provider">
+        <?php foreach (['' => 'none', 'hcaptcha' => 'hCaptcha', 'test' => 'test (test mode only)'] as $val => $label): ?>
+          <option value="<?= $e($val) ?>" <?= ($settings['captcha_provider'] ?? '') === $val ? 'selected' : '' ?>><?= $e($label) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <div data-field>
+      <label for="captcha_site_key"><?= $e($t('captcha_site_key')) ?></label>
+      <input id="captcha_site_key" name="captcha_site_key" value="<?= $e($settings['captcha_site_key'] ?? '') ?>">
+    </div>
+    <div data-field>
+      <label for="captcha_secret"><?= $e($t('captcha_secret')) ?> (<?= $captcha_secret_set ? $e($t('secret_set')) : $e($t('secret_unset')) ?>)</label>
+      <input id="captcha_secret" name="captcha_secret" type="password" autocomplete="new-password" value="">
+      <span data-hint><?= $e($t('secret_write_only_hint')) ?></span>
+    </div>
+    <input type="hidden" name="login_captcha_enabled" value="0">
+    <div data-field>
+      <label><input type="checkbox" role="switch" name="login_captcha_enabled" value="1" <?= \Fulguleaf\Settings::bool((string) ($settings['login_captcha_enabled'] ?? '0')) ? 'checked' : '' ?>> <?= $e($t('login_captcha_enabled')) ?></label>
+    </div>
+  </fieldset>
+  <button type="submit"><?= $e($t('save')) ?></button>
+</form>
+
 <form method="post" action="/admin/password?lang=<?= $e($locale) ?>" class="section-block">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <input type="text" name="username" autocomplete="username" value="<?= $e($admin['username'] ?? 'admin') ?>" hidden>

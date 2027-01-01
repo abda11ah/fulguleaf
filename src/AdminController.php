@@ -24,6 +24,16 @@ class AdminController
         $_SESSION['flash'][$type] = $message;
     }
 
+    /** Localized display message for an exception (raw message stays in logs). */
+    private function exceptionMessage(\Throwable $e, string $locale): string
+    {
+        if ($e instanceof AppException && $e->translationKey !== null && $e->translationKey !== '') {
+            $message = $this->rt->translations()->get($e->translationKey, $locale);
+            return $e->translationParams !== [] ? sprintf($message, ...$e->translationParams) : $message;
+        }
+        return $e->getMessage();
+    }
+
     /** @param array<string, mixed> $data */
     private function jsonResponse(array $data, int $status = 200): Response
     {
@@ -38,6 +48,7 @@ class AdminController
      */
     public function slugAutocomplete(Request $request, Response $response): Response
     {
+        $locale = $this->rt->localeFromRequest($request);
         $query = $request->getQueryParams();
         $title = trim((string) (is_string($query['title'] ?? null) ? $query['title'] : ''));
         $type = (string) (is_string($query['type'] ?? null) ? $query['type'] : '');
@@ -59,7 +70,7 @@ class AdminController
                 $slug = Slug::resolve('', $title, fn (string $s): bool => $repo->slugExists($s));
             }
         } catch (ValidationException $e) {
-            return $this->jsonResponse(['slug' => '', 'error' => $e->getMessage()], 422);
+            return $this->jsonResponse(['slug' => '', 'error' => $this->exceptionMessage($e, $locale)], 422);
         }
         return $this->jsonResponse(['slug' => $slug]);
     }
@@ -200,8 +211,13 @@ class AdminController
         }
         $result = $this->rt->auth()->attempt($username, $password, $ip);
         if ($result === 'locked') {
+            $lockRaw = trim($settings->get('login_lock_seconds', '20'));
+            $lockSeconds = ($lockRaw !== '' && ctype_digit($lockRaw)) ? max(1, (int) $lockRaw) : 20;
             return $this->render($request, 'login', [
-                'error' => $this->rt->translations()->get('too_many_attempts', $locale),
+                'error' => sprintf(
+                    $this->rt->translations()->get('too_many_attempts', $locale),
+                    (int) ceil($lockSeconds / 60)
+                ),
                 'username' => $username,
             ], 'login_title', 429);
         }
@@ -313,7 +329,7 @@ class AdminController
         } catch (NotFoundException) {
             return $this->jsonResponse(['ok' => false, 'error' => $t->get('tree_move_not_found', $locale)], 404);
         } catch (ValidationException $e) {
-            return $this->jsonResponse(['ok' => false, 'error' => $e->getMessage()], 422);
+            return $this->jsonResponse(['ok' => false, 'error' => $this->exceptionMessage($e, $locale)], 422);
         } catch (\Throwable $e) {
             error_log(Config::SITE_NAME . ' tree move failed: ' . $e->getMessage());
             return $this->jsonResponse(['ok' => false, 'error' => $t->get('tree_move_failed', $locale)], 500);
@@ -355,7 +371,7 @@ class AdminController
             $vars = [
                 'category' => null,
                 'all' => $this->rt->categories()->all(),
-                'error' => $e->getMessage(),
+                'error' => $this->exceptionMessage($e, $this->rt->localeFromRequest($request)),
                 'old' => ['name' => $name, 'slug' => $slug, 'parent_id' => $parentId ?? ''],
             ];
             return $this->render($request, 'category_form', $vars, 'new_category', 422);
@@ -403,7 +419,7 @@ class AdminController
             $vars = [
                 'category' => $cat,
                 'all' => $all,
-                'error' => $e->getMessage(),
+                'error' => $this->exceptionMessage($e, $this->rt->localeFromRequest($request)),
                 'old' => ['id' => $id, 'name' => $name, 'slug' => $slug, 'parent_id' => $parentId ?? ''],
             ];
             return $this->render($request, 'category_form', $vars, 'edit_category', 422);
@@ -426,7 +442,7 @@ class AdminController
                 $this->flash('error', $this->rt->translations()->get('bulk_file_cleanup_warning', $locale));
             }
         } catch (ValidationException $e) {
-            $this->flash('error', $e->getMessage());
+            $this->flash('error', $this->exceptionMessage($e, $locale));
         }
         return redirect($response, '/admin/categories?lang=' . rawurlencode($locale));
     }
@@ -550,7 +566,7 @@ class AdminController
                 }
             }
         } catch (ValidationException $e) {
-            $this->flash('error', $e->getMessage());
+            $this->flash('error', $this->exceptionMessage($e, $locale));
             $_SESSION['bulk_selected'] = ['entity' => $entity, 'ids' => $ids];
             return redirect($response, $path . '?lang=' . rawurlencode($locale));
         }
@@ -638,7 +654,7 @@ class AdminController
             $slug = Slug::resolve($in['slug'], $in['title'], fn (string $s): bool => $repo->slugExists($s));
             $repo->create($in['category_id'], $in['title'], $slug, RichText::sanitize($in['body']), $in['in_menu'], $in['published_at']);
         } catch (ValidationException $e) {
-            $vars = ['article' => null, 'categories' => $this->rt->categories()->all(), 'error' => $e->getMessage(), 'old' => $old];
+            $vars = ['article' => null, 'categories' => $this->rt->categories()->all(), 'error' => $this->exceptionMessage($e, $locale), 'old' => $old];
             return $this->render($request, 'article_form', $vars, 'new_article', 422, true);
         }
         $this->flash('success', $this->rt->translations()->get('saved', $locale));
@@ -693,7 +709,7 @@ class AdminController
             $vars = [
                 'article' => $article,
                 'categories' => $this->rt->categories()->all(),
-                'error' => $e->getMessage(),
+                'error' => $this->exceptionMessage($e, $locale),
                 'old' => $old,
             ];
             return $this->render($request, 'article_form', $vars, 'edit_article', 422, true);
@@ -785,7 +801,7 @@ class AdminController
             $vars = [
                 'page' => null,
                 'categories' => $this->rt->categories()->all(),
-                'error' => $e->getMessage(),
+                'error' => $this->exceptionMessage($e, $locale),
                 'old' => $old,
             ];
             return $this->render($request, 'page_form', $vars, 'new_page', 422, true);
@@ -841,7 +857,7 @@ class AdminController
             $vars = [
                 'page' => $page,
                 'categories' => $this->rt->categories()->all(),
-                'error' => $e->getMessage(),
+                'error' => $this->exceptionMessage($e, $locale),
                 'old' => $old,
             ];
             return $this->render($request, 'page_form', $vars, 'edit_page', 422, true);
@@ -1027,7 +1043,7 @@ class AdminController
             if ($stored !== null) {
                 @unlink($this->rt->config->downloadsDir() . '/' . $stored['filename']);
             }
-            $vars = ['download' => null, 'error' => $e->getMessage(), 'old' => $old];
+            $vars = ['download' => null, 'error' => $this->exceptionMessage($e, $locale), 'old' => $old];
             return $this->render($request, 'download_form', $vars, 'new_download', 422);
         }
         $this->flash('success', $this->rt->translations()->get('saved', $locale));
@@ -1075,7 +1091,7 @@ class AdminController
             if ($stored !== null) {
                 @unlink($this->rt->config->downloadsDir() . '/' . $stored['filename']);
             }
-            $vars = ['download' => $download, 'error' => $e->getMessage(), 'old' => $old];
+            $vars = ['download' => $download, 'error' => $this->exceptionMessage($e, $locale), 'old' => $old];
             return $this->render($request, 'download_form', $vars, 'edit_download', 422);
         }
         $this->flash('success', $this->rt->translations()->get('saved', $locale));
@@ -1121,7 +1137,7 @@ class AdminController
         $strings = $data['strings'] ?? [];
         try {
             if (!is_array($strings)) {
-                throw new ValidationException('Invalid translation payload.');
+                throw new ValidationException('Invalid translation payload.', 'invalid_translation_payload');
             }
             $clean = [];
             foreach ($strings as $k => $v) {
@@ -1132,7 +1148,7 @@ class AdminController
             $this->rt->translations()->save($rawLocale, $clean);
             $this->flash('success', $this->rt->translations()->get('saved', $rawLocale));
         } catch (ValidationException $e) {
-            $this->flash('error', $e->getMessage());
+            $this->flash('error', $this->exceptionMessage($e, $redirectLocale));
         }
         return redirect($response, '/admin/translations?lang=' . rawurlencode($redirectLocale));
     }
@@ -1265,6 +1281,22 @@ class AdminController
                 }
                 $settings->set('measurement_system', $measurement);
             }
+            $throttleLimits = [
+                'login_max_attempts' => [1, 1000],
+                'login_window_seconds' => [1, 86400],
+                'login_lock_seconds' => [1, 604800],
+            ];
+            foreach ($throttleLimits as $throttleKey => [$throttleMin, $throttleMax]) {
+                if (!array_key_exists($throttleKey, $data)) {
+                    continue;
+                }
+                $rawThrottle = trim((string) $data[$throttleKey]);
+                if ($rawThrottle === '' || !ctype_digit($rawThrottle)
+                    || (int) $rawThrottle < $throttleMin || (int) $rawThrottle > $throttleMax) {
+                    throw new ValidationException($this->rt->translations()->get('invalid_login_throttling', $locale));
+                }
+                $settings->set($throttleKey, (string) (int) $rawThrottle);
+            }
             $oldLogo = basename(trim($settings->get('logo_filename', '')));
             if (Settings::bool((string) ($data['remove_logo'] ?? '0'))) {
                 $settings->set('logo_filename', '');
@@ -1294,7 +1326,7 @@ class AdminController
             }
         } catch (ValidationException $e) {
             $vars = $this->settingsVars();
-            $vars['error'] = $e->getMessage();
+            $vars['error'] = $this->exceptionMessage($e, $locale);
             return $this->render($request, 'settings', $vars, 'settings', 422, true);
         }
         $this->flash('success', $this->rt->translations()->get('saved', $locale));
@@ -1317,7 +1349,7 @@ class AdminController
             $this->rt->auth()->changePassword((int) $this->rt->auth()->userId(), $current, $new, $confirm);
         } catch (ValidationException $e) {
             $vars = $this->settingsVars();
-            $vars['password_error'] = $e->getMessage();
+            $vars['password_error'] = $this->exceptionMessage($e, $locale);
             return $this->render($request, 'settings', $vars, 'settings', 422, true);
         }
         $this->flash('success', $this->rt->translations()->get('password_changed', $locale));

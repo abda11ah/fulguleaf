@@ -6,8 +6,11 @@ namespace Fulguleaf;
 
 class DatabaseException extends AppException
 {
-    public function __construct(string $message = '')
+    /** @param array<int, string|int> $translationParams */
+    public function __construct(string $message = '', ?string $translationKey = null, array $translationParams = [])
     {
-        parent::__construct($message === '' ? 'DatabaseException' : $message, 500);
+        // Detailed English messages stay in logs; users see the generic
+        // localized database_unavailable message.
+        parent::__construct($message === '' ? 'DatabaseException' : $message, 500, $translationKey ?? 'database_unavailable', $translationParams);
     }
 }

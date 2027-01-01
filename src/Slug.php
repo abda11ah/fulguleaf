@@ -49,13 +49,13 @@ class Slug
         $explicit = trim($slug) !== '';
         $base = self::normalize($explicit ? $slug : $source);
         if ($base === '') {
-            throw new ValidationException(ucfirst($label) . ' is empty or cannot be normalised; provide an explicit ' . $label . '.');
+            throw new ValidationException(ucfirst($label) . ' is empty or cannot be normalised; provide an explicit ' . $label . '.', 'slug_empty', [ucfirst($label), $label]);
         }
         if (!$exists($base)) {
             return $base;
         }
         if ($explicit) {
-            throw new ValidationException(ucfirst($label) . ' "' . $base . '" is already in use.');
+            throw new ValidationException(ucfirst($label) . ' "' . $base . '" is already in use.', 'slug_taken', [ucfirst($label), $base]);
         }
         for ($i = 2; $i < 10000; $i++) {
             $suffix = '-' . $i;
@@ -64,6 +64,6 @@ class Slug
                 return $candidate;
             }
         }
-        throw new ValidationException('Could not derive a unique ' . $label . '.');
+        throw new ValidationException('Could not derive a unique ' . $label . '.', 'slug_cannot_derive', [$label]);
     }
 }

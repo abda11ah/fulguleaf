@@ -243,7 +243,7 @@ class PublicController
         if ($filename === '' || !is_file($path)) {
             $fallback = $this->rt->config->root . '/public/assets/favicon.svg';
             if (!is_file($fallback)) {
-                throw new NotFoundException('Logo not found.');
+                throw new NotFoundException('Logo not found.', 'logo_not_found');
             }
             $res = new SlimResponse();
             $res->getBody()->write((string) file_get_contents($fallback));
@@ -260,11 +260,11 @@ class PublicController
     {
         $filename = (string) ($args['filename'] ?? '');
         if (!preg_match('/^trix-[a-f0-9]{24}\.(?:jpg|jpeg|png|gif|webp)$/', $filename)) {
-            throw new NotFoundException('Image not found.');
+            throw new NotFoundException('Image not found.', 'image_not_found');
         }
         $path = $this->rt->config->uploadsDir() . '/' . $filename;
         if (!is_file($path)) {
-            throw new NotFoundException('Image not found.');
+            throw new NotFoundException('Image not found.', 'image_not_found');
         }
         $info = @getimagesize($path);
         $mime = is_array($info) && isset($info['mime']) ? (string) $info['mime'] : 'application/octet-stream';

@@ -60,11 +60,11 @@ class PageRepository
     {
         $this->db->transaction(function () use ($id, $categoryId): void {
             if ($this->find($id) === null) {
-                throw new NotFoundException('Page not found.');
+                throw new NotFoundException('Page not found.', 'page_not_found');
             }
             if ($categoryId !== null
                 && $this->db->fetchOne('SELECT id FROM categories WHERE id = ?', [$categoryId]) === null) {
-                throw new ValidationException('Category does not exist.');
+                throw new ValidationException('Category does not exist.', 'category_does_not_exist');
             }
             $this->db->execute(
                 'UPDATE pages SET category_id = ?, updated_at = ? WHERE id = ?',

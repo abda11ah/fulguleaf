@@ -40,7 +40,7 @@ class CsrfMiddleware implements MiddlewareInterface
                     $lang = rawurlencode($this->rt->localeFromRequest($request));
                     return redirect($res, '/admin/login?lang=' . $lang, 303);
                 }
-                throw new ForbiddenException('Invalid or missing CSRF token.');
+                throw new ForbiddenException('Invalid or missing CSRF token.', 'csrf_invalid');
             }
         }
         return $handler->handle($request);

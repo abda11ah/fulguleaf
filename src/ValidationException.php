@@ -6,8 +6,9 @@ namespace Fulguleaf;
 
 class ValidationException extends AppException
 {
-    public function __construct(string $message = '')
+    /** @param array<int, string|int> $translationParams */
+    public function __construct(string $message = '', ?string $translationKey = null, array $translationParams = [])
     {
-        parent::__construct($message === '' ? 'ValidationException' : $message, 422);
+        parent::__construct($message === '' ? 'ValidationException' : $message, 422, $translationKey, $translationParams);
     }
 }

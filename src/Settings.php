@@ -19,6 +19,9 @@ class Settings
         'mobile_menu_position' => 'right',
         'timezone' => 'UTC',
         'measurement_system' => 'metric',
+        'login_max_attempts' => '5',
+        'login_window_seconds' => '180',
+        'login_lock_seconds' => '20',
     ];
 
     public static function perPageValue(?string $value): int

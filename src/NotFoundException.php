@@ -6,8 +6,9 @@ namespace Fulguleaf;
 
 class NotFoundException extends AppException
 {
-    public function __construct(string $message = '')
+    /** @param array<int, string|int> $translationParams */
+    public function __construct(string $message = '', ?string $translationKey = null, array $translationParams = [])
     {
-        parent::__construct($message === '' ? 'NotFoundException' : $message, 404);
+        parent::__construct($message === '' ? 'NotFoundException' : $message, 404, $translationKey, $translationParams);
     }
 }

@@ -23,13 +23,20 @@ class ErrorHandler
     public function __invoke(Request $request, \Throwable $exception, bool $displayErrorDetails): Response
     {
         if ($exception instanceof HttpNotFoundException) {
-            return $this->render($request, 'Page not found.', 404);
+            return $this->render($request, $this->rt->translations()->get('page_not_found', $this->rt->localeFromRequest($request)), 404);
         }
         if ($exception instanceof HttpMethodNotAllowedException) {
-            return $this->render($request, 'Method not allowed.', 405);
+            return $this->render($request, $this->rt->translations()->get('method_not_allowed', $this->rt->localeFromRequest($request)), 405);
         }
         if ($exception instanceof AppException) {
-            return $this->render($request, $exception->getMessage(), $exception->status);
+            $message = $exception->getMessage();
+            if ($exception->translationKey !== null && $exception->translationKey !== '') {
+                $message = $this->rt->translations()->get($exception->translationKey, $this->rt->localeFromRequest($request));
+                if ($exception->translationParams !== []) {
+                    $message = sprintf($message, ...$exception->translationParams);
+                }
+            }
+            return $this->render($request, $message, $exception->status);
         }
         error_log(Config::SITE_NAME . ' error: ' . $exception->getMessage() . ' in ' . $exception->getFile() . ':' . $exception->getLine());
         $message = $this->rt->config->debug()

@@ -416,10 +416,10 @@ class Database
         } catch (PDOException $e) {
             $msg = $e->getMessage();
             if (stripos($msg, 'database is locked') !== false || stripos($msg, 'database table is locked') !== false) {
-                throw new ServiceUnavailableException('The database is busy; please retry in a moment.');
+                throw new ServiceUnavailableException('The database is busy; please retry in a moment.', 'database_busy');
             }
             if (stripos($msg, 'UNIQUE constraint failed') !== false || stripos($msg, 'Duplicate entry') !== false) {
-                throw new ValidationException('A record with that unique value already exists.');
+                throw new ValidationException('A record with that unique value already exists.', 'duplicate_record');
             }
             throw $e;
         }

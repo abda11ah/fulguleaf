@@ -130,7 +130,7 @@ class CategoryRepository
     {
         return $this->db->transaction(function () use ($name, $slug, $parentId): int {
             if ($parentId !== null && $this->find($parentId) === null) {
-                throw new ValidationException('Parent category does not exist.');
+                throw new ValidationException('Parent category does not exist.', 'parent_category_not_exist');
             }
             $now = $this->db->nowForStorage();
             $this->db->execute(
@@ -159,7 +159,7 @@ class CategoryRepository
     {
         $current = $this->find($id);
         if ($current === null) {
-            throw new NotFoundException('Category not found.');
+            throw new NotFoundException('Category not found.', 'category_not_found');
         }
         $this->db->transaction(function () use ($id, $name, $slug, $parentId, $current): void {
             $now = $this->db->nowForStorage();
@@ -186,7 +186,7 @@ class CategoryRepository
         $this->db->transaction(function () use ($id, $newParentId): void {
             $current = $this->find($id);
             if ($current === null) {
-                throw new NotFoundException('Category not found.');
+                throw new NotFoundException('Category not found.', 'category_not_found');
             }
             $this->applyMove($current, $newParentId);
         });
@@ -204,10 +204,10 @@ class CategoryRepository
         $id = (int) $current['id'];
         if ($newParentId !== null) {
             if ($newParentId === $id || $this->isDescendant($newParentId, $id)) {
-                throw new ValidationException('Cannot move a category under itself or its own descendant.');
+                throw new ValidationException('Cannot move a category under itself or its own descendant.', 'cannot_move_under_descendant');
             }
             if ($this->find($newParentId) === null) {
-                throw new ValidationException('Parent category does not exist.');
+                throw new ValidationException('Parent category does not exist.', 'parent_category_not_exist');
             }
         }
         if ((int) ($current['parent_id'] ?? 0) !== (int) ($newParentId ?? 0)) {
@@ -262,16 +262,16 @@ class CategoryRepository
     {
         $cat = $this->find($id);
         if ($cat === null) {
-            throw new NotFoundException('Category not found.');
+            throw new NotFoundException('Category not found.', 'category_not_found');
         }
         if ($this->hasChildren($id)) {
-            throw new ValidationException('Cannot delete a category that still has child categories.');
+            throw new ValidationException('Cannot delete a category that still has child categories.', 'cannot_delete_category_children');
         }
         if ($this->hasArticles($id)) {
-            throw new ValidationException('Cannot delete a category that still has articles.');
+            throw new ValidationException('Cannot delete a category that still has articles.', 'cannot_delete_category_articles');
         }
         if ($this->hasPages($id)) {
-            throw new ValidationException('Cannot delete a category that still has pages.');
+            throw new ValidationException('Cannot delete a category that still has pages.', 'cannot_delete_category_pages');
         }
         $this->db->transaction(function () use ($id): void {
             $this->db->execute('DELETE FROM category_closure WHERE descendant_id = ? OR ancestor_id = ?', [$id, $id]);

@@ -6,8 +6,9 @@ namespace Fulguleaf;
 
 class ServiceUnavailableException extends AppException
 {
-    public function __construct(string $message = 'Service temporarily unavailable')
+    /** @param array<int, string|int> $translationParams */
+    public function __construct(string $message = 'Service temporarily unavailable', ?string $translationKey = null, array $translationParams = [])
     {
-        parent::__construct($message, 503);
+        parent::__construct($message, 503, $translationKey, $translationParams);
     }
 }

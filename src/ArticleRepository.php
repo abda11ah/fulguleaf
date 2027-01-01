@@ -60,10 +60,10 @@ class ArticleRepository
     {
         $this->db->transaction(function () use ($id, $categoryId): void {
             if ($this->find($id) === null) {
-                throw new NotFoundException('Article not found.');
+                throw new NotFoundException('Article not found.', 'article_not_found');
             }
             if ($this->db->fetchOne('SELECT id FROM categories WHERE id = ?', [$categoryId]) === null) {
-                throw new ValidationException('Category does not exist.');
+                throw new ValidationException('Category does not exist.', 'category_does_not_exist');
             }
             $this->db->execute(
                 'UPDATE articles SET category_id = ?, updated_at = ? WHERE id = ?',

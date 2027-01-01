@@ -227,7 +227,7 @@ class Translations
     public function save(string $locale, array $values): void
     {
         if (!in_array($locale, $this->locales(), true)) {
-            throw new ValidationException('Invalid locale.');
+            throw new ValidationException('Invalid locale.', 'invalid_locale');
         }
         $clean = [];
         $existing = $this->all($locale);
@@ -253,19 +253,39 @@ class Translations
             }
         }
         // Locale metadata is fixed per file: preserve this locale's own
-        // locale_* keys, never import another locale's.
+        // locale_* keys, never import another locale's. They stay at the
+        // top of the file, behind a separator comment, in canonical order.
         $meta = $this->localeMeta($locale);
+        $metaOrder = ['locale_dir', 'locale_first_day_of_week', 'locale_first_week', 'locale_calendar', 'locale_timezone_default', 'locale_currency_default', 'locale_currency_symbol', 'locale_measurement_default'];
         foreach ($meta as $k => $v) {
             $clean[$k] = $v;
         }
+        $ordered = [];
+        foreach ($metaOrder as $metaKey) {
+            if (isset($clean[$metaKey])) {
+                $ordered[$metaKey] = $clean[$metaKey];
+                unset($clean[$metaKey]);
+            }
+        }
+        foreach ($meta as $k => $v) {
+            if (isset($clean[$k])) {
+                $ordered[$k] = $clean[$k];
+                unset($clean[$k]);
+            }
+        }
         ksort($clean);
+        $ordered = array_merge($ordered, $clean);
         $headerParts = ["Language file for '{$locale}' — editable from the admin panel."];
-        foreach (['locale_dir', 'locale_first_day_of_week', 'locale_first_week', 'locale_calendar', 'locale_timezone_default', 'locale_currency_default', 'locale_measurement_default'] as $metaKey) {
+        foreach ($metaOrder as $metaKey) {
             if (isset($meta[$metaKey])) {
                 $headerParts[] = substr($metaKey, 7) . '=' . $meta[$metaKey];
             }
         }
-        (new DataFile($this->fileFor($locale), 0644, 0755))->write($clean, implode(' ', $headerParts));
+        (new DataFile($this->fileFor($locale), 0644, 0755))->write(
+            $ordered,
+            implode(' ', $headerParts),
+            '--- Locale metadata (fixed standards — not editable translations) ---'
+        );
         $this->cache->delete($this->cacheKey($locale));
     }
 }

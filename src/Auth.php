@@ -68,12 +68,31 @@ class Auth
         return $this->db->fetchOne('SELECT id, username FROM users WHERE id = ?', [$id]);
     }
 
+    /** @return array{maxAttempts: int, windowSeconds: int, lockSeconds: int} */
+    private function loginThrottle(): array
+    {
+        $settings = new Settings($this->db);
+        $clamp = static function (string $key, int $default, int $min, int $max) use ($settings): int {
+            $raw = trim($settings->get($key, (string) $default));
+            if ($raw === '' || !ctype_digit($raw)) {
+                return $default;
+            }
+            return max($min, min($max, (int) $raw));
+        };
+        return [
+            'maxAttempts' => $clamp('login_max_attempts', 5, 1, 1000),
+            'windowSeconds' => $clamp('login_window_seconds', 180, 1, 86400),
+            'lockSeconds' => $clamp('login_lock_seconds', 20, 1, 604800),
+        ];
+    }
+
     /** @return 'ok'|'invalid'|'locked' */
     public function attempt(string $username, string $password, string $ip): string
     {
         $now = time();
-        $windowStart = $now - $this->config->loginWindowSeconds();
-        $retentionCutoff = $now - max($this->config->loginWindowSeconds(), $this->config->loginLockSeconds());
+        $throttle = $this->loginThrottle();
+        $windowStart = $now - $throttle['windowSeconds'];
+        $retentionCutoff = $now - max($throttle['windowSeconds'], $throttle['lockSeconds']);
         // Bounded retention: prune login attempt rows older than the lockout window.
         $this->db->execute('DELETE FROM login_attempts WHERE attempted_at < ?', [$retentionCutoff]);
         $row = $this->db->fetchOne(
@@ -83,7 +102,7 @@ class Auth
         );
         $count = (int) ($row['c'] ?? 0);
         $latest = (int) ($row['latest'] ?? 0);
-        if ($count >= $this->config->loginMaxAttempts() && ($now - $latest) < $this->config->loginLockSeconds()) {
+        if ($count >= $throttle['maxAttempts'] && ($now - $latest) < $throttle['lockSeconds']) {
             return 'locked';
         }
         $user = $this->db->fetchOne('SELECT * FROM users WHERE username = ?', [$username]);
@@ -129,13 +148,13 @@ class Auth
     {
         $user = $this->db->fetchOne('SELECT * FROM users WHERE id = ?', [$userId]);
         if ($user === null || !password_verify($current, (string) $user['password_hash'])) {
-            throw new ValidationException('Current password is incorrect.');
+            throw new ValidationException('Current password is incorrect.', 'current_password_incorrect');
         }
         if (strlen($new) < 6) {
-            throw new ValidationException('New password must be at least 6 characters.');
+            throw new ValidationException('New password must be at least 6 characters.', 'new_password_too_short');
         }
         if (!hash_equals($new, $confirm)) {
-            throw new ValidationException('New password and confirmation do not match.');
+            throw new ValidationException('New password and confirmation do not match.', 'new_password_mismatch');
         }
         $hash = password_hash($new, PASSWORD_DEFAULT);
         $this->db->execute('UPDATE users SET password_hash = ? WHERE id = ?', [$hash, $userId]);

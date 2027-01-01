@@ -129,18 +129,4 @@ class Config
         return $this->intSetting('SESSION_ABSOLUTE_SECONDS', 86400);
     }
 
-    public function loginMaxAttempts(): int
-    {
-        return $this->intSetting('LOGIN_MAX_ATTEMPTS', 5);
-    }
-
-    public function loginWindowSeconds(): int
-    {
-        return $this->intSetting('LOGIN_WINDOW_SECONDS', 900);
-    }
-
-    public function loginLockSeconds(): int
-    {
-        return $this->intSetting('LOGIN_LOCK_SECONDS', 900);
-    }
 }
