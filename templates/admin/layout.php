@@ -22,7 +22,7 @@ $sidebar = !empty($admin);
 $switchPath = $currentPath ?? '/admin';
 $languageSelect = static function (string $id = '') use ($switchPath, $currentQuery): string {
     $out = '<label class="unstyled">'
-        . '<span class="visually-hidden">' . e(t('language')) . '</span>'
+        . '<span class="visually-hidden">' . e(t('locale_language')) . '</span>'
         . '<select' . ($id !== '' ? ' id="' . e($id) . '"' : '') . ' name="lang" data-language-switch aria-label="' . e(t('select_language')) . '">';
     foreach (available_locales() as $code) {
         $out .= '<option value="' . e(langSwitchUrl($switchPath, $currentQuery ?? [], $code)) . '" data-locale="' . e($code) . '"' . ($code === current_locale() ? ' selected' : '') . '>' . e(locale_label($code)) . '</option>';
@@ -56,30 +56,15 @@ $languageSelect = static function (string $id = '') use ($switchPath, $currentQu
         <form method="get" action="<?= e(url($switchPath)) ?>" class="hstack">
           <?= $languageSelect('language-select') ?>
         </form>
+        <a class="button small outline" href="<?= e(base_path()) ?>/?lang=<?= e(current_locale()) ?>" target="_blank"><?= e(t('view_site')) ?></a>
         <?php if (!empty($admin)): ?>
           <form method="post" action="<?= e(base_path()) ?>/admin/logout?lang=<?= e(current_locale()) ?>" class="hstack">
             <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
             <button type="submit" class="small outline"><?= e(t('logout')) ?></button>
           </form>
-        <?php else: ?>
-          <a class="button small outline" href="<?= e(base_path()) ?>/?lang=<?= e(current_locale()) ?>"><?= e(t('view_site')) ?></a>
         <?php endif; ?>
       </div>
     </div>
-    <?php if ($sidebar): ?>
-      <nav class="admin-tabs" aria-label="Admin navigation">
-        <ot-tabs class="admin-tabs-wrap">
-          <div role="tablist">
-            <?php foreach ($tabs as [$href, $labelKey, $exact]): ?>
-              <a role="tab" aria-selected="<?= $isActive($href) ? 'true' : 'false' ?>" href="<?= e($href) ?>?lang=<?= e(current_locale()) ?>"><?= e(t($labelKey)) ?></a>
-            <?php endforeach; ?>
-            <a role="tab" aria-selected="false" href="<?= e(base_path()) ?>/?lang=<?= e(current_locale()) ?>" target="_blank"><?= e(t('view_site')) ?></a>
-          </div>
-          <?php foreach ($tabs as $tab): ?><div role="tabpanel" class="tab-panel-placeholder" hidden></div><?php endforeach; ?>
-          <div role="tabpanel" class="tab-panel-placeholder" hidden></div>
-        </ot-tabs>
-      </nav>
-    <?php endif; ?>
   </div>
 </header>
 <?php if ($sidebar): ?>
@@ -87,7 +72,7 @@ $languageSelect = static function (string $id = '') use ($switchPath, $currentQu
     <nav aria-label="Admin menu">
       <ul>
         <?php foreach ($tabs as [$href, $labelKey, $exact]): ?>
-          <li><a href="<?= e($href) ?>?lang=<?= e(current_locale()) ?>"<?= $isActive($href) ? ' aria-current="page"' : '' ?>><?= e(t($labelKey)) ?></a></li>
+          <li><a href="<?= e(base_path()) ?><?= e($href) ?>?lang=<?= e(current_locale()) ?>"<?= $isActive($href) ? ' aria-current="page"' : '' ?>><?= e(t($labelKey)) ?></a></li>
         <?php endforeach; ?>
         <li><a href="<?= e(base_path()) ?>/?lang=<?= e(current_locale()) ?>" target="_blank"><?= e(t('view_site')) ?></a></li>
       </ul>

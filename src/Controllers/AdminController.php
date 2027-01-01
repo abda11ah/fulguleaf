@@ -261,7 +261,17 @@ class AdminController
             'downloads' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM downloads')['c'] ?? 0),
             'comments' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM comments')['c'] ?? 0),
         ];
-        return $this->render($request, 'dashboard', ['counts' => $counts], 'dashboard');
+        $diskFree = @disk_free_space($this->rt->config->root);
+        $system = [
+            'php_version' => PHP_VERSION,
+            'sapi' => php_sapi_name(),
+            'os' => trim(php_uname('s') . ' ' . php_uname('r')),
+            'db_driver' => $db->driver(),
+            'disk_free' => $diskFree === false ? null : (int) $diskFree,
+            'memory_used' => memory_get_usage(true),
+            'env' => $this->rt->config->env,
+        ];
+        return $this->render($request, 'dashboard', ['counts' => $counts, 'system' => $system], 'dashboard');
     }
 
     // ---- Categories ---------------------------------------------------------

@@ -14,12 +14,12 @@
   'align_justify' => t('trix_align_justify'),
 ], JSON_UNESCAPED_UNICODE); ?>
 <?php $pwActive = !empty($password_error); ?>
-<ot-tabs>
+<ot-tabs class="settings-tabs">
   <div role="tablist">
     <button type="button" role="tab" aria-selected="<?= $pwActive ? 'false' : 'true' ?>"><?= e(t('general')) ?></button>
     <button type="button" role="tab" aria-selected="false"><?= e(t('appearance')) ?></button>
     <button type="button" role="tab" aria-selected="false"><?= e(t('database')) ?></button>
-    <button type="button" role="tab" aria-selected="false"><?= e(t('locales')) ?></button>
+    <button type="button" role="tab" aria-selected="false"><?= e(t('locale_locales')) ?></button>
     <button type="button" role="tab" aria-selected="<?= $pwActive ? 'true' : 'false' ?>"><?= e(t('security')) ?></button>
   </div>
   <div role="tabpanel"<?= $pwActive ? ' hidden' : '' ?>>
@@ -164,7 +164,7 @@
 <form method="post" action="<?= e(base_path()) ?>/admin/settings?lang=<?= e(current_locale()) ?>">
   <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
   <fieldset>
-    <legend><?= e(t('locales')) ?></legend>
+    <legend><?= e(t('locale_locales')) ?></legend>
     <div data-field>
       <label for="timezone"><?= e(t('timezone')) ?></label>
       <select id="timezone" name="timezone">

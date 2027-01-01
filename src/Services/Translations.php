@@ -159,9 +159,9 @@ class Translations
         if (!in_array($locale, $this->locales(), true)) {
             return strtoupper(str_replace('_', ' ', $locale));
         }
-        $all = $this->all($locale);
-        if (isset($all['language_name']) && $all['language_name'] !== '') {
-            return $all['language_name'];
+        $name = $this->meta($locale, 'locale_language_name');
+        if ($name !== '') {
+            return $name;
         }
         return strtoupper(str_replace('_', ' ', $locale));
     }
@@ -206,6 +206,10 @@ class Translations
     public function get(string $key, ?string $locale = null): string
     {
         $locale = $this->normalizeLocale($locale);
+        if (strpos($key, 'locale_') === 0) {
+            $value = $this->meta($locale, $key);
+            return $value !== '' ? $value : $key;
+        }
         $order = [$locale];
         $default = $this->defaultLocale();
         if ($default !== $locale) {
@@ -277,7 +281,7 @@ class Translations
         // locale_* keys, never import another locale's. They stay at the
         // top of the file, behind a separator comment, in canonical order.
         $meta = $this->localeMeta($locale);
-        $metaOrder = ['locale_dir', 'locale_first_day_of_week', 'locale_first_week', 'locale_calendar', 'locale_timezone_default', 'locale_currency_default', 'locale_currency_symbol', 'locale_measurement_default'];
+        $metaOrder = ['locale_dir', 'locale_first_day_of_week', 'locale_first_week', 'locale_calendar', 'locale_timezone_default', 'locale_currency_default', 'locale_currency_symbol', 'locale_date_style', 'locale_measurement_default', 'locale_language', 'locale_language_name', 'locale_locales'];
         foreach ($meta as $k => $v) {
             $clean[$k] = $v;
         }

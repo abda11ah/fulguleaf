@@ -101,7 +101,7 @@ class ViewContext
         $loc = $locale ?? $this->locale;
         return DateFormatter::format(
             $datetime,
-            $this->translations->get('date_style', $loc),
+            $this->translations->meta($loc, 'locale_date_style'),
             $loc,
             $this->timezone
         );

@@ -13,7 +13,7 @@ $currentQuery = $currentQuery ?? [];
         <p class="text-light">&copy; <?= date('Y') ?> <?= e(t('site_title')) ?></p>
         <form method="get" action="<?= e(url($switchPath)) ?>" class="hstack">
           <label class="unstyled language-picker">
-            <span class="visually-hidden"><?= e(t('language')) ?></span>
+            <span class="visually-hidden"><?= e(t('locale_language')) ?></span>
             <select id="language-select" name="lang" data-language-switch aria-label="<?= e(t('select_language')) ?>">
               <?php foreach ((available_locales() ?? []) as $code): ?>
                 <option value="<?= e(langSwitchUrl($switchPath, $currentQuery, $code)) ?>" data-locale="<?= e($code) ?>"<?= $code === current_locale() ? ' selected' : '' ?>><?= e(locale_label($code)) ?></option>
