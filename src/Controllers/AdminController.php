@@ -189,6 +189,8 @@ class AdminController
         $vars['flash'] = $this->takeFlash();
         $vars['settings'] = $settings->all();
         $vars['mobile_menu_position'] = Settings::mobileMenuPosition($settings->get('mobile_menu_position'));
+        $logoName = basename(trim($settings->get('logo_filename', '')));
+        $vars['logoUrl'] = $logoName === '' ? '' : url('/site/logo?v=' . rawurlencode($logoName));
         $t = $this->rt->translations();
         $title = $t->get($titleKey, $locale);
         return $this->rt->htmlResponse($this->rt->view()->adminPage($template, $vars, $title, $trix), $status);

@@ -51,7 +51,14 @@ $languageSelect = static function (string $id = '') use ($switchPath, $currentQu
       <?php if ($sidebar): ?>
         <button type="button" data-sidebar-toggle class="outline" aria-label="<?= e(t('toggle_menu')) ?>"><?= menuToggleIcon() ?></button>
       <?php endif; ?>
-      <h1><a class="unstyled" href="<?= e(url(!empty($admin) ? '/admin?lang=' . current_locale() : '/?lang=' . current_locale())) ?>"><?= e(t('admin_title')) ?></a></h1>
+      <a class="brand hstack unstyled" href="<?= e(url(!empty($admin) ? '/admin?lang=' . current_locale() : '/?lang=' . current_locale())) ?>">
+        <?php if (!empty($logoUrl)): ?>
+          <img class="site-logo" src="<?= e($logoUrl) ?>" alt="<?= e(t('site_title')) ?>">
+        <?php else: ?>
+          <span class="brand-mark" aria-hidden="true"><?= e(mb_substr(t('site_title'), 0, 1)) ?></span>
+        <?php endif; ?>
+        <span class="brand-name"><?= e(t('site_title')) ?></span>
+      </a>
       <div class="hstack admin-tools">
         <form method="get" action="<?= e(url($switchPath)) ?>" class="hstack">
           <?= $languageSelect('language-select') ?>
@@ -91,6 +98,17 @@ $languageSelect = static function (string $id = '') use ($switchPath, $currentQu
   </aside>
 <?php endif; ?>
 <main class="container admin-main">
+  <?php if ($sidebar): ?>
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol class="unstyled hstack">
+        <li><a class="unstyled" href="<?= e(url('/admin?lang=' . current_locale())) ?>"><?= e(t('dashboard')) ?></a></li>
+        <?php if (($currentPath ?? '') !== '/admin'): ?>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page"><?= e($title) ?></li>
+        <?php endif; ?>
+      </ol>
+    </nav>
+  <?php endif; ?>
   <?php foreach (($flash ?? []) as $type => $message): ?>
     <p role="alert" data-variant="<?= e($type === 'error' ? 'danger' : 'success') ?>"><?= e($message) ?></p>
   <?php endforeach; ?>
