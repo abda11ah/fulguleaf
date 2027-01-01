@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Repositories;
-use Fulguleaf\Exceptions\NotFoundException;
-use Fulguleaf\Exceptions\ValidationException;
-use Fulguleaf\Services\TableSort;
-use Fulguleaf\Core\Database;
+namespace Pluxleaf\Repositories;
+use Pluxleaf\Exceptions\NotFoundException;
+use Pluxleaf\Exceptions\ValidationException;
+use Pluxleaf\Services\TableSort;
+use Pluxleaf\Core\Database;
 
 class PageRepository
 {
@@ -52,7 +52,7 @@ class PageRepository
     public function titlesByCategory(): array
     {
         $grouped = [];
-        $rows = $this->db->fetchAll('SELECT id, title, category_id FROM pages ORDER BY title COLLATE NOCASE');
+        $rows = $this->db->fetchAll('SELECT id, title, category_id FROM pages ORDER BY LOWER(title)');
         foreach ($rows as $row) {
             $grouped[(int) ($row['category_id'] ?? 0)][] = ['id' => (int) $row['id'], 'title' => (string) $row['title']];
         }

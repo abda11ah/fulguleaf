@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Core;
-use Fulguleaf\Repositories\ArticleRepository;
-use Fulguleaf\Services\Csrf;
-use Fulguleaf\Services\Translations;
-use Fulguleaf\Services\DateFormatter;
-use Fulguleaf\Helpers\helpers;
+namespace Pluxleaf\Core;
+use Pluxleaf\Repositories\ArticleRepository;
+use Pluxleaf\Services\Csrf;
+use Pluxleaf\Services\Translations;
+use Pluxleaf\Services\DateFormatter;
+use Pluxleaf\Helpers\helpers;
 
 use Slim\Interfaces\RouteParserInterface;
 

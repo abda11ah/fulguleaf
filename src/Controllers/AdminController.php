@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Controllers;
-use Fulguleaf\Exceptions\AppException;
-use Fulguleaf\Exceptions\NotFoundException;
-use Fulguleaf\Exceptions\ValidationException;
-use Fulguleaf\Services\Settings;
-use Fulguleaf\Services\Translations;
-use Fulguleaf\Services\Slug;
-use Fulguleaf\Services\TableSort;
-use Fulguleaf\Core\Config;
-use Fulguleaf\Core\Database;
-use Fulguleaf\Core\DatabaseConfigWriter;
-use Fulguleaf\Core\Runtime;
+namespace Pluxleaf\Controllers;
+use Pluxleaf\Exceptions\AppException;
+use Pluxleaf\Exceptions\NotFoundException;
+use Pluxleaf\Exceptions\ValidationException;
+use Pluxleaf\Services\Settings;
+use Pluxleaf\Services\Translations;
+use Pluxleaf\Services\Slug;
+use Pluxleaf\Services\TableSort;
+use Pluxleaf\Core\Config;
+use Pluxleaf\Core\Database;
+use Pluxleaf\Core\DatabaseConfigWriter;
+use Pluxleaf\Core\Runtime;
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Message\UploadedFileInterface;
 use Slim\Psr7\Response as SlimResponse;
-use function Fulguleaf\Helpers\url;
-use function Fulguleaf\Helpers\redirect;
-use function Fulguleaf\Helpers\rich_text_store;
-use function Fulguleaf\Helpers\full_base_url;
-use function Fulguleaf\Helpers\path_without_base;
+use function Pluxleaf\Helpers\url;
+use function Pluxleaf\Helpers\redirect;
+use function Pluxleaf\Helpers\rich_text_store;
+use function Pluxleaf\Helpers\full_base_url;
+use function Pluxleaf\Helpers\path_without_base;
 
 class AdminController
 {

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Core;
-use Fulguleaf\Controllers\AdminController;
-use Fulguleaf\Controllers\PublicController;
-use Fulguleaf\Middleware\AuthMiddleware;
-use Fulguleaf\Middleware\CsrfMiddleware;
-use Fulguleaf\Middleware\SessionMiddleware;
-use Fulguleaf\Services\Auth;
-use Fulguleaf\Services\TranslationCache;
+namespace Pluxleaf\Core;
+use Pluxleaf\Controllers\AdminController;
+use Pluxleaf\Controllers\PublicController;
+use Pluxleaf\Middleware\AuthMiddleware;
+use Pluxleaf\Middleware\CsrfMiddleware;
+use Pluxleaf\Middleware\SessionMiddleware;
+use Pluxleaf\Services\Auth;
+use Pluxleaf\Services\TranslationCache;
 
 use Slim\App;
 use Slim\Factory\AppFactory as SlimAppFactory;

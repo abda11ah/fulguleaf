@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Core;
-use Fulguleaf\Services\Translations;
+namespace Pluxleaf\Core;
+use Pluxleaf\Services\Translations;
 
 use Slim\Interfaces\RouteParserInterface;
-use function Fulguleaf\Helpers\e;
+use function Pluxleaf\Helpers\e;
 
 class View
 {

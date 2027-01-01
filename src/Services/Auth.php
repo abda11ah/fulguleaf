@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Services;
-use Fulguleaf\Exceptions\ValidationException;
-use Fulguleaf\Core\Config;
-use Fulguleaf\Core\Database;
+namespace Pluxleaf\Services;
+use Pluxleaf\Exceptions\ValidationException;
+use Pluxleaf\Core\Config;
+use Pluxleaf\Core\Database;
 
 class Auth
 {

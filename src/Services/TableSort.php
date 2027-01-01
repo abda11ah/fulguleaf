@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Services;
-use function Fulguleaf\Helpers\url;
+namespace Pluxleaf\Services;
+use function Pluxleaf\Helpers\url;
 
 /**
  * Allow-listed server-side sorting for the admin list tables.

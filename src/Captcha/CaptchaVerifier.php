@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Captcha;
+namespace Pluxleaf\Captcha;
 
 interface CaptchaVerifier
 {

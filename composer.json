@@ -1,6 +1,6 @@
 {
-  "name": "fulguleaf/blog-cms",
-  "description": "Fulguleaf: lightweight multilingual blog CMS (Slim 4 + FrankenPHP + SQLite/MariaDB)",
+  "name": "pluxleaf/pluxleaf",
+  "description": "Pluxleaf: lightweight multilingual CMS (Slim 4 + FrankenPHP + SQLite/MariaDB)",
   "type": "project",
   "license": "MIT",
   "require": {
@@ -13,7 +13,7 @@
   },
   "autoload": {
     "psr-4": {
-      "Fulguleaf\\": "src/"
+      "Pluxleaf\\": "src/"
     },
     "files": [
       "src/Helpers/helpers.php",

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Services;
-use Fulguleaf\Core\Database;
+namespace Pluxleaf\Services;
+use Pluxleaf\Core\Database;
 
 class Settings
 {
@@ -71,7 +71,7 @@ class Settings
     /** @return array<string, string> */
     public function all(): array
     {
-        $rows = $this->db->fetchAll('SELECT key, value FROM settings');
+        $rows = $this->db->fetchAll('SELECT * FROM settings');
         $out = self::DEFAULTS;
         foreach ($rows as $row) {
             if (is_string($row['key'] ?? null)) {
@@ -92,11 +92,13 @@ class Settings
 
     public function set(string $key, string $value): void
     {
-        $updated = $this->db->execute('UPDATE settings SET value = ? WHERE key = ?', [$value, $key]);
+        $keyCol = $this->db->quoteIdentifier('key');
+        $valueCol = $this->db->quoteIdentifier('value');
+        $updated = $this->db->execute("UPDATE settings SET {$valueCol} = ? WHERE {$keyCol} = ?", [$value, $key]);
         if ($updated === 0) {
-            $exists = $this->db->fetchOne('SELECT key FROM settings WHERE key = ?', [$key]);
+            $exists = $this->db->fetchOne("SELECT * FROM settings WHERE {$keyCol} = ?", [$key]);
             if ($exists === null) {
-                $this->db->execute('INSERT INTO settings (key, value) VALUES (?, ?)', [$key, $value]);
+                $this->db->execute("INSERT INTO settings ({$keyCol}, {$valueCol}) VALUES (?, ?)", [$key, $value]);
             }
         }
     }

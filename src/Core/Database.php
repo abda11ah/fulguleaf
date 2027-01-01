@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Core;
-use Fulguleaf\Exceptions\DatabaseException;
-use Fulguleaf\Exceptions\ServiceUnavailableException;
-use Fulguleaf\Exceptions\ValidationException;
-use Fulguleaf\Services\Settings;
+namespace Pluxleaf\Core;
+use Pluxleaf\Exceptions\DatabaseException;
+use Pluxleaf\Exceptions\ServiceUnavailableException;
+use Pluxleaf\Exceptions\ValidationException;
+use Pluxleaf\Services\Settings;
 
 use PDO;
 use PDOException;
@@ -23,6 +23,18 @@ class Database
     public function driver(): string
     {
         return (string) $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    }
+
+    /** Quote an identifier for the active driver (e.g. reserved column `key`). */
+    public function quoteIdentifier(string $name): string
+    {
+        if ($this->driver() === 'mysql') {
+            return '`' . str_replace('`', '``', $name) . '`';
+        }
+        if ($this->driver() === 'pgsql') {
+            return '"' . str_replace('"', '""', $name) . '"';
+        }
+        return '"' . str_replace('"', '""', $name) . '"';
     }
 
     /**

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Initialise the Fulguleaf database from config/schema*.sql and config/init*.sql.
+ * Initialise the Pluxleaf database from config/schema*.sql and config/init*.sql.
  *
  * Usage:
  *   php bin/db-init.php [sqlite|mariadb|pgsql] [--force]
@@ -17,9 +17,9 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 require $root . '/vendor/autoload.php';
 
-use Fulguleaf\Core\Config;
-use Fulguleaf\Core\Database;
-use Fulguleaf\Exceptions\DatabaseException;
+use Pluxleaf\Core\Config;
+use Pluxleaf\Core\Database;
+use Pluxleaf\Exceptions\DatabaseException;
 
 $driver = 'sqlite';
 $force = false;

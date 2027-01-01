@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Repositories;
-use Fulguleaf\Core\Database;
+namespace Pluxleaf\Repositories;
+use Pluxleaf\Core\Database;
 
 class CommentRepository
 {

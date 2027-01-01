@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Exceptions;
+namespace Pluxleaf\Exceptions;
 
 class ForbiddenException extends AppException
 {

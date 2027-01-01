@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Core;
-use Fulguleaf\Repositories\ArticleRepository;
-use Fulguleaf\Repositories\CategoryRepository;
-use Fulguleaf\Repositories\CommentRepository;
-use Fulguleaf\Repositories\DownloadRepository;
-use Fulguleaf\Repositories\PageRepository;
-use Fulguleaf\Exceptions\DatabaseException;
-use Fulguleaf\Captcha\CaptchaVerifier;
-use Fulguleaf\Captcha\HcaptchaVerifier;
-use Fulguleaf\Captcha\TestCaptchaVerifier;
-use Fulguleaf\Services\Auth;
-use Fulguleaf\Services\Settings;
-use Fulguleaf\Services\Translations;
-use Fulguleaf\Services\TranslationCache;
-use function Fulguleaf\Helpers\url;
-use function Fulguleaf\Helpers\wantsPartialRequest;
-use function Fulguleaf\Helpers\path_without_base;
+namespace Pluxleaf\Core;
+use Pluxleaf\Repositories\ArticleRepository;
+use Pluxleaf\Repositories\CategoryRepository;
+use Pluxleaf\Repositories\CommentRepository;
+use Pluxleaf\Repositories\DownloadRepository;
+use Pluxleaf\Repositories\PageRepository;
+use Pluxleaf\Exceptions\DatabaseException;
+use Pluxleaf\Captcha\CaptchaVerifier;
+use Pluxleaf\Captcha\HcaptchaVerifier;
+use Pluxleaf\Captcha\TestCaptchaVerifier;
+use Pluxleaf\Services\Auth;
+use Pluxleaf\Services\Settings;
+use Pluxleaf\Services\Translations;
+use Pluxleaf\Services\TranslationCache;
+use function Pluxleaf\Helpers\url;
+use function Pluxleaf\Helpers\wantsPartialRequest;
+use function Pluxleaf\Helpers\path_without_base;
 
 /**
  * Per-request service graph. Built fresh for every HTTP request so no state

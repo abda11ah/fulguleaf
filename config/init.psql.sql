@@ -29,7 +29,7 @@ INSERT INTO category_closure (ancestor_id, descendant_id, depth) VALUES
 (4, 4, 0);
 
 INSERT INTO articles (id, category_id, title, slug, body_html, in_menu, published_at) VALUES
-(1, 3, 'Bienvenue sur Fulguleaf', 'bienvenue-blog-cms',
+(1, 3, 'Bienvenue sur Pluxleaf', 'bienvenue-pluxleaf',
  '<p>Bienvenue sur ce blog léger et multilingue construit avec <strong>Slim</strong>, <strong>FrankenPHP</strong> et <strong>SQLite</strong>.</p>', 0, CAST(EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) AS BIGINT)),
 (2, 4, 'Carnet de voyage', 'carnet-de-voyage',
  '<p>Quelques notes de voyage pour tester la hiérarchie des catégories et le fil d''Ariane.</p>', 0, CAST(EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) AS BIGINT)),

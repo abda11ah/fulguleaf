@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Repositories;
-use Fulguleaf\Exceptions\NotFoundException;
-use Fulguleaf\Exceptions\ValidationException;
-use Fulguleaf\Core\Database;
+namespace Pluxleaf\Repositories;
+use Pluxleaf\Exceptions\NotFoundException;
+use Pluxleaf\Exceptions\ValidationException;
+use Pluxleaf\Core\Database;
 
 class CategoryRepository
 {
@@ -39,7 +39,7 @@ class CategoryRepository
         return $this->db->fetchAll(
             'SELECT c.*, (SELECT COUNT(*) FROM categories ch WHERE ch.parent_id = c.id) AS child_count, '
             . '(SELECT COUNT(*) FROM articles a WHERE a.category_id = c.id) AS article_count '
-            . 'FROM categories c ORDER BY c.name COLLATE NOCASE'
+            . 'FROM categories c ORDER BY LOWER(c.name)'
         );
     }
 
@@ -47,9 +47,9 @@ class CategoryRepository
     public function children(?int $parentId): array
     {
         if ($parentId === null) {
-            return $this->db->fetchAll('SELECT * FROM categories WHERE parent_id IS NULL ORDER BY name COLLATE NOCASE');
+            return $this->db->fetchAll('SELECT * FROM categories WHERE parent_id IS NULL ORDER BY LOWER(name)');
         }
-        return $this->db->fetchAll('SELECT * FROM categories WHERE parent_id = ? ORDER BY name COLLATE NOCASE', [$parentId]);
+        return $this->db->fetchAll('SELECT * FROM categories WHERE parent_id = ? ORDER BY LOWER(name)', [$parentId]);
     }
 
     /** @return list<array<string, mixed>> */
@@ -80,7 +80,7 @@ class CategoryRepository
         }
         $like = '%' . $q . '%';
         return $this->db->fetchAll(
-            'SELECT * FROM categories WHERE name LIKE ? OR slug LIKE ? ORDER BY name COLLATE NOCASE LIMIT ?',
+            'SELECT * FROM categories WHERE name LIKE ? OR slug LIKE ? ORDER BY LOWER(name) LIMIT ?',
             [$like, $like, $limit]
         );
     }

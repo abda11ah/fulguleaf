@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Core;
+namespace Pluxleaf\Core;
 
 /**
  * Atomic, safely-serialised PHP data file reader/writer shared by secrets,

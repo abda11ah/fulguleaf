@@ -46,7 +46,7 @@
       <div class="theme-swatches" role="radiogroup" aria-label="<?= e(t('theme')) ?>">
         <?php $selectedTheme = (string) ($settings['theme'] ?? 'default'); ?>
         <?php foreach ($themes as $theme): ?>
-          <?php $swatch = \Fulguleaf\Services\Settings::themeSwatch($theme); ?>
+          <?php $swatch = \Pluxleaf\Services\Settings::themeSwatch($theme); ?>
           <label class="theme-swatch" title="<?= e($theme) ?>">
             <input type="radio" name="theme" value="<?= e($theme) ?>" <?= $selectedTheme === $theme ? 'checked' : '' ?>>
             <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
@@ -103,11 +103,11 @@
     <legend><?= e(t('menus')) ?></legend>
     <input type="hidden" name="sitemap_in_menu" value="0">
     <div data-field>
-      <label><input type="checkbox" role="switch" name="sitemap_in_menu" value="1" <?= \Fulguleaf\Services\Settings::bool((string) ($settings['sitemap_in_menu'] ?? '1')) ? 'checked' : '' ?>> <?= e(t('sitemap_in_menu')) ?></label>
+      <label><input type="checkbox" role="switch" name="sitemap_in_menu" value="1" <?= \Pluxleaf\Services\Settings::bool((string) ($settings['sitemap_in_menu'] ?? '1')) ? 'checked' : '' ?>> <?= e(t('sitemap_in_menu')) ?></label>
     </div>
     <input type="hidden" name="downloads_in_menu" value="0">
     <div data-field>
-      <label><input type="checkbox" role="switch" name="downloads_in_menu" value="1" <?= \Fulguleaf\Services\Settings::bool((string) ($settings['downloads_in_menu'] ?? '1')) ? 'checked' : '' ?>> <?= e(t('downloads_in_menu')) ?></label>
+      <label><input type="checkbox" role="switch" name="downloads_in_menu" value="1" <?= \Pluxleaf\Services\Settings::bool((string) ($settings['downloads_in_menu'] ?? '1')) ? 'checked' : '' ?>> <?= e(t('downloads_in_menu')) ?></label>
     </div>
     <div data-field>
       <label for="mobile_menu_position"><?= e(t('mobile_menu_position')) ?></label>
@@ -228,7 +228,7 @@
     </div>
     <input type="hidden" name="login_captcha_enabled" value="0">
     <div data-field>
-      <label><input type="checkbox" role="switch" name="login_captcha_enabled" value="1" <?= \Fulguleaf\Services\Settings::bool((string) ($settings['login_captcha_enabled'] ?? '0')) ? 'checked' : '' ?>> <?= e(t('login_captcha_enabled')) ?></label>
+      <label><input type="checkbox" role="switch" name="login_captcha_enabled" value="1" <?= \Pluxleaf\Services\Settings::bool((string) ($settings['login_captcha_enabled'] ?? '0')) ? 'checked' : '' ?>> <?= e(t('login_captcha_enabled')) ?></label>
     </div>
   </fieldset>
   <button type="submit"><?= e(t('save')) ?></button>

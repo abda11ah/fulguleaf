@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Core;
-use Fulguleaf\Exceptions\AppException;
-use Fulguleaf\Services\Settings;
+namespace Pluxleaf\Core;
+use Pluxleaf\Exceptions\AppException;
+use Pluxleaf\Services\Settings;
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;

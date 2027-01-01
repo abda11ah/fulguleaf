@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Services;
-use Fulguleaf\Core\Database;
+namespace Pluxleaf\Services;
+use Pluxleaf\Core\Database;
 
 use SessionHandlerInterface;
 use SessionIdInterface;
@@ -46,7 +46,11 @@ class DbSessionHandler implements SessionHandlerInterface, SessionIdInterface, S
                 [$now, $id]
             );
             if ($updated === 0) {
-                return $this->write($id, $data);
+                // MariaDB reports 0 affected rows when values are unchanged.
+                $exists = $this->db->fetchOne('SELECT id FROM sessions WHERE id = ?', [$id]);
+                if ($exists === null) {
+                    return $this->write($id, $data);
+                }
             }
             return true;
         } catch (\Throwable) {
@@ -90,10 +94,14 @@ class DbSessionHandler implements SessionHandlerInterface, SessionIdInterface, S
             [$data, $now, $id]
         );
         if ($updated === 0) {
-            $this->db->execute(
-                'INSERT INTO sessions (id, data, last_activity) VALUES (?, ?, ?)',
-                [$id, $data, $now]
-            );
+            // MariaDB reports 0 affected rows when data/timestamp are unchanged.
+            $exists = $this->db->fetchOne('SELECT id FROM sessions WHERE id = ?', [$id]);
+            if ($exists === null) {
+                $this->db->execute(
+                    'INSERT INTO sessions (id, data, last_activity) VALUES (?, ?, ?)',
+                    [$id, $data, $now]
+                );
+            }
         }
         // Bounded retention: sweep expired session rows as sessions are written.
         $this->db->execute('DELETE FROM sessions WHERE last_activity < ?', [$now - $this->gcMaxLifetime]);

@@ -1,6 +1,6 @@
-# Fulguleaf
+# Pluxleaf
 
-Fulguleaf is a lightweight multilingual (currently French / English) blog CMS built as a server-rendered
+Pluxleaf is a lightweight multilingual (currently French / English) CMS built as a server-rendered
 Single Page Application shell using **Slim 4**, **FrankenPHP** (worker mode),
 **SQLite** (default), **MariaDB** or **PostgreSQL**, **Mujs.js** partial navigation, **oat.ink**
 themes, **Trix** rich text, **APCu**-cached translations, and a closure-table
@@ -35,8 +35,8 @@ Create a database and user, set the connection fields in `storage/database.php`
 (or from the admin Settings page), then apply the MariaDB scripts:
 
 ```bash
-mysql -u fulguleaf -p fulguleaf < config/schema.mariadb.sql
-mysql -u fulguleaf -p fulguleaf < config/init.mariadb.sql
+mysql -u pluxleaf -p pluxleaf < config/schema.mariadb.sql
+mysql -u pluxleaf -p pluxleaf < config/init.mariadb.sql
 ```
 
 Or run `php bin/db-init.php mariadb` after filling `storage/database.php`.
@@ -50,8 +50,8 @@ Create a database and user, set the connection fields in `storage/database.php`
 then apply the PostgreSQL scripts:
 
 ```bash
-psql -U fulguleaf -d fulguleaf < config/schema.psql.sql
-psql -U fulguleaf -d fulguleaf < config/init.psql.sql
+psql -U pluxleaf -d pluxleaf < config/schema.psql.sql
+psql -U pluxleaf -d pluxleaf < config/init.psql.sql
 ```
 
 Or run `php bin/db-init.php pgsql` after filling `storage/database.php`.
@@ -62,7 +62,7 @@ only as an application-layer representation (display, sitemap, API output).
 ### Sub-folder installation (`BASE_URL`)
 
 Set `BASE_URL` in `.env` to the URL path of the sub-folder (e.g.
-`BASE_URL=/fulguleaf`, empty for domain root). Slim's `setBasePath()` routes
+`BASE_URL=/pluxleaf`, empty for domain root). Slim's `setBasePath()` routes
 the prefixed requests, all generated links/assets are prefixed, and stored
 content (rich text media) keeps site-relative `/media/...` paths. The same
 value is editable in the admin panel under **Settings → General** (writes
@@ -104,7 +104,7 @@ selects `Caddyfile` and runs `/app/index.php` in FrankenPHP worker mode with
 
 Dockge can manage this project directory as a Compose stack directly. For
 example, run Dockge locally with the project's parent directory as the stacks
-directory, then open the `fulguleaf` stack in the Dockge UI:
+directory, then open the `pluxleaf` stack in the Dockge UI:
 
 ```bash
 docker run -d --name dockge --restart unless-stopped -p 5001:5001 \
@@ -152,7 +152,7 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
   HTML escaping, full rich-text allow-list on save and render, write-only
   secrets, owner-only (`0600`/`0700`) storage files, upload validation and
   random stored filenames, production-safe errors. `APP_ENV` is a closed set
-  (`production`, `development`, `test`); unset or unrecognised values behave as
+  (`production`, `test`); unset or unrecognised values behave as
   production.
 
 ## Project layout

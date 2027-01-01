@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Repositories;
-use Fulguleaf\Services\TableSort;
-use Fulguleaf\Core\Database;
+namespace Pluxleaf\Repositories;
+use Pluxleaf\Services\TableSort;
+use Pluxleaf\Core\Database;
 
 class DownloadRepository
 {

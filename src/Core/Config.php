@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Core;
+namespace Pluxleaf\Core;
 
 /**
  * Runtime configuration and path resolution. Test-only path overrides are
@@ -12,7 +12,7 @@ namespace Fulguleaf\Core;
 class Config
 {
     /** Site/product name used everywhere instead of hard-coded literals. */
-    public const SITE_NAME = 'Fulguleaf';
+    public const SITE_NAME = 'Pluxleaf';
 
     public readonly string $env;
 
@@ -21,7 +21,7 @@ class Config
         $raw = getenv('APP_ENV');
         $raw = ($raw === false) ? '' : $raw;
         // Closed, validated set; unset/unrecognised/malformed behaves as production.
-        $this->env = in_array($raw, ['production', 'development', 'test'], true) ? $raw : 'production';
+        $this->env = in_array($raw, ['production', 'test'], true) ? $raw : 'production';
     }
 
     public function isTest(): bool

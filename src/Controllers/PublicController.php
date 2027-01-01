@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Controllers;
-use Fulguleaf\Repositories\ArticleRepository;
-use Fulguleaf\Exceptions\NotFoundException;
-use Fulguleaf\Core\Runtime;
+namespace Pluxleaf\Controllers;
+use Pluxleaf\Repositories\ArticleRepository;
+use Pluxleaf\Exceptions\NotFoundException;
+use Pluxleaf\Core\Runtime;
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Psr7\Response as SlimResponse;
 use Slim\Psr7\Stream;
-use function Fulguleaf\Helpers\e;
-use function Fulguleaf\Helpers\base_path;
-use function Fulguleaf\Helpers\url;
-use function Fulguleaf\Helpers\redirect;
+use function Pluxleaf\Helpers\e;
+use function Pluxleaf\Helpers\base_path;
+use function Pluxleaf\Helpers\url;
+use function Pluxleaf\Helpers\redirect;
 
 class PublicController
 {

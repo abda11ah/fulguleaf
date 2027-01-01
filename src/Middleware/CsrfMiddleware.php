@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Middleware;
-use Fulguleaf\Exceptions\ForbiddenException;
-use Fulguleaf\Services\Csrf;
-use Fulguleaf\Core\Runtime;
+namespace Pluxleaf\Middleware;
+use Pluxleaf\Exceptions\ForbiddenException;
+use Pluxleaf\Services\Csrf;
+use Pluxleaf\Core\Runtime;
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as Handler;
 use Slim\Psr7\Response as SlimResponse;
-use function Fulguleaf\Helpers\redirect;
-use function Fulguleaf\Helpers\path_without_base;
+use function Pluxleaf\Helpers\redirect;
+use function Pluxleaf\Helpers\path_without_base;
 
 class CsrfMiddleware implements MiddlewareInterface
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Core;
+namespace Pluxleaf\Core;
 
 /**
  * Owner-only CAPTCHA secrets store (storage/secrets.php) over DataFile.

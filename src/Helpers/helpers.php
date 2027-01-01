@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Helpers;
+namespace Pluxleaf\Helpers;
 
-use Fulguleaf\Core\ViewContext;
-use Fulguleaf\Services\RichText;
+use Pluxleaf\Core\ViewContext;
+use Pluxleaf\Services\RichText;
 use Psr\Http\Message\ResponseInterface as Response;
 
 function e(mixed $value): string

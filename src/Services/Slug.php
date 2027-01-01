@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-namespace Fulguleaf\Services;
-use Fulguleaf\Exceptions\ValidationException;
+namespace Pluxleaf\Services;
+use Pluxleaf\Exceptions\ValidationException;
 
 class Slug
 {
