@@ -9,14 +9,8 @@ use Fulguleaf\Core\DataFile;
 
 class Translations
 {
-    public const CACHE_TTL = 60;
-
-    /** Legacy short codes accepted in URLs, mapped to canonical ISO locales. */
-    private const ALIASES = [
-        'fr' => 'fr_FR',
-        'en' => 'en_US',
-        'ar' => 'ar_MA',
-    ];
+    /** Versioned APCu keys never go stale; keep entries until eviction/restart. */
+    public const CACHE_TTL = 0;
 
     /** @var array<string, array<string, string>> */
     private array $metaCache = [];
@@ -33,16 +27,24 @@ class Translations
     public static function create(Config $config, ?TranslationCache $cache = null): self
     {
         if ($cache === null) {
-            $cache = function_exists('apcu_fetch')
-                ? new ApcuTranslationCache()
-                : new ArrayTranslationCache();
+            // APCu is optional: only use it when the extension is present and
+            // enabled for this SAPI. Otherwise language files are plain PHP
+            // arrays loaded through OPcache, memoized only for this request.
+            $apcu = function_exists('apcu_fetch')
+                && function_exists('apcu_store')
+                && function_exists('apcu_delete')
+                && function_exists('apcu_enabled')
+                && apcu_enabled();
+            $cache = $apcu ? new ApcuTranslationCache() : new ArrayTranslationCache();
         }
         return new self($config->langDir(), $cache);
     }
 
     /**
      * Locales are autodetected from the language files present in langDir
-     * (e.g. lang/fr.php, lang/en.php, lang/de.php → ['de', 'en', 'fr']).
+     * (e.g. lang/fr_FR.php, lang/en_US.php, lang/de_DE.php →
+     * ['de_DE', 'en_US', 'fr_FR']). Short language codes (?lang=fr) resolve
+     * against the installed prefixes dynamically.
      *
      * @return list<string>
      */
@@ -99,11 +101,24 @@ class Translations
                 return $known;
             }
         }
+        // Short language code (e.g. ?lang=fr): resolve dynamically against
+        // the installed language files, preferring the default locale.
         $lang = strtolower(explode('_', $candidate)[0]);
-        if (isset(self::ALIASES[$lang]) && in_array(self::ALIASES[$lang], $locales, true)) {
-            return self::ALIASES[$lang];
+        $default = $this->defaultLocale();
+        $matches = [];
+        foreach ($locales as $known) {
+            $knownLang = strtolower(explode('_', $known)[0]);
+            if ($knownLang === $lang) {
+                if ($known === $default) {
+                    return $known;
+                }
+                $matches[] = $known;
+            }
         }
-        return $this->defaultLocale();
+        if ($matches !== []) {
+            return $matches[0];
+        }
+        return $default;
     }
 
     /**
@@ -153,7 +168,9 @@ class Translations
 
     private function cacheKey(string $locale): string
     {
-        return strtolower(Config::SITE_NAME) . '.lang.' . $locale;
+        $file = $this->fileFor($locale);
+        $hash = is_file($file) ? (string) @md5_file($file) : 'missing';
+        return strtolower(Config::SITE_NAME) . '.lang.' . $hash;
     }
 
     /** @return array<string, string> */
@@ -232,6 +249,7 @@ class Translations
         if (!in_array($locale, $this->locales(), true)) {
             throw new ValidationException('Invalid locale.', 'invalid_locale');
         }
+        $oldCacheKey = $this->cacheKey($locale);
         $clean = [];
         $existing = $this->all($locale);
         foreach ($values as $k => $v) {
@@ -289,6 +307,9 @@ class Translations
             implode(' ', $headerParts),
             '--- Locale metadata (fixed standards — not editable translations) ---'
         );
+        // Remove the previous version's entry; the new file content yields
+        // a new md5-based cache key automatically.
+        $this->cache->delete($oldCacheKey);
         $this->cache->delete($this->cacheKey($locale));
     }
 }

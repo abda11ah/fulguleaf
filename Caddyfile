@@ -1,5 +1,9 @@
 {
-	frankenphp
+	frankenphp {
+		php_ini {
+			apc.enabled 1
+		}
+	}
 }
 
 :8080 {

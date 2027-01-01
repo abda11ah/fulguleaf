@@ -1,6 +1,7 @@
 {
 	frankenphp {
 		php_ini {
+			apc.enabled 1
 			memory_limit 256M
 			xdebug.mode debug
 			xdebug.start_with_request yes

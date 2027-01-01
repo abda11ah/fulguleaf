@@ -10,8 +10,8 @@ category hierarchy with a hCaptcha-protected public comment form.
 
 - PHP 8.5+ CLI with `pdo_sqlite`, `pdo_mysql` / `pdo_pgsql` (optional, depending
   on the database driver used), `mbstring`, `dom`,
-  `curl`, and `apcu` (recommended; translations fall back to per-request memory
-  without it)
+  `curl`, and optionally `apcu` (translations fall back to plain PHP file loading
+  with OPcache and per-request memoization when APCu is unavailable)
 - Composer
 - Docker (only for the FrankenPHP deployment; local tests do not need it)
 
@@ -135,8 +135,9 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
   shipped files are `lang/fr_FR.php`, `lang/en_US.php` and `lang/ar_MA.php`;
   adding e.g. `lang/de_DE.php` makes German available automatically, and
   legacy short codes such as `?lang=fr` keep working as aliases). Each language file is
-  editable from the admin panel, served through APCu (60 s TTL, invalidated on
-  save), with `?lang=<code>` locale selection, a French default (or the first
+  editable from the admin panel, served through APCu when enabled (versioned keys so
+  saves never stay stale) or plain PHP loading with OPcache otherwise, with
+  `?lang=<code>` locale selection, a French default (or the first
   detected locale), fallback across detected locales then the key, and language
   dropdowns generated from the detected list (`language_name` in each file
   supplies its label).

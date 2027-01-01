@@ -49,7 +49,7 @@ class Config
         if ($v === false || $v === '') {
             return $fallback;
         }
-        if (str_contains($v, "\0") || preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', $v)) {
+        if (strpos($v, "\0") !== false || preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', $v)) {
             throw new \InvalidArgumentException("Invalid path override in $name: traversal segments are refused.");
         }
         return $v;
