@@ -2,6 +2,7 @@
 	frankenphp {
 		php_ini {
 			apc.enabled 1
+			opcache.validate_timestamps 1
 			memory_limit 256M
 			xdebug.mode debug
 			xdebug.start_with_request yes

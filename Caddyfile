@@ -2,6 +2,7 @@
 	frankenphp {
 		php_ini {
 			apc.enabled 1
+			opcache.validate_timestamps 0
 		}
 	}
 }

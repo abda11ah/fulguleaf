@@ -1,5 +1,5 @@
 <?php
-// Language file for 'fr_FR' — editable from the admin panel. dir=ltr first_day_of_week=1 first_week=iso calendar=gregorian timezone_default=Europe/Paris currency_default=EUR currency_symbol=€ date_style=EEEE d MMMM yyyy à HH:mm:ss measurement_default=metric
+// Language file for 'fr_FR' — editable from the admin panel. dir=ltr first_day_of_week=1 first_week=iso calendar=gregorian timezone_default=Europe/Paris currency_default=EUR currency_symbol=€ date_style=EEEE d MMMM yyyy à HH:mm:ss measurement_default=metric language=Langue language_name=Français locales=Locales
 return array (
   // --- Locale metadata (fixed standards — not editable translations) ---
   'locale_dir' => 'ltr',
@@ -58,11 +58,6 @@ return array (
   'comments' => 'Commentaires',
   'confirm_password' => 'Confirmer le mot de passe',
   'content' => 'Contenu',
-  'number_of_categories' => 'Nombre de catégories',
-  'number_of_articles' => 'Nombre d’articles',
-  'number_of_pages' => 'Nombre de pages',
-  'number_of_downloads' => 'Nombre de téléchargements',
-  'number_of_comments' => 'Nombre de commentaires',
   'create_here' => 'Créer ici',
   'create_here_prompt' => 'Que voulez-vous créer ici ?',
   'csrf_invalid' => 'Jeton CSRF invalide ou manquant.',
@@ -85,6 +80,7 @@ return array (
   'delete_selected_confirm' => 'Supprimer les éléments sélectionnés ?',
   'deleted' => 'Supprimé.',
   'description' => 'Description',
+  'disk_free' => 'Espace disque libre',
   'download' => 'Télécharger',
   'download_hint' => '20 Mo maximum',
   'download_not_found' => 'Téléchargement introuvable.',
@@ -99,8 +95,6 @@ return array (
   'editing_locale' => 'Langue éditée',
   'email_optional' => 'E-mail (optionnel)',
   'environment' => 'Environnement',
-  'disk_free' => 'Espace disque libre',
-  'memory_used' => 'Mémoire utilisée',
   'featured_article' => 'À la une',
   'featured_posts' => 'Articles à la une',
   'file' => 'Fichier',
@@ -144,6 +138,7 @@ return array (
   'measurement_imperial' => 'Impérial',
   'measurement_metric' => 'Métrique',
   'measurement_system' => 'Système de mesure',
+  'memory_used' => 'Mémoire utilisée',
   'menus' => 'Menus',
   'method_not_allowed' => 'Méthode non autorisée.',
   'mobile_menu_left' => 'Glisser depuis la gauche',
@@ -165,6 +160,11 @@ return array (
   'no_downloads' => 'Aucun téléchargement pour le moment.',
   'no_pages' => 'Aucune page.',
   'none_root' => 'Aucune (racine)',
+  'number_of_articles' => 'Nombre d’articles',
+  'number_of_categories' => 'Nombre de catégories',
+  'number_of_comments' => 'Nombre de commentaires',
+  'number_of_downloads' => 'Nombre de téléchargements',
+  'number_of_pages' => 'Nombre de pages',
   'page_not_found' => 'Page introuvable.',
   'pages' => 'Pages',
   'pagination' => 'Pagination',
