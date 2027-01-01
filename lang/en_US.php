@@ -18,7 +18,7 @@ return array (
   'appearance' => 'Appearance',
   'general' => 'General',
   'base_url' => 'Base URL',
-  'base_url_hint' => 'Site sub-folder path (e.g. /fulguleaf). Leave empty at domain root. Stored in .env.',
+  'base_url_hint' => 'Full site URL or sub-folder path (e.g. http://example.com/fulguleaf/). Only the path is stored in .env',
   'article_not_found' => 'Article not found.',
   'articles' => 'Articles',
   'back_home' => 'Back to home',

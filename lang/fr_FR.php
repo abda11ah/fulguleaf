@@ -18,7 +18,7 @@ return array (
   'appearance' => 'Apparence',
   'general' => 'Général',
   'base_url' => 'URL de base',
-  'base_url_hint' => 'Chemin du sous-dossier du site (ex. /fulguleaf). Laisser vide à la racine du domaine. Stocké dans .env.',
+  'base_url_hint' => 'URL complète du site ou chemin du sous-dossier (ex. http://example.com/fulguleaf/). Seul le chemin est stocké dans .env',
   'article_not_found' => 'Article introuvable.',
   'articles' => 'Articles',
   'back_home' => 'Retour à l’accueil',

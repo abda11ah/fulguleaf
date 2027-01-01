@@ -17,6 +17,17 @@ function base_path(): string
     return getenv('BASE_URL') ?: '';
 }
 
+/** Full current site URL for display (scheme + host + base path + trailing slash). */
+function full_base_url(): string
+{
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $scheme = $https ? 'https' : 'http';
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    $base = base_path();
+    return $scheme . '://' . $host . ($base === '' ? '/' : $base . '/');
+}
+
 /** Prefix a root-relative application path with BASE_URL (idempotent). */
 function url(string $path): string
 {

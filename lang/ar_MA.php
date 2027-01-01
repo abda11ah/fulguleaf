@@ -18,7 +18,7 @@ return array (
   'appearance' => 'المظهر',
   'general' => 'عام',
   'base_url' => 'الرابط الأساسي',
-  'base_url_hint' => 'مسار المجلد الفرعي للموقع (مثال /fulguleaf). اتركه فارغاً في جذر النطاق. يُخزَّن في .env.',
+  'base_url_hint' => 'رابط الموقع الكامل أو مسار المجلد الفرعي (على سبيل المثال: http://example.com/fulguleaf/). يتم تخزين المسار فقط في ملف .env',
   'article_not_found' => 'المقال غير موجود.',
   'articles' => 'المقالات',
   'back_home' => 'العودة إلى الرئيسية',

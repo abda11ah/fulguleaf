@@ -1163,7 +1163,7 @@ class AdminController
         $settings = $this->rt->settings();
         $logo = basename(trim($settings->get('logo_filename', '')));
         return [
-            'base_url' => base_path(),
+            'base_url' => full_base_url(),
             'themes' => Settings::themes(),
             'timezones' => \DateTimeZone::listIdentifiers(),
             'captcha_secret_set' => $secrets->has('captcha_secret'),
@@ -1244,6 +1244,10 @@ class AdminController
         try {
             if (array_key_exists('base_url', $data)) {
                 $rawBase = trim((string) $data['base_url']);
+                if (strpos($rawBase, '://') !== false) {
+                    $parsedPath = parse_url($rawBase, PHP_URL_PATH);
+                    $rawBase = is_string($parsedPath) ? $parsedPath : '';
+                }
                 $normalizedBase = $rawBase === '' ? '' : '/' . trim($rawBase, '/');
                 if ($normalizedBase === '/') {
                     $normalizedBase = '';
