@@ -57,6 +57,6 @@
       <h2 class="section-block"><?= $e($t('latest_articles')) ?></h2>
     <?php endif; ?>
 
-    <?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, $t('latest_articles'), (int) ($perPage ?? 10), (string) $t('items_per_page')) ?>
+    <?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, $t('latest_articles'), (int) ($perPage ?? 10), (string) $t('items_per_page'), (string) $t('previous'), (string) $t('next'), (string) $t('pagination')) ?>
   <?php endif; ?>
 </main>

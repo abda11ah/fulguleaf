@@ -49,7 +49,7 @@
   </tbody>
 </table>
 </div>
-<?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, (string) $t('manage_articles'), (int) ($perPage ?? 10), (string) $t('items_per_page')) ?>
+<?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, (string) $t('manage_articles'), (int) ($perPage ?? 10), (string) $t('items_per_page'), (string) $t('previous'), (string) $t('next'), (string) $t('pagination')) ?>
 <?php
   $deleteDialogTitle = $t('delete_article_confirm');
   $deleteDialogMessage = $t('delete_confirm_details');

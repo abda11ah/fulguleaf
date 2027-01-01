@@ -139,7 +139,7 @@ function formatBytes(int $bytes): string
  *
  * @param callable(int):string $url
  */
-function renderPagination(int $page, int $totalPages, callable $url, string $label = 'Pagination', int $perPage = 0, string $selectorLabel = ''): string
+function renderPagination(int $page, int $totalPages, callable $url, string $label = '', int $perPage = 0, string $selectorLabel = '', string $previousLabel = 'Previous', string $nextLabel = 'Next', string $paginationLabel = 'Pagination'): string
 {
     $perPage = $perPage > 0 ? $perPage : 10;
     $nav = '';
@@ -148,7 +148,7 @@ function renderPagination(int $page, int $totalPages, callable $url, string $lab
         $h = static fn (int $p): string => e($url($p));
         $parts = [];
         if ($page > 1) {
-            $parts[] = '<li><a class="button outline small" href="' . $h($page - 1) . '">&larr; Previous</a></li>';
+            $parts[] = '<li><a class="button outline small" href="' . $h($page - 1) . '">&larr; ' . e($previousLabel) . '</a></li>';
         }
         $start = max(1, $page - 2);
         $end = min($totalPages, $page + 2);
@@ -172,9 +172,9 @@ function renderPagination(int $page, int $totalPages, callable $url, string $lab
             $parts[] = '<li><a class="button outline small" href="' . $h($totalPages) . '">' . $totalPages . '</a></li>';
         }
         if ($page < $totalPages) {
-            $parts[] = '<li><a class="button outline small" href="' . $h($page + 1) . '">Next &rarr;</a></li>';
+            $parts[] = '<li><a class="button outline small" href="' . $h($page + 1) . '">' . e($nextLabel) . ' &rarr;</a></li>';
         }
-        $nav = '<nav aria-label="' . e($label) . '"><menu class="buttons">' . implode('', $parts) . '</menu></nav>';
+        $nav = '<nav aria-label="' . e($label !== '' ? $label : $paginationLabel) . '"><menu class="buttons">' . implode('', $parts) . '</menu></nav>';
     }
     $aria = $selectorLabel !== '' ? $selectorLabel : 'Items per page';
     $selector = '<div class="pagination-per-page hstack"><label class="hstack">'
