@@ -7,7 +7,6 @@ use Pluxleaf\Exceptions\AppException;
 use Pluxleaf\Exceptions\NotFoundException;
 use Pluxleaf\Exceptions\ValidationException;
 use Pluxleaf\Services\Settings;
-use Pluxleaf\Services\Translations;
 use Pluxleaf\Services\Slug;
 use Pluxleaf\Services\TableSort;
 use Pluxleaf\Core\Config;
@@ -24,6 +23,7 @@ use function Pluxleaf\Helpers\redirect;
 use function Pluxleaf\Helpers\rich_text_store;
 use function Pluxleaf\Helpers\full_base_url;
 use function Pluxleaf\Helpers\path_without_base;
+use function Pluxleaf\Helpers\valid_origin;
 
 class AdminController
 {
@@ -48,6 +48,23 @@ class AdminController
             return $e->translationParams !== [] ? sprintf($message, ...$e->translationParams) : $message;
         }
         return $e->getMessage();
+    }
+
+    /** Validated relative origin path from ?origin= query or POST body ('' when absent/invalid). */
+    private function originFromRequest(Request $request): string
+    {
+        $raw = $request->getQueryParams()['origin'] ?? null;
+        if (!is_string($raw)) {
+            $data = (array) $request->getParsedBody();
+            $raw = $data['origin'] ?? null;
+        }
+        return valid_origin($raw);
+    }
+
+    private function redirectWithOrigin(Request $request, Response $response, string $fallback): Response
+    {
+        $origin = $this->originFromRequest($request);
+        return redirect($response, $origin !== '' ? $origin : $fallback);
     }
 
     /** @param array<string, mixed> $data */
@@ -77,13 +94,13 @@ class AdminController
         try {
             if ($type === 'article') {
                 $repo = $this->rt->articles();
-                $slug = Slug::resolve('', $title, fn (string $s): bool => $repo->slugExists($s));
+                $slug = Slug::resolve('', $title, fn(string $s): bool => $repo->slugExists($s));
             } elseif ($type === 'page') {
                 $repo = $this->rt->pages();
-                $slug = Slug::resolve('', $title, fn (string $s): bool => $repo->slugExists($s));
+                $slug = Slug::resolve('', $title, fn(string $s): bool => $repo->slugExists($s));
             } else {
                 $repo = $this->rt->categories();
-                $slug = Slug::resolve('', $title, fn (string $s): bool => $repo->slugExists($s));
+                $slug = Slug::resolve('', $title, fn(string $s): bool => $repo->slugExists($s));
             }
         } catch (ValidationException $e) {
             return $this->jsonResponse(['slug' => '', 'error' => $this->exceptionMessage($e, $locale)], 422);
@@ -307,7 +324,7 @@ class AdminController
     {
         $locale = $this->rt->localeFromRequest($request);
         $t = $this->rt->translations();
-        $invalid = fn (): Response => $this->jsonResponse(
+        $invalid = fn(): Response => $this->jsonResponse(
             ['ok' => false, 'error' => $t->get('tree_move_invalid', $locale)],
             400
         );
@@ -327,19 +344,23 @@ class AdminController
         $parentId = $data['new_parent_id'] ?? null;
         $mode = $data['mode'] ?? null;
         $anchorId = $data['anchor_id'] ?? null;
-        if (!in_array($type, ['category', 'article', 'page'], true)
+        if (
+            !in_array($type, ['category', 'article', 'page'], true)
             || !is_int($id) || $id < 1
             || !(is_int($parentId) || $parentId === null) || ($parentId !== null && $parentId < 1)
             || !in_array($mode, ['before', 'after', 'inside'], true)
-            || !(is_int($anchorId) || $anchorId === null) || ($anchorId !== null && $anchorId < 1)) {
+            || !(is_int($anchorId) || $anchorId === null) || ($anchorId !== null && $anchorId < 1)
+        ) {
             return $invalid();
         }
         try {
             if ($type === 'category') {
                 if ($mode !== 'inside' && $anchorId !== null) {
                     $anchor = $this->rt->categories()->find($anchorId);
-                    if ($anchor !== null
-                        && (int) ($anchor['parent_id'] ?? 0) !== (int) ($parentId ?? 0)) {
+                    if (
+                        $anchor !== null
+                        && (int) ($anchor['parent_id'] ?? 0) !== (int) ($parentId ?? 0)
+                    ) {
                         throw new ValidationException($t->get('tree_move_invalid', $locale));
                     }
                 }
@@ -367,14 +388,17 @@ class AdminController
     {
         $parentRaw = $request->getQueryParams()['parent'] ?? null;
         $parentId = '';
-        if (is_string($parentRaw) && ctype_digit($parentRaw)
-            && $this->rt->categories()->find((int) $parentRaw) !== null) {
+        if (
+            is_string($parentRaw) && ctype_digit($parentRaw)
+            && $this->rt->categories()->find((int) $parentRaw) !== null
+        ) {
             $parentId = $parentRaw;
         }
         $vars = [
             'category' => null,
             'all' => $this->rt->categories()->all(),
             'error' => null,
+            'origin' => $this->originFromRequest($request),
             'old' => ['name' => '', 'slug' => '', 'parent_id' => $parentId],
         ];
         return $this->render($request, 'category_form', $vars, 'new_category');
@@ -391,19 +415,20 @@ class AdminController
                 throw new ValidationException($this->rt->translations()->get('name_required', $this->rt->localeFromRequest($request)));
             }
             $repo = $this->rt->categories();
-            $finalSlug = Slug::resolve($slug, $name, fn (string $s): bool => $repo->slugExists($s));
+            $finalSlug = Slug::resolve($slug, $name, fn(string $s): bool => $repo->slugExists($s));
             $repo->create($name, $finalSlug, $parentId);
         } catch (ValidationException $e) {
             $vars = [
                 'category' => null,
                 'all' => $this->rt->categories()->all(),
                 'error' => $this->exceptionMessage($e, $this->rt->localeFromRequest($request)),
+                'origin' => $this->originFromRequest($request),
                 'old' => ['name' => $name, 'slug' => $slug, 'parent_id' => $parentId ?? ''],
             ];
             return $this->render($request, 'category_form', $vars, 'new_category', 422);
         }
         $this->flash('success', $this->rt->translations()->get('saved', $this->rt->localeFromRequest($request)));
-        return redirect($response, '/admin/categories?lang=' . rawurlencode($this->rt->localeFromRequest($request)));
+        return $this->redirectWithOrigin($request, $response, '/admin/categories?lang=' . rawurlencode($this->rt->localeFromRequest($request)));
     }
 
     public function categoryEdit(Request $request, Response $response, array $args): Response
@@ -414,8 +439,14 @@ class AdminController
         }
         $all = $this->rt->categories()->all();
         $repo = $this->rt->categories();
-        $all = array_values(array_filter($all, fn (array $c): bool => (int) $c['id'] !== (int) $cat['id'] && !$repo->isDescendant((int) $c['id'], (int) $cat['id'])));
-        $vars = ['category' => $cat, 'all' => $all, 'error' => null, 'old' => $cat];
+        $all = array_values(array_filter($all, fn(array $c): bool => (int) $c['id'] !== (int) $cat['id'] && !$repo->isDescendant((int) $c['id'], (int) $cat['id'])));
+        $vars = [
+            'category' => $cat,
+            'all' => $all,
+            'error' => null,
+            'origin' => $this->originFromRequest($request),
+            'old' => $cat
+        ];
         return $this->render($request, 'category_form', $vars, 'edit_category');
     }
 
@@ -435,23 +466,24 @@ class AdminController
                 throw new ValidationException($this->rt->translations()->get('name_required', $this->rt->localeFromRequest($request)));
             }
             $repo = $this->rt->categories();
-            $finalSlug = Slug::resolve($slug, $name, fn (string $s): bool => $repo->slugExists($s, $id), 'slug');
+            $finalSlug = Slug::resolve($slug, $name, fn(string $s): bool => $repo->slugExists($s, $id), 'slug');
             if ($slug !== '' && Slug::normalize($slug) === (string) $cat['slug']) {
                 $finalSlug = (string) $cat['slug'];
             }
             $repo->update($id, $name, $finalSlug, $parentId);
         } catch (ValidationException $e) {
-            $all = array_values(array_filter($this->rt->categories()->all(), fn (array $c): bool => (int) $c['id'] !== $id));
+            $all = array_values(array_filter($this->rt->categories()->all(), fn(array $c): bool => (int) $c['id'] !== $id));
             $vars = [
                 'category' => $cat,
                 'all' => $all,
                 'error' => $this->exceptionMessage($e, $this->rt->localeFromRequest($request)),
+                'origin' => $this->originFromRequest($request),
                 'old' => ['id' => $id, 'name' => $name, 'slug' => $slug, 'parent_id' => $parentId ?? ''],
             ];
             return $this->render($request, 'category_form', $vars, 'edit_category', 422);
         }
         $this->flash('success', $this->rt->translations()->get('saved', $this->rt->localeFromRequest($request)));
-        return redirect($response, '/admin/categories?lang=' . rawurlencode($this->rt->localeFromRequest($request)));
+        return $this->redirectWithOrigin($request, $response, '/admin/categories?lang=' . rawurlencode($this->rt->localeFromRequest($request)));
     }
 
     public function categoryDelete(Request $request, Response $response, array $args): Response
@@ -615,10 +647,11 @@ class AdminController
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
         $sortVars = TableSort::vars('articles', $locale, $q, $query, $perPage, $page);
-        $vars = array_merge($this->tableListVars('articles', $sortVars, $q, $page), ['perPage' => $perPage,
+        $vars = array_merge($this->tableListVars('articles', $sortVars, $q, $page), [
+            'perPage' => $perPage,
             'articles' => $this->rt->articles()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('articles', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p, $perPage),
+            'pageUrl' => static fn(int $p): string => TableSort::pageUrl('articles', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p, $perPage),
         ]);
         return $this->render($request, 'articles', $vars, 'manage_articles');
     }
@@ -627,14 +660,17 @@ class AdminController
     {
         $catRaw = $request->getQueryParams()['category'] ?? null;
         $catId = '';
-        if (is_string($catRaw) && ctype_digit($catRaw)
-            && $this->rt->categories()->find((int) $catRaw) !== null) {
+        if (
+            is_string($catRaw) && ctype_digit($catRaw)
+            && $this->rt->categories()->find((int) $catRaw) !== null
+        ) {
             $catId = $catRaw;
         }
         $vars = [
             'article' => null,
             'categories' => $this->rt->categories()->all(),
             'error' => null,
+            'origin' => $this->originFromRequest($request),
             'old' => [
                 'title' => '',
                 'slug' => '',
@@ -666,8 +702,12 @@ class AdminController
         $locale = $this->rt->localeFromRequest($request);
         $in = $this->articleInput($request);
         $old = [
-            'title' => $in['title'], 'slug' => $in['slug'], 'category_id' => $in['category_id'] ?: '',
-            'body_html' => $in['body'], 'in_menu' => $in['in_menu'] ? 1 : 0, 'published_at' => $in['published_at'],
+            'title' => $in['title'],
+            'slug' => $in['slug'],
+            'category_id' => $in['category_id'] ?: '',
+            'body_html' => $in['body'],
+            'in_menu' => $in['in_menu'] ? 1 : 0,
+            'published_at' => $in['published_at'],
         ];
         try {
             if ($in['title'] === '') {
@@ -677,14 +717,14 @@ class AdminController
                 throw new ValidationException($this->rt->translations()->get('category_required', $locale));
             }
             $repo = $this->rt->articles();
-            $slug = Slug::resolve($in['slug'], $in['title'], fn (string $s): bool => $repo->slugExists($s));
+            $slug = Slug::resolve($in['slug'], $in['title'], fn(string $s): bool => $repo->slugExists($s));
             $repo->create($in['category_id'], $in['title'], $slug, rich_text_store($in['body']), $in['in_menu'], $in['published_at']);
         } catch (ValidationException $e) {
-            $vars = ['article' => null, 'categories' => $this->rt->categories()->all(), 'error' => $this->exceptionMessage($e, $locale), 'old' => $old];
+            $vars = ['article' => null, 'categories' => $this->rt->categories()->all(), 'error' => $this->exceptionMessage($e, $locale), 'origin' => $this->originFromRequest($request), 'old' => $old];
             return $this->render($request, 'article_form', $vars, 'new_article', 422, true);
         }
         $this->flash('success', $this->rt->translations()->get('saved', $locale));
-        return redirect($response, '/admin/articles?lang=' . rawurlencode($locale));
+        return $this->redirectWithOrigin($request, $response, '/admin/articles?lang=' . rawurlencode($locale));
     }
 
     public function articleEdit(Request $request, Response $response, array $args): Response
@@ -700,6 +740,7 @@ class AdminController
             'article' => $article,
             'categories' => $this->rt->categories()->all(),
             'error' => null,
+            'origin' => $this->originFromRequest($request),
             'old' => $old,
         ];
         return $this->render($request, 'article_form', $vars, 'edit_article', 200, true);
@@ -715,8 +756,13 @@ class AdminController
         }
         $in = $this->articleInput($request);
         $old = [
-            'id' => $id, 'title' => $in['title'], 'slug' => $in['slug'], 'category_id' => $in['category_id'] ?: '',
-            'body_html' => $in['body'], 'in_menu' => $in['in_menu'] ? 1 : 0, 'published_at' => $in['published_at'],
+            'id' => $id,
+            'title' => $in['title'],
+            'slug' => $in['slug'],
+            'category_id' => $in['category_id'] ?: '',
+            'body_html' => $in['body'],
+            'in_menu' => $in['in_menu'] ? 1 : 0,
+            'published_at' => $in['published_at'],
         ];
         try {
             if ($in['title'] === '') {
@@ -726,7 +772,7 @@ class AdminController
                 throw new ValidationException($this->rt->translations()->get('category_required', $locale));
             }
             $repo = $this->rt->articles();
-            $finalSlug = Slug::resolve($in['slug'], $in['title'], fn (string $s): bool => $repo->slugExists($s, $id));
+            $finalSlug = Slug::resolve($in['slug'], $in['title'], fn(string $s): bool => $repo->slugExists($s, $id));
             if ($in['slug'] !== '' && Slug::normalize($in['slug']) === (string) $article['slug']) {
                 $finalSlug = (string) $article['slug'];
             }
@@ -736,12 +782,13 @@ class AdminController
                 'article' => $article,
                 'categories' => $this->rt->categories()->all(),
                 'error' => $this->exceptionMessage($e, $locale),
+                'origin' => $this->originFromRequest($request),
                 'old' => $old,
             ];
             return $this->render($request, 'article_form', $vars, 'edit_article', 422, true);
         }
         $this->flash('success', $this->rt->translations()->get('saved', $locale));
-        return redirect($response, '/admin/articles?lang=' . rawurlencode($locale));
+        return $this->redirectWithOrigin($request, $response, '/admin/articles?lang=' . rawurlencode($locale));
     }
 
     public function articleDelete(Request $request, Response $response, array $args): Response
@@ -767,10 +814,11 @@ class AdminController
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
         $sortVars = TableSort::vars('pages', $locale, $q, $query, $perPage, $page);
-        $vars = array_merge($this->tableListVars('pages', $sortVars, $q, $page), ['perPage' => $perPage,
+        $vars = array_merge($this->tableListVars('pages', $sortVars, $q, $page), [
+            'perPage' => $perPage,
             'items' => $this->rt->pages()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('pages', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p, $perPage),
+            'pageUrl' => static fn(int $p): string => TableSort::pageUrl('pages', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p, $perPage),
         ]);
         return $this->render($request, 'pages', $vars, 'manage_pages');
     }
@@ -779,14 +827,17 @@ class AdminController
     {
         $catRaw = $request->getQueryParams()['category'] ?? null;
         $catId = '';
-        if (is_string($catRaw) && ctype_digit($catRaw)
-            && $this->rt->categories()->find((int) $catRaw) !== null) {
+        if (
+            is_string($catRaw) && ctype_digit($catRaw)
+            && $this->rt->categories()->find((int) $catRaw) !== null
+        ) {
             $catId = $catRaw;
         }
         $vars = [
             'page' => null,
             'categories' => $this->rt->categories()->all(),
             'error' => null,
+            'origin' => $this->originFromRequest($request),
             'old' => ['title' => '', 'slug' => '', 'category_id' => $catId, 'body_html' => '', 'in_menu' => 1],
         ];
         return $this->render($request, 'page_form', $vars, 'new_page', 200, true);
@@ -810,8 +861,11 @@ class AdminController
         $locale = $this->rt->localeFromRequest($request);
         $in = $this->pageInput($request);
         $old = [
-            'title' => $in['title'], 'slug' => $in['slug'], 'category_id' => $in['category_id'] ?: '',
-            'body_html' => $in['body'], 'in_menu' => $in['in_menu'] ? 1 : 0,
+            'title' => $in['title'],
+            'slug' => $in['slug'],
+            'category_id' => $in['category_id'] ?: '',
+            'body_html' => $in['body'],
+            'in_menu' => $in['in_menu'] ? 1 : 0,
         ];
         try {
             if ($in['title'] === '') {
@@ -821,19 +875,20 @@ class AdminController
                 throw new ValidationException($this->rt->translations()->get('category_required', $locale));
             }
             $repo = $this->rt->pages();
-            $slug = Slug::resolve($in['slug'], $in['title'], fn (string $s): bool => $repo->slugExists($s));
+            $slug = Slug::resolve($in['slug'], $in['title'], fn(string $s): bool => $repo->slugExists($s));
             $repo->create($in['category_id'], $in['title'], $slug, rich_text_store($in['body']), $in['in_menu']);
         } catch (ValidationException $e) {
             $vars = [
                 'page' => null,
                 'categories' => $this->rt->categories()->all(),
                 'error' => $this->exceptionMessage($e, $locale),
+                'origin' => $this->originFromRequest($request),
                 'old' => $old,
             ];
             return $this->render($request, 'page_form', $vars, 'new_page', 422, true);
         }
         $this->flash('success', $this->rt->translations()->get('saved', $locale));
-        return redirect($response, '/admin/pages?lang=' . rawurlencode($locale));
+        return $this->redirectWithOrigin($request, $response, '/admin/pages?lang=' . rawurlencode($locale));
     }
 
     public function pageEdit(Request $request, Response $response, array $args): Response
@@ -848,6 +903,7 @@ class AdminController
             'page' => $page,
             'categories' => $this->rt->categories()->all(),
             'error' => null,
+            'origin' => $this->originFromRequest($request),
             'old' => $old,
         ];
         return $this->render($request, 'page_form', $vars, 'edit_page', 200, true);
@@ -863,8 +919,12 @@ class AdminController
         }
         $in = $this->pageInput($request);
         $old = [
-            'id' => $id, 'title' => $in['title'], 'slug' => $in['slug'], 'category_id' => $in['category_id'] ?: '',
-            'body_html' => $in['body'], 'in_menu' => $in['in_menu'] ? 1 : 0,
+            'id' => $id,
+            'title' => $in['title'],
+            'slug' => $in['slug'],
+            'category_id' => $in['category_id'] ?: '',
+            'body_html' => $in['body'],
+            'in_menu' => $in['in_menu'] ? 1 : 0,
         ];
         try {
             if ($in['title'] === '') {
@@ -874,7 +934,7 @@ class AdminController
                 throw new ValidationException($this->rt->translations()->get('category_required', $locale));
             }
             $repo = $this->rt->pages();
-            $finalSlug = Slug::resolve($in['slug'], $in['title'], fn (string $s): bool => $repo->slugExists($s, $id));
+            $finalSlug = Slug::resolve($in['slug'], $in['title'], fn(string $s): bool => $repo->slugExists($s, $id));
             if ($in['slug'] !== '' && Slug::normalize($in['slug']) === (string) $page['slug']) {
                 $finalSlug = (string) $page['slug'];
             }
@@ -884,12 +944,13 @@ class AdminController
                 'page' => $page,
                 'categories' => $this->rt->categories()->all(),
                 'error' => $this->exceptionMessage($e, $locale),
+                'origin' => $this->originFromRequest($request),
                 'old' => $old,
             ];
             return $this->render($request, 'page_form', $vars, 'edit_page', 422, true);
         }
         $this->flash('success', $this->rt->translations()->get('saved', $locale));
-        return redirect($response, '/admin/pages?lang=' . rawurlencode($locale));
+        return $this->redirectWithOrigin($request, $response, '/admin/pages?lang=' . rawurlencode($locale));
     }
 
     public function pageDelete(Request $request, Response $response, array $args): Response
@@ -1003,10 +1064,11 @@ class AdminController
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
         $sortVars = TableSort::vars('downloads', $locale, $q, $query, $perPage, $page);
-        $vars = array_merge($this->tableListVars('downloads', $sortVars, $q, $page), ['perPage' => $perPage,
+        $vars = array_merge($this->tableListVars('downloads', $sortVars, $q, $page), [
+            'perPage' => $perPage,
             'items' => $this->rt->downloads()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => TableSort::pageUrl('downloads', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p, $perPage),
+            'pageUrl' => static fn(int $p): string => TableSort::pageUrl('downloads', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p, $perPage),
         ]);
         return $this->render($request, 'downloads', $vars, 'manage_downloads');
     }
@@ -1352,8 +1414,10 @@ class AdminController
                     continue;
                 }
                 $rawThrottle = trim((string) $data[$throttleKey]);
-                if ($rawThrottle === '' || !ctype_digit($rawThrottle)
-                    || (int) $rawThrottle < $throttleMin || (int) $rawThrottle > $throttleMax) {
+                if (
+                    $rawThrottle === '' || !ctype_digit($rawThrottle)
+                    || (int) $rawThrottle < $throttleMin || (int) $rawThrottle > $throttleMax
+                ) {
                     throw new ValidationException($this->rt->translations()->get('invalid_login_throttling', $locale));
                 }
                 $settings->set($throttleKey, (string) (int) $rawThrottle);

@@ -4,6 +4,7 @@
 <?php endif; ?>
 <form method="post" action="<?= e(base_path()) ?><?= $category ? '/admin/categories/' . (int) $category['id'] : '/admin/categories' ?>?lang=<?= e(current_locale()) ?>"<?= $category ? '' : ' data-slug-autocomplete="' . e(base_path() . '/admin/slug?type=category&lang=' . current_locale()) . '"' ?>>
   <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+  <?php if (!empty($origin)): ?><input type="hidden" name="origin" value="<?= e($origin) ?>"><?php endif; ?>
   <div data-field>
     <label for="name"><?= e(t('name')) ?></label>
     <input id="name" name="name" required autocomplete="off" value="<?= e($old['name'] ?? '') ?>">
@@ -23,6 +24,6 @@
   </div>
   <div class="hstack">
     <button type="submit"><?= e(t('save')) ?></button>
-    <a class="button outline" href="<?= e(base_path()) ?>/admin/categories?lang=<?= e(current_locale()) ?>"><?= e(t('cancel')) ?></a>
+    <a class="button outline" href="<?= e(url(!empty($origin) ? $origin : '/admin/categories?lang=' . current_locale())) ?>"><?= e(t('cancel')) ?></a>
   </div>
 </form>

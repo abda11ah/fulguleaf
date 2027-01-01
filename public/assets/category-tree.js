@@ -313,9 +313,11 @@
       var catLink = document.getElementById('tree-create-category');
       var pageLink = document.getElementById('tree-create-page');
       var articleLink = document.getElementById('tree-create-article');
-      if (catLink) { catLink.href = baseUrl() + '/admin/categories/new?parent=' + id + '&lang=' + encodeURIComponent(lang); }
-      if (pageLink) { pageLink.href = baseUrl() + '/admin/pages/new?category=' + id + '&lang=' + encodeURIComponent(lang); }
-      if (articleLink) { articleLink.href = baseUrl() + '/admin/articles/new?category=' + id + '&lang=' + encodeURIComponent(lang); }
+      var originPath = (treeRoot() && treeRoot().dataset.originPath) || '';
+      var originSuffix = originPath ? '&origin=' + encodeURIComponent(originPath) : '';
+      if (catLink) { catLink.href = baseUrl() + '/admin/categories/new?parent=' + id + '&lang=' + encodeURIComponent(lang) + originSuffix; }
+      if (pageLink) { pageLink.href = baseUrl() + '/admin/pages/new?category=' + id + '&lang=' + encodeURIComponent(lang) + originSuffix; }
+      if (articleLink) { articleLink.href = baseUrl() + '/admin/articles/new?category=' + id + '&lang=' + encodeURIComponent(lang) + originSuffix; }
       if (typeof dialog.showModal === 'function') {
         dialog.showModal();
       }

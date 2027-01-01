@@ -104,6 +104,21 @@ function url(string $path): string
     return $base . $path;
 }
 
+/**
+ * Validate an origin return path: root-relative only (no scheme/host,
+ * no protocol-relative, no traversal). Returns '' when invalid/absent.
+ */
+function valid_origin(mixed $origin): string
+{
+    $origin = is_string($origin) ? trim($origin) : '';
+    if ($origin === '' || $origin[0] !== '/' || strpos($origin, '//') === 0
+        || strpos($origin, '://') !== false || strpos($origin, '..') !== false
+        || strpos($origin, "\0") !== false) {
+        return '';
+    }
+    return $origin;
+}
+
 /** Remove BASE_URL prefix from a request path (for route comparisons). */
 function path_without_base(string $path): string
 {

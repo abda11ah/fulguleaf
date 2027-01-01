@@ -68,6 +68,11 @@ function text_dir(): string
     return \Pluxleaf\Helpers\text_dir();
 }
 
+function valid_origin(mixed $origin): string
+{
+    return \Pluxleaf\Helpers\valid_origin($origin);
+}
+
 function langSwitchUrl(string $path, array $query, string $locale): string
 {
     return \Pluxleaf\Helpers\langSwitchUrl($path, $query, $locale);

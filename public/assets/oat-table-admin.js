@@ -93,11 +93,30 @@
   var singleDialog = document.getElementById('single-delete-dialog');
   if (singleDialog) {
     var pendingDeleteForm = null;
+    var defaultHeading = singleDialog.querySelector('h3');
+    var defaultHeadingText = defaultHeading ? defaultHeading.textContent : '';
+    var defaultMessage = singleDialog.querySelector('p');
+    var defaultMessageText = defaultMessage ? defaultMessage.textContent : '';
     document.querySelectorAll('[data-delete-trigger]').forEach(function (trigger) {
       trigger.addEventListener('click', function () {
         pendingDeleteForm = document.getElementById(trigger.getAttribute('data-delete-trigger') || '');
         if (!pendingDeleteForm) {
           return;
+        }
+        var heading = singleDialog.querySelector('h3');
+        if (heading) {
+          heading.textContent = trigger.getAttribute('data-delete-title') || defaultHeadingText;
+        }
+        var message = singleDialog.querySelector('p');
+        if (message) {
+          var customMessage = trigger.getAttribute('data-delete-message');
+          if (customMessage !== null) {
+            message.textContent = customMessage;
+            message.hidden = customMessage === '';
+          } else {
+            message.textContent = defaultMessageText;
+            message.hidden = false;
+          }
         }
         var fallback = singleDialog.querySelector('p') ? singleDialog.querySelector('p').textContent : '';
         openConfirmDialog(singleDialog, fallback, function () {

@@ -4,6 +4,7 @@
 <?php endif; ?>
 <form method="post" action="<?= e(base_path()) ?><?= $page ? '/admin/pages/' . (int) $page['id'] : '/admin/pages' ?>?lang=<?= e(current_locale()) ?>"<?= $page ? '' : ' data-slug-autocomplete="' . e(base_path() . '/admin/slug?type=page&lang=' . current_locale()) . '"' ?>>
   <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+  <?php if (!empty($origin)): ?><input type="hidden" name="origin" value="<?= e($origin) ?>"><?php endif; ?>
   <div data-field>
     <label for="title"><?= e(t('title')) ?></label>
     <input id="title" name="title" required value="<?= e($old['title'] ?? '') ?>">
@@ -44,6 +45,6 @@
   </div>
   <div class="hstack">
     <button type="submit"><?= e(t('save')) ?></button>
-    <a class="button outline" href="<?= e(base_path()) ?>/admin/pages?lang=<?= e(current_locale()) ?>"><?= e(t('cancel')) ?></a>
+    <a class="button outline" href="<?= e(url(!empty($origin) ? $origin : '/admin/pages?lang=' . current_locale())) ?>"><?= e(t('cancel')) ?></a>
   </div>
 </form>
