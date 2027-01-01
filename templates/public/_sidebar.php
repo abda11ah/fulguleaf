@@ -5,10 +5,10 @@
     </ul>
   </nav>
   <footer>
-    <form class="hstack" method="get" action="<?= $e($baseUrl) ?>/search" role="search">
-      <input type="hidden" name="lang" value="<?= $e($locale) ?>">
-      <input type="search" name="q" value="<?= $e($q ?? '') ?>" placeholder="<?= $e($t('search_placeholder')) ?>" aria-label="<?= $e($t('search')) ?>">
-      <button type="submit" class="outline small"><?= $e($t('search')) ?></button>
+    <form class="hstack" method="get" action="<?= e(base_path()) ?>/search" role="search">
+      <input type="hidden" name="lang" value="<?= e(current_locale()) ?>">
+      <input type="search" name="q" value="<?= e($q ?? '') ?>" placeholder="<?= e(t('search_placeholder')) ?>" aria-label="<?= e(t('search')) ?>">
+      <button type="submit" class="outline small"><?= e(t('search')) ?></button>
     </form>
   </footer>
 </aside>

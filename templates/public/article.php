@@ -1,59 +1,59 @@
 <main class="container article-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb">
     <ol class="unstyled hstack">
-      <li><a class="unstyled" href="<?= $e($baseUrl) ?>/?lang=<?= $e($locale) ?>"><?= $e($t('breadcrumb_home')) ?></a></li>
+      <li><a class="unstyled" href="<?= e(base_path()) ?>/?lang=<?= e(current_locale()) ?>"><?= e(t('breadcrumb_home')) ?></a></li>
       <?php foreach ($breadcrumbs as $crumb): ?>
         <li aria-hidden="true">/</li>
-        <li><a class="unstyled" href="<?= $e($baseUrl) ?>/category/<?= $e($crumb['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($crumb['name']) ?></a></li>
+        <li><a class="unstyled" href="<?= e(base_path()) ?>/category/<?= e($crumb['slug']) ?>?lang=<?= e(current_locale()) ?>"><?= e($crumb['name']) ?></a></li>
       <?php endforeach; ?>
     </ol>
   </nav>
   <article class="article-body">
     <p class="post-meta">
       <?php if (!empty($category['name'])): ?>
-        <span class="badge outline"><?= $e($category['name']) ?></span>
+        <span class="badge outline"><?= e($category['name']) ?></span>
       <?php endif; ?>
-      <time class="text-light" datetime="<?= $e($formatIso($article['published_at'] ?? $article['created_at'] ?? '')) ?>"><?= $e($formatDate($article['published_at'] ?? $article['created_at'] ?? '', $locale)) ?></time>
+      <time class="text-light" datetime="<?= e(format_iso($article['published_at'] ?? $article['created_at'] ?? '')) ?>"><?= e(format_date($article['published_at'] ?? $article['created_at'] ?? '', current_locale())) ?></time>
     </p>
-    <h1><?= $e($article['title']) ?></h1>
-    <div class="card rich-text"><?= \Fulguleaf\rich_text_display((string) $article['body_html']) ?></div>
+    <h1><?= e($article['title']) ?></h1>
+    <div class="card rich-text"><?= rich_text_display((string) $article['body_html']) ?></div>
   </article>
 
   <section id="comments" class="section-block">
-    <h3><?= $e($t('comments')) ?></h3>
+    <h3><?= e(t('comments')) ?></h3>
     <?php if (!$comments): ?>
-      <p class="text-light"><?= $e($t('no_comments')) ?></p>
+      <p class="text-light"><?= e(t('no_comments')) ?></p>
     <?php else: ?>
       <?php foreach ($comments as $comment): ?>
         <div class="card comment">
-          <p><strong><?= $e($comment['author_name']) ?></strong> <small class="text-light"><?= $e($formatDate($comment['created_at'] ?? '', $locale)) ?></small></p>
-          <p><?= nl2br($e($comment['body'])) ?></p>
+          <p><strong><?= e($comment['author_name']) ?></strong> <small class="text-light"><?= e(format_date($comment['created_at'] ?? '', current_locale())) ?></small></p>
+          <p><?= nl2br(e($comment['body'])) ?></p>
         </div>
       <?php endforeach; ?>
     <?php endif; ?>
   </section>
 
   <section class="section-block">
-    <h3><?= $e($t('add_comment')) ?></h3>
+    <h3><?= e(t('add_comment')) ?></h3>
     <?php if ($comment_error): ?>
-      <p role="alert" data-variant="danger"><?= $e($comment_error) ?></p>
+      <p role="alert" data-variant="danger"><?= e($comment_error) ?></p>
     <?php endif; ?>
-    <form method="post" action="<?= $e($baseUrl) ?>/article/<?= $e($article['slug']) ?>/comment?lang=<?= $e($locale) ?>">
-      <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+    <form method="post" action="<?= e(base_path()) ?>/article/<?= e($article['slug']) ?>/comment?lang=<?= e(current_locale()) ?>">
+      <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
       <div data-field>
-        <label for="author_name"><?= $e($t('name')) ?></label>
-        <input id="author_name" name="author_name" required maxlength="100" value="<?= $e($comment_old['author_name'] ?? '') ?>">
+        <label for="author_name"><?= e(t('name')) ?></label>
+        <input id="author_name" name="author_name" required maxlength="100" value="<?= e($comment_old['author_name'] ?? '') ?>">
       </div>
       <div data-field>
-        <label for="author_email"><?= $e($t('email_optional')) ?></label>
-        <input id="author_email" name="author_email" type="email" maxlength="254" value="<?= $e($comment_old['author_email'] ?? '') ?>">
+        <label for="author_email"><?= e(t('email_optional')) ?></label>
+        <input id="author_email" name="author_email" type="email" maxlength="254" value="<?= e($comment_old['author_email'] ?? '') ?>">
       </div>
       <div data-field>
-        <label for="body"><?= $e($t('comment')) ?></label>
-        <textarea id="body" name="body" required maxlength="5000"><?= $e($comment_old['body'] ?? '') ?></textarea>
+        <label for="body"><?= e(t('comment')) ?></label>
+        <textarea id="body" name="body" required maxlength="5000"><?= e($comment_old['body'] ?? '') ?></textarea>
       </div>
       <?php if (($captcha_provider ?? '') === 'hcaptcha' && !empty($captcha_site_key)): ?>
-        <div class="h-captcha" data-sitekey="<?= $e($captcha_site_key) ?>"></div>
+        <div class="h-captcha" data-sitekey="<?= e($captcha_site_key) ?>"></div>
         <script src="https://js.hcaptcha.com/1/api.js" async defer mu-disabled></script>
       <?php elseif (($captcha_provider ?? '') === 'test'): ?>
         <div data-field>
@@ -61,7 +61,7 @@
           <input id="h-captcha-response" name="h-captcha-response" autocomplete="off">
         </div>
       <?php endif; ?>
-      <button type="submit"><?= $e($t('submit')) ?></button>
+      <button type="submit"><?= e(t('submit')) ?></button>
     </form>
   </section>
 </main>

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Fulguleaf\AppFactory;
+use Fulguleaf\Core\AppFactory;
 use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\ResponseEmitter;
 
@@ -73,7 +73,7 @@ $handleRequest = static function () use ($root): void {
         closeSession();
         (new ResponseEmitter())->emit($response);
     } catch (\Throwable $e) {
-        error_log(\Fulguleaf\Config::SITE_NAME . ' fatal: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+        error_log(\Fulguleaf\Core\Config::SITE_NAME . ' fatal: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
         if (headers_sent()) {
             // Response already started: log and stop rather than appending a document.
             return;
@@ -81,7 +81,7 @@ $handleRequest = static function () use ($root): void {
         while (ob_get_level() > 0) {
             ob_end_clean();
         }
-        $partial = \Fulguleaf\wantsPartialRequest($_SERVER);
+        $partial = \Fulguleaf\Helpers\wantsPartialRequest($_SERVER);
         http_response_code(500);
         header('Content-Type: text/html; charset=utf-8');
         if ($partial) {
@@ -102,7 +102,7 @@ if (function_exists('frankenphp_handle_request') && getenv('FRANKENPHP_WORKER'))
         try {
             $keepRunning = frankenphp_handle_request($handleRequest);
         } catch (\Throwable $e) {
-            error_log(\Fulguleaf\Config::SITE_NAME . ' worker error: ' . $e->getMessage());
+            error_log(\Fulguleaf\Core\Config::SITE_NAME . ' worker error: ' . $e->getMessage());
             $keepRunning = true;
         }
         gc_collect_cycles();

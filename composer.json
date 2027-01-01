@@ -16,7 +16,8 @@
       "Fulguleaf\\": "src/"
     },
     "files": [
-      "src/helpers.php"
+      "src/Helpers/helpers.php",
+      "src/Helpers/template_helpers.php"
     ]
   },
   "config": {

@@ -1,42 +1,42 @@
 <main class="container search-page">
   <div class="section-heading hstack justify-between">
-    <h2><?= $e($t('search')) ?></h2>
-    <form class="hstack" method="get" action="<?= $e($baseUrl) ?>/search" role="search">
-      <input type="hidden" name="lang" value="<?= $e($locale) ?>">
+    <h2><?= e(t('search')) ?></h2>
+    <form class="hstack" method="get" action="<?= e(base_path()) ?>/search" role="search">
+      <input type="hidden" name="lang" value="<?= e(current_locale()) ?>">
       <input type="hidden" name="per_page" value="<?= (int) ($perPage ?? 10) ?>">
-      <input type="search" name="q" value="<?= $e($q) ?>" placeholder="<?= $e($t('search_placeholder')) ?>" aria-label="<?= $e($t('search')) ?>">
-      <button type="submit" class="small"><?= $e($t('search')) ?></button>
+      <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('search_placeholder')) ?>" aria-label="<?= e(t('search')) ?>">
+      <button type="submit" class="small"><?= e(t('search')) ?></button>
     </form>
   </div>
   <?php if ($q === ''): ?>
-    <p class="text-light"><?= $e($t('search_placeholder')) ?></p>
+    <p class="text-light"><?= e(t('search_placeholder')) ?></p>
   <?php elseif (!$articles && !$pages && !$categories): ?>
-    <p role="alert"><?= $e($t('search_no_results')) ?></p>
+    <p role="alert"><?= e(t('search_no_results')) ?></p>
   <?php else: ?>
-    <p class="text-light"><?= $e($t('search')) ?>: <strong><?= $e($q) ?></strong></p>
+    <p class="text-light"><?= e(t('search')) ?>: <strong><?= e($q) ?></strong></p>
     <?php if ($categories): ?>
       <section class="section-block">
-        <h3><?= $e($t('categories')) ?></h3>
+        <h3><?= e(t('categories')) ?></h3>
         <ul class="unstyled hstack">
           <?php foreach ($categories as $cat): ?>
-            <li><a class="badge outline" href="<?= $e($baseUrl) ?>/category/<?= $e($cat['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($cat['name']) ?></a></li>
+            <li><a class="badge outline" href="<?= e(base_path()) ?>/category/<?= e($cat['slug']) ?>?lang=<?= e(current_locale()) ?>"><?= e($cat['name']) ?></a></li>
           <?php endforeach; ?>
         </ul>
       </section>
     <?php endif; ?>
     <?php if ($pages): ?>
       <section class="section-block">
-        <h3><?= $e($t('pages')) ?></h3>
+        <h3><?= e(t('pages')) ?></h3>
         <ul class="unstyled hstack">
           <?php foreach ($pages as $pg): ?>
-            <li><a href="<?= $e($baseUrl) ?>/page/<?= $e($pg['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($pg['title']) ?></a></li>
+            <li><a href="<?= e(base_path()) ?>/page/<?= e($pg['slug']) ?>?lang=<?= e(current_locale()) ?>"><?= e($pg['title']) ?></a></li>
           <?php endforeach; ?>
         </ul>
       </section>
     <?php endif; ?>
     <?php if ($articles): ?>
       <section class="section-block">
-        <h3><?= $e($t('articles')) ?></h3>
+        <h3><?= e(t('articles')) ?></h3>
         <div class="row card-grid">
           <?php foreach ($articles as $article): ?>
             <div class="col-4">
@@ -46,6 +46,6 @@
         </div>
       </section>
     <?php endif; ?>
-    <?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, (string) $t('search'), (int) ($perPage ?? 10), (string) $t('items_per_page'), (string) $t('previous'), (string) $t('next'), (string) $t('pagination')) ?>
+    <?= renderPagination((int) $page, (int) $totalPages, $pageUrl, (string) t('search'), (int) ($perPage ?? 10), (string) t('items_per_page'), (string) t('previous'), (string) t('next'), (string) t('pagination')) ?>
   <?php endif; ?>
 </main>

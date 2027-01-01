@@ -1,49 +1,49 @@
-<h2><?= $e($t($page ? 'edit_page' : 'new_page')) ?></h2>
+<h2><?= e(t($page ? 'edit_page' : 'new_page')) ?></h2>
 <?php if (!empty($error)): ?>
-  <p role="alert" data-variant="danger"><?= $e($error) ?></p>
+  <p role="alert" data-variant="danger"><?= e($error) ?></p>
 <?php endif; ?>
-<form method="post" action="<?= $e($baseUrl) ?><?= $page ? '/admin/pages/' . (int) $page['id'] : '/admin/pages' ?>?lang=<?= $e($locale) ?>"<?= $page ? '' : ' data-slug-autocomplete="' . $e($baseUrl . '/admin/slug?type=page&lang=' . $locale) . '"' ?>>
-  <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+<form method="post" action="<?= e(base_path()) ?><?= $page ? '/admin/pages/' . (int) $page['id'] : '/admin/pages' ?>?lang=<?= e(current_locale()) ?>"<?= $page ? '' : ' data-slug-autocomplete="' . e(base_path() . '/admin/slug?type=page&lang=' . current_locale()) . '"' ?>>
+  <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
   <div data-field>
-    <label for="title"><?= $e($t('title')) ?></label>
-    <input id="title" name="title" required value="<?= $e($old['title'] ?? '') ?>">
+    <label for="title"><?= e(t('title')) ?></label>
+    <input id="title" name="title" required value="<?= e($old['title'] ?? '') ?>">
   </div>
   <div data-field>
-    <label for="slug"><?= $e($t('slug')) ?></label>
-    <input id="slug" name="slug" value="<?= $e($old['slug'] ?? '') ?>">
+    <label for="slug"><?= e(t('slug')) ?></label>
+    <input id="slug" name="slug" value="<?= e($old['slug'] ?? '') ?>">
   </div>
   <div data-field>
-    <label for="category_id"><?= $e($t('category')) ?></label>
+    <label for="category_id"><?= e(t('category')) ?></label>
     <select id="category_id" name="category_id" required>
-      <option value=""><?= $e($t('choose_category')) ?></option>
+      <option value=""><?= e(t('choose_category')) ?></option>
       <?php foreach ($categories as $cat): ?>
-        <option value="<?= (int) $cat['id'] ?>" <?= ((string) ($old['category_id'] ?? '') === (string) $cat['id']) ? 'selected' : '' ?>><?= $e($cat['name']) ?></option>
+        <option value="<?= (int) $cat['id'] ?>" <?= ((string) ($old['category_id'] ?? '') === (string) $cat['id']) ? 'selected' : '' ?>><?= e($cat['name']) ?></option>
       <?php endforeach; ?>
     </select>
   </div>
   <input type="hidden" name="in_menu" value="0">
   <div data-field>
-    <label><input type="checkbox" name="in_menu" value="1" <?= !empty($old['in_menu']) ? 'checked' : '' ?>> <?= $e($t('in_menu')) ?></label>
+    <label><input type="checkbox" name="in_menu" value="1" <?= !empty($old['in_menu']) ? 'checked' : '' ?>> <?= e(t('in_menu')) ?></label>
   </div>
   <div data-field>
-    <span class="field-label"><?= $e($t('body')) ?></span>
-    <input id="body" type="hidden" name="body" value="<?= $e(\Fulguleaf\rich_text_with_base((string) ($old['body_html'] ?? ''))) ?>">
+    <span class="field-label"><?= e(t('body')) ?></span>
+    <input id="body" type="hidden" name="body" value="<?= e(rich_text_with_base((string) ($old['body_html'] ?? ''))) ?>">
     <?php $trixLabels = json_encode([
-      'source' => $t('trix_source'),
-      'source_hint' => $t('trix_source_hint'),
-      'insert_image' => $t('trix_insert_image'),
-      'invalid_image' => $t('trix_image_invalid'),
-      'upload_failed' => $t('upload_failed'),
-      'align_left' => $t('trix_align_left'),
-      'align_center' => $t('trix_align_center'),
-      'align_right' => $t('trix_align_right'),
-      'align_justify' => $t('trix_align_justify'),
+      'source' => t('trix_source'),
+      'source_hint' => t('trix_source_hint'),
+      'insert_image' => t('trix_insert_image'),
+      'invalid_image' => t('trix_image_invalid'),
+      'upload_failed' => t('upload_failed'),
+      'align_left' => t('trix_align_left'),
+      'align_center' => t('trix_align_center'),
+      'align_right' => t('trix_align_right'),
+      'align_justify' => t('trix_align_justify'),
     ], JSON_UNESCAPED_UNICODE); ?>
-    <trix-editor input="body" aria-label="<?= $e($t('body')) ?>" data-trix-labels="<?= $e($trixLabels) ?>" data-trix-upload-url="<?= $e($baseUrl . '/admin/trix-upload?lang=' . $locale) ?>"></trix-editor>
-    <input type="file" class="trix-image-upload-input visually-hidden" accept="image/png,image/jpeg,image/gif,image/webp" tabindex="-1" aria-label="<?= $e($t('trix_insert_image')) ?>">
+    <trix-editor input="body" aria-label="<?= e(t('body')) ?>" data-trix-labels="<?= e($trixLabels) ?>" data-trix-upload-url="<?= e(base_path() . '/admin/trix-upload?lang=' . current_locale()) ?>"></trix-editor>
+    <input type="file" class="trix-image-upload-input visually-hidden" accept="image/png,image/jpeg,image/gif,image/webp" tabindex="-1" aria-label="<?= e(t('trix_insert_image')) ?>">
   </div>
   <div class="hstack">
-    <button type="submit"><?= $e($t('save')) ?></button>
-    <a class="button outline" href="<?= $e($baseUrl) ?>/admin/pages?lang=<?= $e($locale) ?>"><?= $e($t('cancel')) ?></a>
+    <button type="submit"><?= e(t('save')) ?></button>
+    <a class="button outline" href="<?= e(base_path()) ?>/admin/pages?lang=<?= e(current_locale()) ?>"><?= e(t('cancel')) ?></a>
   </div>
 </form>

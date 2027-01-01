@@ -17,9 +17,9 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 require $root . '/vendor/autoload.php';
 
-use Fulguleaf\Config;
-use Fulguleaf\Database;
-use Fulguleaf\DatabaseException;
+use Fulguleaf\Core\Config;
+use Fulguleaf\Core\Database;
+use Fulguleaf\Exceptions\DatabaseException;
 
 $driver = 'sqlite';
 $force = false;

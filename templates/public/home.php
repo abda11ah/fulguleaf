@@ -1,37 +1,37 @@
 <main class="container home-page">
   <?php if (!$featured && !$articles): ?>
-    <p role="alert"><?= $e($t('no_articles')) ?></p>
+    <p role="alert"><?= e(t('no_articles')) ?></p>
   <?php else: ?>
     <section class="hero-grid row">
       <?php if ($featured): ?>
         <article class="card hero-card col-8">
-          <a class="post-cover post-cover-large <?= $e('hue-' . ((int) ($featured['id'] ?? 1) % 5)) ?>" href="<?= $e($baseUrl) ?>/article/<?= $e($featured['slug']) ?>?lang=<?= $e($locale) ?>" aria-hidden="true" tabindex="-1">
-            <span class="post-cover-art"><?= $e(mb_substr((string) $featured['title'], 0, 1)) ?></span>
+          <a class="post-cover post-cover-large <?= e('hue-' . ((int) ($featured['id'] ?? 1) % 5)) ?>" href="<?= e(base_path()) ?>/article/<?= e($featured['slug']) ?>?lang=<?= e(current_locale()) ?>" aria-hidden="true" tabindex="-1">
+            <span class="post-cover-art"><?= e(mb_substr((string) $featured['title'], 0, 1)) ?></span>
           </a>
           <div class="hero-card-body">
             <p class="post-meta">
-              <span class="badge"><?= $e($t('featured_article')) ?></span>
-              <?php if (!empty($featured['category_name'])): ?><span class="badge outline"><?= $e($featured['category_name']) ?></span><?php endif; ?>
+              <span class="badge"><?= e(t('featured_article')) ?></span>
+              <?php if (!empty($featured['category_name'])): ?><span class="badge outline"><?= e($featured['category_name']) ?></span><?php endif; ?>
             </p>
-            <h2><a href="<?= $e($baseUrl) ?>/article/<?= $e($featured['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($featured['title']) ?></a></h2>
-            <p class="text-light"><?= $e(\Fulguleaf\excerpt((string) $featured['body_html'], 220)) ?></p>
+            <h2><a href="<?= e(base_path()) ?>/article/<?= e($featured['slug']) ?>?lang=<?= e(current_locale()) ?>"><?= e($featured['title']) ?></a></h2>
+            <p class="text-light"><?= e(excerpt((string) $featured['body_html'], 220)) ?></p>
             <p class="post-meta text-light">
-              <time datetime="<?= $e($formatIso($featured['published_at'] ?? $featured['created_at'] ?? '')) ?>"><?= $e($formatDate($featured['published_at'] ?? $featured['created_at'] ?? '', $locale)) ?></time>
+              <time datetime="<?= e(format_iso($featured['published_at'] ?? $featured['created_at'] ?? '')) ?>"><?= e(format_date($featured['published_at'] ?? $featured['created_at'] ?? '', current_locale())) ?></time>
             </p>
-            <a class="button small" href="<?= $e($baseUrl) ?>/article/<?= $e($featured['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($t('read_more')) ?></a>
+            <a class="button small" href="<?= e(base_path()) ?>/article/<?= e($featured['slug']) ?>?lang=<?= e(current_locale()) ?>"><?= e(t('read_more')) ?></a>
           </div>
         </article>
       <?php endif; ?>
       <aside class="card featured-posts col-4">
-        <h3><?= $e($t('featured_posts')) ?></h3>
+        <h3><?= e(t('featured_posts')) ?></h3>
         <?php if (!$featuredPosts): ?>
-          <p class="text-light"><?= $e($t('no_articles')) ?></p>
+          <p class="text-light"><?= e(t('no_articles')) ?></p>
         <?php else: ?>
           <ul class="unstyled featured-list">
             <?php foreach ($featuredPosts as $post): ?>
               <li>
-                <a href="<?= $e($baseUrl) ?>/article/<?= $e($post['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($post['title']) ?></a>
-                <time class="text-light" datetime="<?= $e($formatIso($post['published_at'] ?? $post['created_at'] ?? '')) ?>"><?= $e($formatDate($post['published_at'] ?? $post['created_at'] ?? '', $locale)) ?></time>
+                <a href="<?= e(base_path()) ?>/article/<?= e($post['slug']) ?>?lang=<?= e(current_locale()) ?>"><?= e($post['title']) ?></a>
+                <time class="text-light" datetime="<?= e(format_iso($post['published_at'] ?? $post['created_at'] ?? '')) ?>"><?= e(format_date($post['published_at'] ?? $post['created_at'] ?? '', current_locale())) ?></time>
               </li>
             <?php endforeach; ?>
           </ul>
@@ -42,8 +42,8 @@
     <?php if ($cards): ?>
       <section class="section-block">
         <div class="section-heading hstack justify-between">
-          <h2><?= $e($t('latest_articles')) ?></h2>
-          <a href="<?= $e($baseUrl) ?>/search?lang=<?= $e($locale) ?>"><?= $e($t('see_more')) ?></a>
+          <h2><?= e(t('latest_articles')) ?></h2>
+          <a href="<?= e(base_path()) ?>/search?lang=<?= e(current_locale()) ?>"><?= e(t('see_more')) ?></a>
         </div>
         <div class="row card-grid">
           <?php foreach ($cards as $article): ?>
@@ -54,9 +54,9 @@
         </div>
       </section>
     <?php else: ?>
-      <h2 class="section-block"><?= $e($t('latest_articles')) ?></h2>
+      <h2 class="section-block"><?= e(t('latest_articles')) ?></h2>
     <?php endif; ?>
 
-    <?= \Fulguleaf\renderPagination((int) $page, (int) $totalPages, $pageUrl, $t('latest_articles'), (int) ($perPage ?? 10), (string) $t('items_per_page'), (string) $t('previous'), (string) $t('next'), (string) $t('pagination')) ?>
+    <?= renderPagination((int) $page, (int) $totalPages, $pageUrl, t('latest_articles'), (int) ($perPage ?? 10), (string) t('items_per_page'), (string) t('previous'), (string) t('next'), (string) t('pagination')) ?>
   <?php endif; ?>
 </main>

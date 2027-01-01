@@ -6,17 +6,17 @@ $currentQuery = $currentQuery ?? [];
 <footer class="site-footer">
   <div class="container">
     <?php if ($footerHtml !== ''): ?>
-      <div class="site-footer-extra"><?= \Fulguleaf\rich_text_display($footerHtml) ?></div>
+      <div class="site-footer-extra"><?= rich_text_display($footerHtml) ?></div>
     <?php endif; ?>
     <div class="hstack justify-between footer-inner">
       <div class="hstack footer-left">
-        <p class="text-light">&copy; <?= date('Y') ?> <?= $e($t('site_title')) ?></p>
-        <form method="get" action="<?= $e(\Fulguleaf\url($switchPath)) ?>" class="hstack">
+        <p class="text-light">&copy; <?= date('Y') ?> <?= e(t('site_title')) ?></p>
+        <form method="get" action="<?= e(url($switchPath)) ?>" class="hstack">
           <label class="unstyled language-picker">
-            <span class="visually-hidden"><?= $e($t('language')) ?></span>
-            <select id="language-select" name="lang" data-language-switch aria-label="<?= $e($t('select_language')) ?>">
-              <?php foreach (($locales ?? []) as $code): ?>
-                <option value="<?= $e(\Fulguleaf\langSwitchUrl($switchPath, $currentQuery, $code)) ?>" data-locale="<?= $e($code) ?>"<?= $code === ($locale ?? '') ? ' selected' : '' ?>><?= $e(($localeLabel ?? static fn (string $c): string => strtoupper($c))($code)) ?></option>
+            <span class="visually-hidden"><?= e(t('language')) ?></span>
+            <select id="language-select" name="lang" data-language-switch aria-label="<?= e(t('select_language')) ?>">
+              <?php foreach ((available_locales() ?? []) as $code): ?>
+                <option value="<?= e(langSwitchUrl($switchPath, $currentQuery, $code)) ?>" data-locale="<?= e($code) ?>"<?= $code === current_locale() ? ' selected' : '' ?>><?= e(locale_label($code)) ?></option>
               <?php endforeach; ?>
             </select>
           </label>
@@ -24,12 +24,12 @@ $currentQuery = $currentQuery ?? [];
       </div>
       <nav class="hstack" aria-label="Footer navigation">
         <?php if (!empty($sitemap_in_menu)): ?>
-          <a href="<?= $e($baseUrl) ?>/sitemap?lang=<?= $e($locale) ?>"><?= $e($t('sitemap')) ?></a>
+          <a href="<?= e(route('sitemap', [], ['lang' => current_locale()])) ?>"><?= e(t('sitemap')) ?></a>
         <?php endif; ?>
         <?php if (!empty($downloads_in_menu)): ?>
-          <a href="<?= $e($baseUrl) ?>/downloads?lang=<?= $e($locale) ?>"><?= $e($t('downloads')) ?></a>
+          <a href="<?= e(route('downloads', [], ['lang' => current_locale()])) ?>"><?= e(t('downloads')) ?></a>
         <?php endif; ?>
-        <a href="<?= $e($baseUrl) ?>/admin/login?lang=<?= $e($locale) ?>" mu-disabled><?= $e($t('admin')) ?></a>
+        <a href="<?= e(route('admin_login', [], ['lang' => current_locale()])) ?>" mu-disabled><?= e(t('admin')) ?></a>
       </nav>
     </div>
   </div>
