@@ -1,7 +1,15 @@
 <section class="card login-card">
   <h2><?= $e($t('login_title')) ?></h2>
   <?php if (!empty($error)): ?>
-    <p role="alert" data-variant="danger"><?= $e($error) ?></p>
+    <p role="alert" data-variant="danger"><span><?php
+      if (isset($lock_seconds)) {
+          $parts = explode('%s', $error, 2);
+          echo $e($parts[0]);
+          ?><span data-login-countdown="<?= (int) $lock_seconds ?>"><?= (int) $lock_seconds ?></span><?= $e($parts[1] ?? '') ?><?php
+      } else {
+          echo $e($error);
+      }
+    ?></span></p>
   <?php endif; ?>
   <form method="post" action="/admin/login?lang=<?= $e($locale) ?>">
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">

@@ -198,7 +198,7 @@ return array (
   'title' => 'Title',
   'title_required' => 'The title is required.',
   'toggle_menu' => 'Toggle menu',
-  'too_many_attempts' => 'Too many failed login attempts. Please wait %s minutes before trying again.',
+  'too_many_attempts' => 'Too many failed login attempts. Please wait %s seconds before trying again.',
   'tree_article' => 'Article',
   'tree_drag_hint' => 'Drag categories, articles or pages onto a category to move them.',
   'tree_elements_limit' => 'Elements to show',

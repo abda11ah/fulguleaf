@@ -198,7 +198,7 @@ return array (
   'title' => 'Titre',
   'title_required' => 'Le titre est obligatoire.',
   'toggle_menu' => 'Afficher le menu',
-  'too_many_attempts' => 'Trop de tentatives de connexion échouées. Veuillez patienter %s minutes avant de réessayer.',
+  'too_many_attempts' => 'Trop de tentatives de connexion échouées. Veuillez patienter %s secondes avant de réessayer.',
   'tree_article' => 'Article',
   'tree_drag_hint' => 'Glissez-déposez catégories, articles ou pages sur une catégorie pour les déplacer.',
   'tree_elements_limit' => 'Éléments affichés',

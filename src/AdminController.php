@@ -211,13 +211,11 @@ class AdminController
         }
         $result = $this->rt->auth()->attempt($username, $password, $ip);
         if ($result === 'locked') {
-            $lockRaw = trim($settings->get('login_lock_seconds', '20'));
-            $lockSeconds = ($lockRaw !== '' && ctype_digit($lockRaw)) ? max(1, (int) $lockRaw) : 20;
             return $this->render($request, 'login', [
-                'error' => sprintf(
-                    $this->rt->translations()->get('too_many_attempts', $locale),
-                    (int) ceil($lockSeconds / 60)
-                ),
+                // %s stays in place; login.php fills it with the live
+                // countdown span (seconds remaining on the lock).
+                'error' => $this->rt->translations()->get('too_many_attempts', $locale),
+                'lock_seconds' => $this->rt->auth()->lockRemainingSeconds($username, $ip),
                 'username' => $username,
             ], 'login_title', 429);
         }

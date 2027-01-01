@@ -2,6 +2,36 @@
 (function () {
   'use strict';
 
+  // Login lockout countdown: tick the remaining seconds down every second,
+  // then hide the whole alert when the lock has expired.
+  // Kept at the top so an error later in this file cannot stop it.
+  var loginCountdown = document.querySelector('[data-login-countdown]');
+  if (loginCountdown) {
+    var loginCountdownAlert = loginCountdown.closest('[role="alert"]');
+    var secondsLeft = parseInt(loginCountdown.getAttribute('data-login-countdown'), 10) || 0;
+    var hideCountdownAlert = function () {
+      if (loginCountdownAlert) {
+        loginCountdownAlert.hidden = true;
+      }
+    };
+    loginCountdown.textContent = String(secondsLeft);
+    if (secondsLeft <= 0) {
+      hideCountdownAlert();
+    } else {
+      var countdownTimer = setInterval(function () {
+        secondsLeft--;
+        if (secondsLeft <= 0) {
+          secondsLeft = 0;
+          loginCountdown.textContent = '0';
+          clearInterval(countdownTimer);
+          hideCountdownAlert();
+          return;
+        }
+        loginCountdown.textContent = String(secondsLeft);
+      }, 1000);
+    }
+  }
+
   // Language selector dropdowns (dynamic locales) navigate on change and keep
   // the current path + query parameters, including after MuJS SPA navigation
   // (header/footer live outside #app and must be refreshed in place).

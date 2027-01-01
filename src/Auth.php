@@ -86,6 +86,24 @@ class Auth
         ];
     }
 
+    /** Seconds remaining on the current login lock (lock duration if not locked). */
+    public function lockRemainingSeconds(string $username, string $ip): int
+    {
+        $throttle = $this->loginThrottle();
+        $now = time();
+        $row = $this->db->fetchOne(
+            'SELECT COUNT(*) AS c, MAX(attempted_at) AS latest FROM login_attempts '
+            . 'WHERE (username = ? OR ip = ?) AND attempted_at >= ?',
+            [$username, $ip, $now - $throttle['windowSeconds']]
+        );
+        $count = (int) ($row['c'] ?? 0);
+        $latest = (int) ($row['latest'] ?? 0);
+        if ($count >= $throttle['maxAttempts'] && $latest > 0) {
+            return max(0, $throttle['lockSeconds'] - ($now - $latest));
+        }
+        return $throttle['lockSeconds'];
+    }
+
     /** @return 'ok'|'invalid'|'locked' */
     public function attempt(string $username, string $password, string $ip): string
     {
@@ -102,8 +120,13 @@ class Auth
         );
         $count = (int) ($row['c'] ?? 0);
         $latest = (int) ($row['latest'] ?? 0);
-        if ($count >= $throttle['maxAttempts'] && ($now - $latest) < $throttle['lockSeconds']) {
-            return 'locked';
+        if ($count >= $throttle['maxAttempts']) {
+            if (($now - $latest) < $throttle['lockSeconds']) {
+                return 'locked';
+            }
+            // Lock expired: the next try starts a fresh period with the
+            // attempt window reset to zero.
+            $this->db->execute('DELETE FROM login_attempts WHERE username = ? OR ip = ?', [$username, $ip]);
         }
         $user = $this->db->fetchOne('SELECT * FROM users WHERE username = ?', [$username]);
         if ($user === null || !password_verify($password, (string) $user['password_hash'])) {
