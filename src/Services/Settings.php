@@ -106,7 +106,7 @@ class Settings
     /** @return list<string> */
     public static function themes(): array
     {
-        return ['default', 'light', 'dark', 'sepia', 'ocean', 'forest', 'slate', 'stone', 'rose', 'blue', 'green', 'orange'];
+        return ['default', 'light', 'dark', 'sepia', 'ocean', 'forest', 'slate', 'stone', 'rose', 'blue', 'green', 'orange', 'violet', 'teal', 'amber', 'crimson', 'emerald', 'sky', 'plum', 'midnight', 'cocoa', 'pastel', 'mint', 'mono'];
     }
 
     /** @return array{ring: string, fill: string, highlight: string} */
@@ -124,6 +124,19 @@ class Settings
             'blue' => ['ring' => '#1d4ed8', 'fill' => '#60a5fa', 'highlight' => '#dbeafe'],
             'green' => ['ring' => '#15803d', 'fill' => '#4ade80', 'highlight' => '#dcfce7'],
             'orange' => ['ring' => '#c2410c', 'fill' => '#fb923c', 'highlight' => '#ffedd5'],
+
+            'violet' => ['ring' => '#5b21b6', 'fill' => '#8b5cf6', 'highlight' => '#ede9fe'],
+            'teal' => ['ring' => '#115e59', 'fill' => '#14b8a6', 'highlight' => '#ccfbf1'],
+            'amber' => ['ring' => '#92400e', 'fill' => '#f59e0b', 'highlight' => '#fde68a'],
+            'crimson' => ['ring' => '#991b1b', 'fill' => '#dc2626', 'highlight' => '#fecaca'],
+            'emerald' => ['ring' => '#065f46', 'fill' => '#10b981', 'highlight' => '#a7f3d0'],
+            'sky' => ['ring' => '#0369a1', 'fill' => '#38bdf8', 'highlight' => '#bae6fd'],
+            'plum' => ['ring' => '#86198f', 'fill' => '#d946ef', 'highlight' => '#f5d0fe'],
+            'midnight' => ['ring' => '#3730a3', 'fill' => '#6366f1', 'highlight' => '#c7d2fe'],
+            'cocoa' => ['ring' => '#78350f', 'fill' => '#b45309', 'highlight' => '#fcd9b8'],
+            'pastel' => ['ring' => '#9d174d', 'fill' => '#f472b6', 'highlight' => '#fbcfe8'],
+            'mint' => ['ring' => '#047857', 'fill' => '#34d399', 'highlight' => '#a7f3d0'],
+            'mono' => ['ring' => '#171717', 'fill' => '#737373', 'highlight' => '#e5e5e5'],
             default => ['ring' => '#b83c16', 'fill' => '#f26a3d', 'highlight' => '#ffd7c2'],
         };
     }

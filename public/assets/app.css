@@ -210,6 +210,319 @@ html[data-theme="orange"] {
   --ring: light-dark(#ea580c, #fb923c);
 }
 
+/* Additional themes (light/dark pairs). */
+html[data-theme="violet"] {
+  color-scheme: light dark;
+  --background: light-dark(#faf8ff, #0d0616);
+  --foreground: light-dark(#1e1033, #faf5ff);
+  --card: light-dark(#ffffff, #1d1033);
+  --card-foreground: light-dark(#1e1033, #faf5ff);
+  --primary: light-dark(#7c3aed, #a78bfa);
+  --primary-foreground: light-dark(#ffffff, #1e1033);
+  --secondary: light-dark(#ede9fe, #2a1a4a);
+  --secondary-foreground: light-dark(#5b21b6, #ddd6fe);
+  --muted: light-dark(#ede9fe, #2a1a4a);
+  --muted-foreground: light-dark(#71717a, #a1a1aa);
+  --faint: light-dark(#faf8ff, #0d0616);
+  --faint-foreground: light-dark(#a1a1aa, #71717a);
+  --accent: light-dark(#ede9fe, #3b1d6e);
+  --danger: light-dark(#d32f2f, #f4807b);
+  --danger-foreground: light-dark(#fafafa, #18181b);
+  --success: light-dark(#008032, #6cc070);
+  --success-foreground: light-dark(#fafafa, #18181b);
+  --warning: light-dark(#a65b00, #f0a030);
+  --warning-foreground: #09090b;
+  --border: light-dark(#ddd6fe, #4c1d95);
+  --input: light-dark(#ddd6fe, #4c1d95);
+  --ring: light-dark(#7c3aed, #a78bfa);
+}
+
+html[data-theme="teal"] {
+  color-scheme: light dark;
+  --background: light-dark(#f0fdfa, #041210);
+  --foreground: light-dark(#042f2e, #f0fdfa);
+  --card: light-dark(#ffffff, #0a2422);
+  --card-foreground: light-dark(#042f2e, #f0fdfa);
+  --primary: light-dark(#0f766e, #2dd4bf);
+  --primary-foreground: light-dark(#ffffff, #042f2e);
+  --secondary: light-dark(#ccfbf1, #0f3835);
+  --secondary-foreground: light-dark(#115e59, #99f6e4);
+  --muted: light-dark(#ccfbf1, #0f3835);
+  --muted-foreground: light-dark(#71717a, #a1a1aa);
+  --faint: light-dark(#f0fdfa, #041210);
+  --faint-foreground: light-dark(#a1a1aa, #71717a);
+  --accent: light-dark(#ccfbf1, #134e4a);
+  --danger: light-dark(#d32f2f, #f4807b);
+  --danger-foreground: light-dark(#fafafa, #18181b);
+  --success: light-dark(#008032, #6cc070);
+  --success-foreground: light-dark(#fafafa, #18181b);
+  --warning: light-dark(#a65b00, #f0a030);
+  --warning-foreground: #09090b;
+  --border: light-dark(#99f6e4, #134e4a);
+  --input: light-dark(#99f6e4, #134e4a);
+  --ring: light-dark(#0f766e, #2dd4bf);
+}
+
+html[data-theme="amber"] {
+  color-scheme: light dark;
+  --background: light-dark(#fffbeb, #171106);
+  --foreground: light-dark(#451a03, #fffbeb);
+  --card: light-dark(#ffffff, #2a1d07);
+  --card-foreground: light-dark(#451a03, #fffbeb);
+  --primary: light-dark(#b45309, #fbbf24);
+  --primary-foreground: light-dark(#ffffff, #451a03);
+  --secondary: light-dark(#fef3c7, #3a2703);
+  --secondary-foreground: light-dark(#92400e, #fde68a);
+  --muted: light-dark(#fef3c7, #3a2703);
+  --muted-foreground: light-dark(#71717a, #a1a1aa);
+  --faint: light-dark(#fffbeb, #171106);
+  --faint-foreground: light-dark(#a1a1aa, #71717a);
+  --accent: light-dark(#fde68a, #451a03);
+  --danger: light-dark(#d32f2f, #f4807b);
+  --danger-foreground: light-dark(#fafafa, #18181b);
+  --success: light-dark(#008032, #6cc070);
+  --success-foreground: light-dark(#fafafa, #18181b);
+  --warning: light-dark(#a65b00, #f0a030);
+  --warning-foreground: #09090b;
+  --border: light-dark(#fde68a, #78350f);
+  --input: light-dark(#fde68a, #78350f);
+  --ring: light-dark(#b45309, #fbbf24);
+}
+
+html[data-theme="crimson"] {
+  color-scheme: light dark;
+  --background: light-dark(#fff5f5, #160507);
+  --foreground: light-dark(#450a0a, #fff5f5);
+  --card: light-dark(#ffffff, #2a0d10);
+  --card-foreground: light-dark(#450a0a, #fff5f5);
+  --primary: light-dark(#b91c1c, #f87171);
+  --primary-foreground: light-dark(#ffffff, #450a0a);
+  --secondary: light-dark(#fee2e2, #3f1215);
+  --secondary-foreground: light-dark(#991b1b, #fecaca);
+  --muted: light-dark(#fee2e2, #3f1215);
+  --muted-foreground: light-dark(#71717a, #a1a1aa);
+  --faint: light-dark(#fff5f5, #160507);
+  --faint-foreground: light-dark(#a1a1aa, #71717a);
+  --accent: light-dark(#fecaca, #450a0a);
+  --danger: light-dark(#d32f2f, #f4807b);
+  --danger-foreground: light-dark(#fafafa, #18181b);
+  --success: light-dark(#008032, #6cc070);
+  --success-foreground: light-dark(#fafafa, #18181b);
+  --warning: light-dark(#a65b00, #f0a030);
+  --warning-foreground: #09090b;
+  --border: light-dark(#fecaca, #7f1d1d);
+  --input: light-dark(#fecaca, #7f1d1d);
+  --ring: light-dark(#b91c1c, #f87171);
+}
+
+html[data-theme="emerald"] {
+  color-scheme: light dark;
+  --background: light-dark(#ecfdf5, #04120c);
+  --foreground: light-dark(#022c22, #ecfdf5);
+  --card: light-dark(#ffffff, #0a2e1e);
+  --card-foreground: light-dark(#022c22, #ecfdf5);
+  --primary: light-dark(#047857, #34d399);
+  --primary-foreground: light-dark(#ffffff, #022c22);
+  --secondary: light-dark(#d1fae5, #0e3524);
+  --secondary-foreground: light-dark(#065f46, #a7f3d0);
+  --muted: light-dark(#d1fae5, #0e3524);
+  --muted-foreground: light-dark(#71717a, #a1a1aa);
+  --faint: light-dark(#ecfdf5, #04120c);
+  --faint-foreground: light-dark(#a1a1aa, #71717a);
+  --accent: light-dark(#a7f3d0, #064e3b);
+  --danger: light-dark(#d32f2f, #f4807b);
+  --danger-foreground: light-dark(#fafafa, #18181b);
+  --success: light-dark(#008032, #6cc070);
+  --success-foreground: light-dark(#fafafa, #18181b);
+  --warning: light-dark(#a65b00, #f0a030);
+  --warning-foreground: #09090b;
+  --border: light-dark(#a7f3d0, #065f46);
+  --input: light-dark(#a7f3d0, #065f46);
+  --ring: light-dark(#047857, #34d399);
+}
+
+html[data-theme="sky"] {
+  color-scheme: light dark;
+  --background: light-dark(#f0f9ff, #030b14);
+  --foreground: light-dark(#0c1a2e, #e0f2fe);
+  --card: light-dark(#ffffff, #0a1c30);
+  --card-foreground: light-dark(#0c1a2e, #e0f2fe);
+  --primary: light-dark(#0284c7, #38bdf8);
+  --primary-foreground: light-dark(#ffffff, #082f49);
+  --secondary: light-dark(#e0f2fe, #0c2a44);
+  --secondary-foreground: light-dark(#0369a1, #bae6fd);
+  --muted: light-dark(#e0f2fe, #0c2a44);
+  --muted-foreground: light-dark(#71717a, #a1a1aa);
+  --faint: light-dark(#f0f9ff, #030b14);
+  --faint-foreground: light-dark(#a1a1aa, #71717a);
+  --accent: light-dark(#bae6fd, #075985);
+  --danger: light-dark(#d32f2f, #f4807b);
+  --danger-foreground: light-dark(#fafafa, #18181b);
+  --success: light-dark(#008032, #6cc070);
+  --success-foreground: light-dark(#fafafa, #18181b);
+  --warning: light-dark(#a65b00, #f0a030);
+  --warning-foreground: #09090b;
+  --border: light-dark(#bae6fd, #075985);
+  --input: light-dark(#bae6fd, #075985);
+  --ring: light-dark(#0284c7, #38bdf8);
+}
+
+html[data-theme="plum"] {
+  color-scheme: light dark;
+  --background: light-dark(#fdf4ff, #150a1a);
+  --foreground: light-dark(#3b0a45, #fdf4ff);
+  --card: light-dark(#ffffff, #2a1033);
+  --card-foreground: light-dark(#3b0a45, #fdf4ff);
+  --primary: light-dark(#a21caf, #e879f9);
+  --primary-foreground: light-dark(#ffffff, #3b0764);
+  --secondary: light-dark(#fae8ff, #3b1450);
+  --secondary-foreground: light-dark(#86198f, #f5d0fe);
+  --muted: light-dark(#fae8ff, #3b1450);
+  --muted-foreground: light-dark(#71717a, #a1a1aa);
+  --faint: light-dark(#fdf4ff, #150a1a);
+  --faint-foreground: light-dark(#a1a1aa, #71717a);
+  --accent: light-dark(#f5d0fe, #581c87);
+  --danger: light-dark(#d32f2f, #f4807b);
+  --danger-foreground: light-dark(#fafafa, #18181b);
+  --success: light-dark(#008032, #6cc070);
+  --success-foreground: light-dark(#fafafa, #18181b);
+  --warning: light-dark(#a65b00, #f0a030);
+  --warning-foreground: #09090b;
+  --border: light-dark(#f0abfc, #701a75);
+  --input: light-dark(#f0abfc, #701a75);
+  --ring: light-dark(#a21caf, #e879f9);
+}
+
+html[data-theme="midnight"] {
+  color-scheme: light dark;
+  --background: light-dark(#eef2ff, #040714);
+  --foreground: light-dark(#111827, #eef2ff);
+  --card: light-dark(#ffffff, #0d1526);
+  --card-foreground: light-dark(#111827, #eef2ff);
+  --primary: light-dark(#4338ca, #818cf8);
+  --primary-foreground: light-dark(#ffffff, #141033);
+  --secondary: light-dark(#e0e7ff, #1e2145);
+  --secondary-foreground: light-dark(#3730a3, #c7d2fe);
+  --muted: light-dark(#e0e7ff, #1e2145);
+  --muted-foreground: light-dark(#71717a, #a1a1aa);
+  --faint: light-dark(#eef2ff, #040714);
+  --faint-foreground: light-dark(#a1a1aa, #71717a);
+  --accent: light-dark(#c7d2fe, #312e81);
+  --danger: light-dark(#d32f2f, #f4807b);
+  --danger-foreground: light-dark(#fafafa, #18181b);
+  --success: light-dark(#008032, #6cc070);
+  --success-foreground: light-dark(#fafafa, #18181b);
+  --warning: light-dark(#a65b00, #f0a030);
+  --warning-foreground: #09090b;
+  --border: light-dark(#c7d2fe, #312e81);
+  --input: light-dark(#c7d2fe, #312e81);
+  --ring: light-dark(#4338ca, #818cf8);
+}
+
+html[data-theme="cocoa"] {
+  color-scheme: light dark;
+  --background: light-dark(#faf6f2, #140d09);
+  --foreground: light-dark(#29150a, #faf6f2);
+  --card: light-dark(#ffffff, #241611);
+  --card-foreground: light-dark(#29150a, #faf6f2);
+  --primary: light-dark(#92400e, #d97706);
+  --primary-foreground: light-dark(#ffffff, #29150a);
+  --secondary: light-dark(#f3e7d7, #38220f);
+  --secondary-foreground: light-dark(#78350f, #fcd9b8);
+  --muted: light-dark(#f3e7d7, #38220f);
+  --muted-foreground: light-dark(#71717a, #a1a1aa);
+  --faint: light-dark(#faf6f2, #140d09);
+  --faint-foreground: light-dark(#a1a1aa, #71717a);
+  --accent: light-dark(#fcd9b8, #451a03);
+  --danger: light-dark(#d32f2f, #f4807b);
+  --danger-foreground: light-dark(#fafafa, #18181b);
+  --success: light-dark(#008032, #6cc070);
+  --success-foreground: light-dark(#fafafa, #18181b);
+  --warning: light-dark(#a65b00, #f0a030);
+  --warning-foreground: #09090b;
+  --border: light-dark(#e7c9a9, #78350f);
+  --input: light-dark(#e7c9a9, #78350f);
+  --ring: light-dark(#92400e, #d97706);
+}
+
+html[data-theme="pastel"] {
+  color-scheme: light dark;
+  --background: light-dark(#fff7fb, #1c0a14);
+  --foreground: light-dark(#43153a, #fff0f7);
+  --card: light-dark(#ffffff, #2f1226);
+  --card-foreground: light-dark(#43153a, #fff0f7);
+  --primary: light-dark(#db2777, #f472b6);
+  --primary-foreground: light-dark(#ffffff, #500724);
+  --secondary: light-dark(#fce7f3, #471231);
+  --secondary-foreground: light-dark(#9d174d, #fbcfe8);
+  --muted: light-dark(#fce7f3, #471231);
+  --muted-foreground: light-dark(#71717a, #a1a1aa);
+  --faint: light-dark(#fff7fb, #1c0a14);
+  --faint-foreground: light-dark(#a1a1aa, #71717a);
+  --accent: light-dark(#fbcfe8, #831843);
+  --danger: light-dark(#d32f2f, #f4807b);
+  --danger-foreground: light-dark(#fafafa, #18181b);
+  --success: light-dark(#008032, #6cc070);
+  --success-foreground: light-dark(#fafafa, #18181b);
+  --warning: light-dark(#a65b00, #f0a030);
+  --warning-foreground: #09090b;
+  --border: light-dark(#f9a8d4, #9d174d);
+  --input: light-dark(#f9a8d4, #9d174d);
+  --ring: light-dark(#db2777, #f472b6);
+}
+
+html[data-theme="mint"] {
+  color-scheme: light dark;
+  --background: light-dark(#f2fff9, #04150e);
+  --foreground: light-dark(#06301f, #eafff5);
+  --card: light-dark(#ffffff, #0b2b1c);
+  --card-foreground: light-dark(#06301f, #eafff5);
+  --primary: light-dark(#059669, #3ddc97);
+  --primary-foreground: light-dark(#ffffff, #06301f);
+  --secondary: light-dark(#d3f8e3, #0e3a28);
+  --secondary-foreground: light-dark(#047857, #a7f3d0);
+  --muted: light-dark(#d3f8e3, #0e3a28);
+  --muted-foreground: light-dark(#71717a, #a1a1aa);
+  --faint: light-dark(#f2fff9, #04150e);
+  --faint-foreground: light-dark(#a1a1aa, #71717a);
+  --accent: light-dark(#a7f3d0, #065f46);
+  --danger: light-dark(#d32f2f, #f4807b);
+  --danger-foreground: light-dark(#fafafa, #18181b);
+  --success: light-dark(#008032, #6cc070);
+  --success-foreground: light-dark(#fafafa, #18181b);
+  --warning: light-dark(#a65b00, #f0a030);
+  --warning-foreground: #09090b;
+  --border: light-dark(#a7f3d0, #065f46);
+  --input: light-dark(#a7f3d0, #065f46);
+  --ring: light-dark(#059669, #3ddc97);
+}
+
+html[data-theme="mono"] {
+  color-scheme: light dark;
+  --background: light-dark(#ffffff, #0a0a0a);
+  --foreground: light-dark(#171717, #fafafa);
+  --card: light-dark(#ffffff, #171717);
+  --card-foreground: light-dark(#171717, #fafafa);
+  --primary: light-dark(#171717, #fafafa);
+  --primary-foreground: light-dark(#fafafa, #171717);
+  --secondary: light-dark(#f5f5f5, #262626);
+  --secondary-foreground: light-dark(#171717, #fafafa);
+  --muted: light-dark(#f5f5f5, #262626);
+  --muted-foreground: light-dark(#71717a, #a1a1aa);
+  --faint: light-dark(#ffffff, #0a0a0a);
+  --faint-foreground: light-dark(#a1a1aa, #71717a);
+  --accent: light-dark(#e5e5e5, #404040);
+  --danger: light-dark(#d32f2f, #f4807b);
+  --danger-foreground: light-dark(#fafafa, #18181b);
+  --success: light-dark(#008032, #6cc070);
+  --success-foreground: light-dark(#fafafa, #18181b);
+  --warning: light-dark(#a65b00, #f0a030);
+  --warning-foreground: #09090b;
+  --border: light-dark(#d4d4d4, #404040);
+  --input: light-dark(#d4d4d4, #404040);
+  --ring: light-dark(#171717, #fafafa);
+}
+
 [hidden] {
   display: none !important;
 }
@@ -846,13 +1159,11 @@ a[data-table-sort-button] {
 
 .theme-swatches {
   --swatch-size: clamp(1.8rem, 4vw, 2.5rem);
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  justify-items: center;
   gap: var(--space-2);
   padding: var(--space-2) 0;
-  overflow-x: auto;
 }
 
 .theme-swatch {
@@ -1240,7 +1551,9 @@ ot-upload button.ghost {
   height: 2em;
 }
 
-.dashboard-nav-link:hover {
+.dashboard-nav-link:hover,
+.dashboard-nav-link:active,
+.dashboard-nav-link:focus-visible {
   color: var(--primary);
 }
 
