@@ -52,8 +52,8 @@ $renderNodes = static function (array $nodes) use (&$renderNodes, $e, $t, $treeI
     <?php endif; ?>
     <span class="node-actions hstack">
       <button type="button" class="tree-action-icon" data-tree-create="<?= $id ?>" data-tree-create-name="<?= $e($node['name']) ?>" title="<?= $e($t('create_here')) ?>" aria-label="<?= $e($t('create_here')) ?>"><?= $treeIcons['add'] ?></button>
-      <a href="/admin/categories/<?= $id ?>/edit?lang=<?= $e($locale) ?>" title="<?= $e($t('edit')) ?>" aria-label="<?= $e($t('edit')) ?>"><?= $treeIcons['edit'] ?></a>
-      <form id="category-delete-form-<?= $id ?>" method="post" action="/admin/categories/<?= $id ?>/delete?lang=<?= $e($locale) ?>" style="display:inline">
+      <a href="<?= $e($baseUrl) ?>/admin/categories/<?= $id ?>/edit?lang=<?= $e($locale) ?>" title="<?= $e($t('edit')) ?>" aria-label="<?= $e($t('edit')) ?>"><?= $treeIcons['edit'] ?></a>
+      <form id="category-delete-form-<?= $id ?>" method="post" action="<?= $e($baseUrl) ?>/admin/categories/<?= $id ?>/delete?lang=<?= $e($locale) ?>" style="display:inline">
         <input type="hidden" name="_csrf" value="<?= $e($__treeCsrf) ?>">
         <button type="button" class="small outline" data-variant="danger" data-delete-trigger="category-delete-form-<?= $id ?>" title="<?= $e($t('delete')) ?>" aria-label="<?= $e($t('delete')) ?>"><?= $treeIcons['delete'] ?></button>
       </form>

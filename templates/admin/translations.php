@@ -1,6 +1,6 @@
 <h2><?= $e($t('manage_translations')) ?></h2>
 <p class="text-light"><?= $e($t('editing_locale')) ?>: <strong><?= $e(($localeLabel ?? static fn (string $c): string => strtoupper($c))($editLocale)) ?></strong></p>
-<form method="post" action="/admin/translations?lang=<?= $e($editLocale) ?>">
+<form method="post" action="<?= $e($baseUrl) ?>/admin/translations?lang=<?= $e($editLocale) ?>">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <input type="hidden" name="locale" value="<?= $e($editLocale) ?>">
   <?php foreach ($keys as $key): ?>

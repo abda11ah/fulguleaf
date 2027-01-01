@@ -1,9 +1,9 @@
 <div class="hstack justify-between">
   <h2><?= $e($t('manage_categories')) ?></h2>
-  <a class="button" href="/admin/categories/new?lang=<?= $e($locale) ?>"><?= $e($t('new_category')) ?></a>
+  <a class="button" href="<?= $e($baseUrl) ?>/admin/categories/new?lang=<?= $e($locale) ?>"><?= $e($t('new_category')) ?></a>
 </div>
 <div class="hstack tree-controls">
-  <form method="get" action="/admin/categories" class="hstack list-search" role="search">
+  <form method="get" action="<?= $e($baseUrl) ?>/admin/categories" class="hstack list-search" role="search">
     <input type="hidden" name="lang" value="<?= $e($locale) ?>">
     <input type="hidden" name="limit" value="<?= (int) ($limit ?? 20) ?>">
     <input type="search" name="q" value="<?= $e($q ?? '') ?>" placeholder="<?= $e($t('search_placeholder')) ?>" aria-label="<?= $e($t('search')) ?>">

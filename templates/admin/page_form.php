@@ -2,7 +2,7 @@
 <?php if (!empty($error)): ?>
   <p role="alert" data-variant="danger"><?= $e($error) ?></p>
 <?php endif; ?>
-<form method="post" action="<?= $page ? '/admin/pages/' . (int) $page['id'] : '/admin/pages' ?>?lang=<?= $e($locale) ?>"<?= $page ? '' : ' data-slug-autocomplete="' . $e('/admin/slug?type=page&lang=' . $locale) . '"' ?>>
+<form method="post" action="<?= $e($baseUrl) ?><?= $page ? '/admin/pages/' . (int) $page['id'] : '/admin/pages' ?>?lang=<?= $e($locale) ?>"<?= $page ? '' : ' data-slug-autocomplete="' . $e($baseUrl . '/admin/slug?type=page&lang=' . $locale) . '"' ?>>
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <div data-field>
     <label for="title"><?= $e($t('title')) ?></label>
@@ -27,7 +27,7 @@
   </div>
   <div data-field>
     <span class="field-label"><?= $e($t('body')) ?></span>
-    <input id="body" type="hidden" name="body" value="<?= $e($old['body_html'] ?? '') ?>">
+    <input id="body" type="hidden" name="body" value="<?= $e(\Fulguleaf\rich_text_with_base((string) ($old['body_html'] ?? ''))) ?>">
     <?php $trixLabels = json_encode([
       'source' => $t('trix_source'),
       'source_hint' => $t('trix_source_hint'),
@@ -39,11 +39,11 @@
       'align_right' => $t('trix_align_right'),
       'align_justify' => $t('trix_align_justify'),
     ], JSON_UNESCAPED_UNICODE); ?>
-    <trix-editor input="body" aria-label="<?= $e($t('body')) ?>" data-trix-labels="<?= $e($trixLabels) ?>" data-trix-upload-url="<?= $e('/admin/trix-upload?lang=' . $locale) ?>"></trix-editor>
+    <trix-editor input="body" aria-label="<?= $e($t('body')) ?>" data-trix-labels="<?= $e($trixLabels) ?>" data-trix-upload-url="<?= $e($baseUrl . '/admin/trix-upload?lang=' . $locale) ?>"></trix-editor>
     <input type="file" class="trix-image-upload-input visually-hidden" accept="image/png,image/jpeg,image/gif,image/webp" tabindex="-1" aria-label="<?= $e($t('trix_insert_image')) ?>">
   </div>
   <div class="hstack">
     <button type="submit"><?= $e($t('save')) ?></button>
-    <a class="button outline" href="/admin/pages?lang=<?= $e($locale) ?>"><?= $e($t('cancel')) ?></a>
+    <a class="button outline" href="<?= $e($baseUrl) ?>/admin/pages?lang=<?= $e($locale) ?>"><?= $e($t('cancel')) ?></a>
   </div>
 </form>

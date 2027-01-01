@@ -16,13 +16,28 @@
 <?php $pwActive = !empty($password_error); ?>
 <ot-tabs>
   <div role="tablist">
-    <button type="button" role="tab" aria-selected="<?= $pwActive ? 'false' : 'true' ?>"><?= $e($t('appearance')) ?></button>
+    <button type="button" role="tab" aria-selected="<?= $pwActive ? 'false' : 'true' ?>"><?= $e($t('general')) ?></button>
+    <button type="button" role="tab" aria-selected="false"><?= $e($t('appearance')) ?></button>
     <button type="button" role="tab" aria-selected="false"><?= $e($t('database')) ?></button>
     <button type="button" role="tab" aria-selected="false"><?= $e($t('locales')) ?></button>
     <button type="button" role="tab" aria-selected="<?= $pwActive ? 'true' : 'false' ?>"><?= $e($t('security')) ?></button>
   </div>
   <div role="tabpanel"<?= $pwActive ? ' hidden' : '' ?>>
-<form method="post" action="/admin/settings?lang=<?= $e($locale) ?>" enctype="multipart/form-data">
+<form method="post" action="<?= $e($baseUrl) ?>/admin/settings?lang=<?= $e($locale) ?>">
+  <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+  <fieldset>
+    <legend><?= $e($t('general')) ?></legend>
+    <div data-field>
+      <label for="base_url"><?= $e($t('base_url')) ?></label>
+      <input id="base_url" name="base_url" value="<?= $e($base_url ?? '') ?>" autocomplete="off">
+      <span data-hint><?= $e($t('base_url_hint')) ?></span>
+    </div>
+  </fieldset>
+  <button type="submit"><?= $e($t('save')) ?></button>
+</form>
+  </div>
+  <div role="tabpanel" hidden>
+<form method="post" action="<?= $e($baseUrl) ?>/admin/settings?lang=<?= $e($locale) ?>" enctype="multipart/form-data">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <fieldset>
     <legend><?= $e($t('appearance')) ?></legend>
@@ -50,14 +65,14 @@
     <legend><?= $e($t('website')) ?></legend>
     <div data-field>
       <span class="field-label"><?= $e($t('header_html')) ?></span>
-      <input id="header_html" type="hidden" name="header_html" value="<?= $e($settings['header_html'] ?? '') ?>">
-      <trix-editor input="header_html" aria-label="<?= $e($t('header_html')) ?>" data-trix-labels="<?= $e($trixLabels) ?>" data-trix-upload-url="<?= $e('/admin/trix-upload?lang=' . $locale) ?>"></trix-editor>
+      <input id="header_html" type="hidden" name="header_html" value="<?= $e(\Fulguleaf\rich_text_with_base((string) ($settings['header_html'] ?? ''))) ?>">
+      <trix-editor input="header_html" aria-label="<?= $e($t('header_html')) ?>" data-trix-labels="<?= $e($trixLabels) ?>" data-trix-upload-url="<?= $e($baseUrl . '/admin/trix-upload?lang=' . $locale) ?>"></trix-editor>
       <input type="file" class="trix-image-upload-input visually-hidden" accept="image/png,image/jpeg,image/gif,image/webp" tabindex="-1" aria-label="<?= $e($t('trix_insert_image')) ?>">
     </div>
     <div data-field>
       <span class="field-label"><?= $e($t('footer_html')) ?></span>
-      <input id="footer_html" type="hidden" name="footer_html" value="<?= $e($settings['footer_html'] ?? '') ?>">
-      <trix-editor input="footer_html" aria-label="<?= $e($t('footer_html')) ?>" data-trix-labels="<?= $e($trixLabels) ?>" data-trix-upload-url="<?= $e('/admin/trix-upload?lang=' . $locale) ?>"></trix-editor>
+      <input id="footer_html" type="hidden" name="footer_html" value="<?= $e(\Fulguleaf\rich_text_with_base((string) ($settings['footer_html'] ?? ''))) ?>">
+      <trix-editor input="footer_html" aria-label="<?= $e($t('footer_html')) ?>" data-trix-labels="<?= $e($trixLabels) ?>" data-trix-upload-url="<?= $e($baseUrl . '/admin/trix-upload?lang=' . $locale) ?>"></trix-editor>
       <input type="file" class="trix-image-upload-input visually-hidden" accept="image/png,image/jpeg,image/gif,image/webp" tabindex="-1" aria-label="<?= $e($t('trix_insert_image')) ?>">
     </div>
     <div data-field>
@@ -68,7 +83,7 @@
           <button type="button" class="ghost"><?= $e($t('upload')) ?></button>
           <div data-files>
             <?php if (!empty($logo_exists)): ?>
-              <img class="admin-logo-preview" src="/site/logo?v=<?= $e(rawurlencode((string) ($settings['logo_filename'] ?? ''))) ?>" alt="<?= $e($t('logo_current')) ?>">
+              <img class="admin-logo-preview" src="<?= $e($baseUrl) ?>/site/logo?v=<?= $e(rawurlencode((string) ($settings['logo_filename'] ?? ''))) ?>" alt="<?= $e($t('logo_current')) ?>">
             <?php else: ?>
               <small data-hint><?= $e($t('logo_hint')) ?></small>
             <?php endif; ?>
@@ -107,7 +122,7 @@
 
     </div>
     <div role="tabpanel" hidden>
-<form method="post" action="/admin/settings?lang=<?= $e($locale) ?>">
+<form method="post" action="<?= $e($baseUrl) ?>/admin/settings?lang=<?= $e($locale) ?>">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <fieldset>
     <legend><?= $e($t('database')) ?></legend>
@@ -146,7 +161,7 @@
 
     </div>
     <div role="tabpanel" hidden>
-<form method="post" action="/admin/settings?lang=<?= $e($locale) ?>">
+<form method="post" action="<?= $e($baseUrl) ?>/admin/settings?lang=<?= $e($locale) ?>">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <fieldset>
     <legend><?= $e($t('locales')) ?></legend>
@@ -171,7 +186,7 @@
 
     </div>
     <div role="tabpanel"<?= $pwActive ? '' : ' hidden' ?>>
-<form method="post" action="/admin/settings?lang=<?= $e($locale) ?>">
+<form method="post" action="<?= $e($baseUrl) ?>/admin/settings?lang=<?= $e($locale) ?>">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <fieldset>
     <legend><?= $e($t('login_throttling')) ?></legend>
@@ -190,7 +205,7 @@
     <button type="submit"><?= $e($t('save')) ?></button>
   </fieldset>
 </form>
-<form method="post" action="/admin/settings?lang=<?= $e($locale) ?>">
+<form method="post" action="<?= $e($baseUrl) ?>/admin/settings?lang=<?= $e($locale) ?>">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <fieldset>
     <legend><?= $e($t('captcha')) ?></legend>
@@ -219,7 +234,7 @@
   <button type="submit"><?= $e($t('save')) ?></button>
 </form>
 
-<form method="post" action="/admin/password?lang=<?= $e($locale) ?>" class="section-block">
+<form method="post" action="<?= $e($baseUrl) ?>/admin/password?lang=<?= $e($locale) ?>" class="section-block">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <input type="text" name="username" autocomplete="username" value="<?= $e($admin['username'] ?? 'admin') ?>" hidden>
   <fieldset id="password">

@@ -1,8 +1,8 @@
 <?php
-$renderTree = function (array $nodes) use (&$renderTree, $e, $locale): string {
+$renderTree = function (array $nodes) use (&$renderTree, $e, $locale, $baseUrl): string {
     $html = '<ul>';
     foreach ($nodes as $node) {
-        $html .= '<li><a href="/category/' . $e($node['slug']) . '?lang=' . $e($locale) . '">' . $e($node['name']) . '</a>';
+        $html .= '<li><a href="' . $e($baseUrl) . '/category/' . $e($node['slug']) . '?lang=' . $e($locale) . '">' . $e($node['name']) . '</a>';
         if (!empty($node['children'])) {
             $html .= $renderTree($node['children']);
         }
@@ -13,7 +13,7 @@ $renderTree = function (array $nodes) use (&$renderTree, $e, $locale): string {
 ?>
 <main class="container sitemap-page">
   <h2><?= $e($t('sitemap')) ?></h2>
-  <p class="text-light"><a href="/sitemap.xml" mu-disabled>XML sitemap</a></p>
+  <p class="text-light"><a href="<?= $e($baseUrl) ?>/sitemap.xml" mu-disabled>XML sitemap</a></p>
   <div class="row">
     <section class="card col-4">
       <h3><?= $e($t('categories')) ?></h3>
@@ -23,13 +23,13 @@ $renderTree = function (array $nodes) use (&$renderTree, $e, $locale): string {
       <h3><?= $e($t('pages')) ?></h3>
       <ul class="unstyled">
         <?php foreach ($allPages as $pg): ?>
-          <li><a href="/page/<?= $e($pg['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($pg['title']) ?></a></li>
+          <li><a href="<?= $e($baseUrl) ?>/page/<?= $e($pg['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($pg['title']) ?></a></li>
         <?php endforeach; ?>
       </ul>
       <h3><?= $e($t('downloads')) ?></h3>
       <ul class="unstyled">
         <?php foreach ($downloads as $dl): ?>
-          <li><a href="/downloads?lang=<?= $e($locale) ?>"><?= $e($dl['title']) ?></a></li>
+          <li><a href="<?= $e($baseUrl) ?>/downloads?lang=<?= $e($locale) ?>"><?= $e($dl['title']) ?></a></li>
         <?php endforeach; ?>
       </ul>
     </section>
@@ -38,7 +38,7 @@ $renderTree = function (array $nodes) use (&$renderTree, $e, $locale): string {
       <ul class="unstyled">
         <?php foreach ($articles as $article): ?>
           <li>
-            <a href="/article/<?= $e($article['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($article['title']) ?></a>
+            <a href="<?= $e($baseUrl) ?>/article/<?= $e($article['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($article['title']) ?></a>
             <small class="text-light"><?= $e($formatDate($article['published_at'] ?? $article['created_at'] ?? '', $locale)) ?></small>
           </li>
         <?php endforeach; ?>

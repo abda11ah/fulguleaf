@@ -2,7 +2,7 @@
 <?php if (!empty($error)): ?>
   <p role="alert" data-variant="danger"><?= $e($error) ?></p>
 <?php endif; ?>
-<form method="post" action="<?= $download ? '/admin/downloads/' . (int) $download['id'] : '/admin/downloads' ?>?lang=<?= $e($locale) ?>" enctype="multipart/form-data">
+<form method="post" action="<?= $e($baseUrl) ?><?= $download ? '/admin/downloads/' . (int) $download['id'] : '/admin/downloads' ?>?lang=<?= $e($locale) ?>" enctype="multipart/form-data">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <div data-field>
     <label for="title"><?= $e($t('title')) ?></label>
@@ -26,6 +26,6 @@
   </div>
   <div class="hstack">
     <button type="submit"><?= $e($t('save')) ?></button>
-    <a class="button outline" href="/admin/downloads?lang=<?= $e($locale) ?>"><?= $e($t('cancel')) ?></a>
+    <a class="button outline" href="<?= $e($baseUrl) ?>/admin/downloads?lang=<?= $e($locale) ?>"><?= $e($t('cancel')) ?></a>
   </div>
 </form>

@@ -1,10 +1,10 @@
 <main class="container article-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb">
     <ol class="unstyled hstack">
-      <li><a class="unstyled" href="/?lang=<?= $e($locale) ?>"><?= $e($t('breadcrumb_home')) ?></a></li>
+      <li><a class="unstyled" href="<?= $e($baseUrl) ?>/?lang=<?= $e($locale) ?>"><?= $e($t('breadcrumb_home')) ?></a></li>
       <?php foreach ($breadcrumbs as $crumb): ?>
         <li aria-hidden="true">/</li>
-        <li><a class="unstyled" href="/category/<?= $e($crumb['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($crumb['name']) ?></a></li>
+        <li><a class="unstyled" href="<?= $e($baseUrl) ?>/category/<?= $e($crumb['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($crumb['name']) ?></a></li>
       <?php endforeach; ?>
     </ol>
   </nav>
@@ -16,7 +16,7 @@
       <time class="text-light" datetime="<?= $e($formatIso($article['published_at'] ?? $article['created_at'] ?? '')) ?>"><?= $e($formatDate($article['published_at'] ?? $article['created_at'] ?? '', $locale)) ?></time>
     </p>
     <h1><?= $e($article['title']) ?></h1>
-    <div class="card rich-text"><?= \Fulguleaf\RichText::sanitize((string) $article['body_html']) ?></div>
+    <div class="card rich-text"><?= \Fulguleaf\rich_text_display((string) $article['body_html']) ?></div>
   </article>
 
   <section id="comments" class="section-block">
@@ -38,7 +38,7 @@
     <?php if ($comment_error): ?>
       <p role="alert" data-variant="danger"><?= $e($comment_error) ?></p>
     <?php endif; ?>
-    <form method="post" action="/article/<?= $e($article['slug']) ?>/comment?lang=<?= $e($locale) ?>">
+    <form method="post" action="<?= $e($baseUrl) ?>/article/<?= $e($article['slug']) ?>/comment?lang=<?= $e($locale) ?>">
       <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
       <div data-field>
         <label for="author_name"><?= $e($t('name')) ?></label>

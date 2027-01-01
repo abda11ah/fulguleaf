@@ -59,6 +59,7 @@ class View
             // Public pages only carry a token when a session was started
             // (article pages, for the comment form).
             'csrf' => session_status() === PHP_SESSION_ACTIVE ? Csrf::token() : '',
+            'baseUrl' => base_path(),
             'formatIso' => static fn (mixed $dt): string => ArticleRepository::normalizeDatetime(is_scalar($dt) ? (string) $dt : '') ?? '',
             'dir' => $this->translations->meta($locale, 'locale_dir', 'ltr'),
         ];
@@ -95,6 +96,7 @@ class View
             'title' => $title,
             'trix' => $trix,
             'csrf' => Csrf::token(),
+            'baseUrl' => base_path(),
             'formatIso' => static fn (mixed $dt): string => ArticleRepository::normalizeDatetime(is_scalar($dt) ? (string) $dt : '') ?? '',
             'dir' => $this->translations->meta($locale, 'locale_dir', 'ltr'),
             'admin' => $vars['admin'] ?? null,

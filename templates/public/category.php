@@ -1,10 +1,10 @@
 <main class="container">
   <nav class="breadcrumbs" aria-label="Breadcrumb">
     <ol class="unstyled hstack">
-      <li><a class="unstyled" href="/?lang=<?= $e($locale) ?>"><?= $e($t('breadcrumb_home')) ?></a></li>
+      <li><a class="unstyled" href="<?= $e($baseUrl) ?>/?lang=<?= $e($locale) ?>"><?= $e($t('breadcrumb_home')) ?></a></li>
       <?php foreach ($breadcrumbs as $crumb): ?>
         <li aria-hidden="true">/</li>
-        <li><a class="unstyled" href="/category/<?= $e($crumb['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($crumb['name']) ?></a></li>
+        <li><a class="unstyled" href="<?= $e($baseUrl) ?>/category/<?= $e($crumb['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($crumb['name']) ?></a></li>
       <?php endforeach; ?>
     </ol>
   </nav>
@@ -14,7 +14,7 @@
       <h3><?= $e($t('subcategories')) ?></h3>
       <ul class="unstyled hstack">
         <?php foreach ($children as $child): ?>
-          <li><a class="badge outline" href="/category/<?= $e($child['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($child['name']) ?></a></li>
+          <li><a class="badge outline" href="<?= $e($baseUrl) ?>/category/<?= $e($child['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($child['name']) ?></a></li>
         <?php endforeach; ?>
       </ul>
     </section>
@@ -24,7 +24,7 @@
       <h3><?= $e($t('pages')) ?></h3>
       <ul class="unstyled vstack">
         <?php foreach ($pages as $pageItem): ?>
-          <li><a href="/page/<?= $e($pageItem['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($pageItem['title']) ?></a></li>
+          <li><a href="<?= $e($baseUrl) ?>/page/<?= $e($pageItem['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($pageItem['title']) ?></a></li>
         <?php endforeach; ?>
       </ul>
     </section>

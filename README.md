@@ -59,6 +59,18 @@ Or run `php bin/db-init.php pgsql` after filling `storage/database.php`.
 All three engines store timestamps as BIGINT Unix seconds; ISO 8601 exists
 only as an application-layer representation (display, sitemap, API output).
 
+### Sub-folder installation (`BASE_URL`)
+
+Set `BASE_URL` in `.env` to the URL path of the sub-folder (e.g.
+`BASE_URL=/fulguleaf`, empty for domain root). Slim's `setBasePath()` routes
+the prefixed requests, all generated links/assets are prefixed, and stored
+content (rich text media) keeps site-relative `/media/...` paths. The same
+value is editable in the admin panel under **Settings → General** (writes
+`.env`, not the database). `Caddyfile`/`Caddyfile.test` use `handle_path` for
+prefixed static assets; `.htaccess` provides an equivalent for optional
+Apache setups. Restart the container after changing `BASE_URL` so Caddy and
+the container environment reload it.
+
 ### Run locally (PHP built-in server)
 
 ```bash

@@ -34,7 +34,7 @@ class CsrfMiddleware implements MiddlewareInterface
                 // token yet, so the stale form token cannot match. Send the
                 // user back to the login form with the expiry notice —
                 // no authentication happens here, so login CSRF gains nothing.
-                if ($request->getUri()->getPath() === '/admin/login' && empty($_SESSION['_csrf'])) {
+                if (path_without_base($request->getUri()->getPath()) === '/admin/login' && empty($_SESSION['_csrf'])) {
                     $_SESSION['expired'] = true;
                     $res = new SlimResponse();
                     $lang = rawurlencode($this->rt->localeFromRequest($request));

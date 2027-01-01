@@ -20,6 +20,10 @@
   function treeRoot() {
     return document.querySelector('#cat-tree');
   }
+  function baseUrl() {
+    var meta = document.querySelector('meta[name="base-url"]');
+    return meta ? meta.content.replace(/\/$/, '') : '';
+  }
   function rootMessage(key, fallback) {
     var root = treeRoot();
     return (root && root.dataset[key]) || fallback;
@@ -236,7 +240,7 @@
     var ok = false;
     var errorText = rootMessage('msgMoveFailed', 'The move failed.');
     try {
-      var r = await fetch('/admin/tree-move?lang=' + encodeURIComponent(lang), {
+      var r = await fetch(baseUrl() + '/admin/tree-move?lang=' + encodeURIComponent(lang), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -309,9 +313,9 @@
       var catLink = document.getElementById('tree-create-category');
       var pageLink = document.getElementById('tree-create-page');
       var articleLink = document.getElementById('tree-create-article');
-      if (catLink) { catLink.href = '/admin/categories/new?parent=' + id + '&lang=' + encodeURIComponent(lang); }
-      if (pageLink) { pageLink.href = '/admin/pages/new?category=' + id + '&lang=' + encodeURIComponent(lang); }
-      if (articleLink) { articleLink.href = '/admin/articles/new?category=' + id + '&lang=' + encodeURIComponent(lang); }
+      if (catLink) { catLink.href = baseUrl() + '/admin/categories/new?parent=' + id + '&lang=' + encodeURIComponent(lang); }
+      if (pageLink) { pageLink.href = baseUrl() + '/admin/pages/new?category=' + id + '&lang=' + encodeURIComponent(lang); }
+      if (articleLink) { articleLink.href = baseUrl() + '/admin/articles/new?category=' + id + '&lang=' + encodeURIComponent(lang); }
       if (typeof dialog.showModal === 'function') {
         dialog.showModal();
       }

@@ -11,9 +11,76 @@ function e(mixed $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/** Current BASE_URL as a Slim base path ('' at domain root). */
+function base_path(): string
+{
+    return getenv('BASE_URL') ?: '';
+}
+
+/** Prefix a root-relative application path with BASE_URL (idempotent). */
+function url(string $path): string
+{
+    $base = base_path();
+    if ($base === '' || $path === '' || $path[0] !== '/' || strpos($path, '//') === 0) {
+        return $path;
+    }
+    if ($path === $base || strpos($path, $base . '/') === 0 || strpos($path, $base . '?') === 0) {
+        return $path;
+    }
+    return $base . $path;
+}
+
+/** Remove BASE_URL prefix from a request path (for route comparisons). */
+function path_without_base(string $path): string
+{
+    $base = base_path();
+    if ($path === '' || $path[0] !== '/') {
+        $path = '/' . $path;
+    }
+    if ($base !== '' && ($path === $base || strpos($path, $base . '/') === 0)) {
+        $path = substr($path, strlen($base));
+        return $path === '' ? '/' : $path;
+    }
+    return $path;
+}
+
 function redirect(Response $response, string $url, int $status = 303): Response
 {
-    return $response->withHeader('Location', $url)->withStatus($status);
+    return $response->withHeader('Location', url($url))->withStatus($status);
+}
+
+/** Prefix stored root-relative media URLs (/media/…) for display/editor. */
+function rich_text_with_base(string $html): string
+{
+    $base = base_path();
+    if ($base === '' || $html === '') {
+        return $html;
+    }
+    return str_replace(
+        ['"/media/', "'/media/"],
+        ["\"{$base}/media/", "'{$base}/media/"],
+        $html
+    );
+}
+
+/** Sanitized rich text for rendering (stored relative media gets BASE_URL). */
+function rich_text_display(string $html): string
+{
+    return rich_text_with_base(RichText::sanitize($html));
+}
+
+/** Sanitized rich text for storage: media URLs stored site-relative only. */
+function rich_text_store(string $html): string
+{
+    $base = base_path();
+    if ($base !== '' && $html !== '') {
+        $html = str_replace(
+            ["\"{$base}/media/", "'{$base}/media/"],
+            ['"/media/', "'/media/"],
+            $html
+        );
+    }
+    return RichText::sanitize($html);
 }
 
 function wantsPartialRequest(array $server): bool
@@ -40,9 +107,9 @@ function excerpt(string $html, int $length = 150): string
  */
 function langSwitchUrl(string $path, array $query, string $locale): string
 {
-    $path = $path === '' ? '/' : $path;
+    $path = $path === '' ? '/' : path_without_base($path);
     $query['lang'] = $locale;
-    return $path . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+    return url($path . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986));
 }
 
 function formatBytes(int $bytes): string

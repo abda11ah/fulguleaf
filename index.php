@@ -29,6 +29,10 @@ function closeSession(): void
 // PHP built-in server: serve existing public assets directly.
 if (PHP_SAPI === 'cli-server') {
     $uriPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    $base = getenv('BASE_URL') ?: '';
+    if ($base !== '' && strpos($uriPath, $base . '/') === 0) {
+        $uriPath = substr($uriPath, strlen($base));
+    }
     $candidate = realpath($root . '/public' . $uriPath);
     $publicRoot = realpath($root . '/public');
     if ($candidate !== false && $publicRoot !== false
@@ -45,6 +49,10 @@ $handleRequest = static function () use ($root): void {
     // GET /adminer.php serves adminer.php without passing through Slim).
     if (getenv('APP_ENV') === 'test') {
         $uriPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        $base = getenv('BASE_URL') ?: '';
+        if ($base !== '' && strpos($uriPath, $base . '/') === 0) {
+            $uriPath = substr($uriPath, strlen($base));
+        }
         $candidate = $root . $uriPath;
         if (is_file($candidate) && $candidate !== __FILE__) {
             try {

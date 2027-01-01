@@ -384,7 +384,9 @@ document.addEventListener('trix-attachment-add', function (event) {
     notifyTrixError(labels.invalid_image);
     return;
   }
-  var uploadUrl = editor.getAttribute('data-trix-upload-url') || '/admin/trix-upload';
+  var baseMeta = document.querySelector('meta[name="base-url"]');
+  var basePath = baseMeta ? baseMeta.content.replace(/\/$/, '') : '';
+  var uploadUrl = editor.getAttribute('data-trix-upload-url') || (basePath + '/admin/trix-upload');
   var tokenMeta = document.querySelector('meta[name="csrf-token"]');
   var formData = new FormData();
   formData.append('file', file);

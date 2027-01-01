@@ -1,5 +1,5 @@
 <?php $isCategoryBulk = ($bulkEntity ?? '') === 'categories'; ?>
-<form id="bulk-delete-form" method="post" action="/admin/bulk-delete?lang=<?= $e($locale) ?>" class="hstack table-bulk-actions" data-bulk-delete data-selected-label="<?= $e($t('selected_items')) ?>">
+<form id="bulk-delete-form" method="post" action="<?= $e($baseUrl) ?>/admin/bulk-delete?lang=<?= $e($locale) ?>" class="hstack table-bulk-actions" data-bulk-delete data-selected-label="<?= $e($t('selected_items')) ?>">
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <input type="hidden" name="entity" value="<?= $e($bulkEntity ?? '') ?>">
   <button type="submit" class="small outline" data-variant="danger" data-bulk-delete-button hidden disabled><?= $e($t('delete_selected')) ?></button>

@@ -1,7 +1,7 @@
 <main class="container search-page">
   <div class="section-heading hstack justify-between">
     <h2><?= $e($t('search')) ?></h2>
-    <form class="hstack" method="get" action="/search" role="search">
+    <form class="hstack" method="get" action="<?= $e($baseUrl) ?>/search" role="search">
       <input type="hidden" name="lang" value="<?= $e($locale) ?>">
       <input type="hidden" name="per_page" value="<?= (int) ($perPage ?? 10) ?>">
       <input type="search" name="q" value="<?= $e($q) ?>" placeholder="<?= $e($t('search_placeholder')) ?>" aria-label="<?= $e($t('search')) ?>">
@@ -19,7 +19,7 @@
         <h3><?= $e($t('categories')) ?></h3>
         <ul class="unstyled hstack">
           <?php foreach ($categories as $cat): ?>
-            <li><a class="badge outline" href="/category/<?= $e($cat['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($cat['name']) ?></a></li>
+            <li><a class="badge outline" href="<?= $e($baseUrl) ?>/category/<?= $e($cat['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($cat['name']) ?></a></li>
           <?php endforeach; ?>
         </ul>
       </section>
@@ -29,7 +29,7 @@
         <h3><?= $e($t('pages')) ?></h3>
         <ul class="unstyled hstack">
           <?php foreach ($pages as $pg): ?>
-            <li><a href="/page/<?= $e($pg['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($pg['title']) ?></a></li>
+            <li><a href="<?= $e($baseUrl) ?>/page/<?= $e($pg['slug']) ?>?lang=<?= $e($locale) ?>"><?= $e($pg['title']) ?></a></li>
           <?php endforeach; ?>
         </ul>
       </section>

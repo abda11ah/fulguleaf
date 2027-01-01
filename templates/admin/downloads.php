@@ -1,9 +1,9 @@
 <?php $bulkEntity = 'downloads'; ?>
 <div class="hstack justify-between">
   <h2><?= $e($t('manage_downloads')) ?></h2>
-  <a class="button" href="/admin/downloads/new?lang=<?= $e($locale) ?>"><?= $e($t('new_download')) ?></a>
+  <a class="button" href="<?= $e($baseUrl) ?>/admin/downloads/new?lang=<?= $e($locale) ?>"><?= $e($t('new_download')) ?></a>
 </div>
-<form method="get" action="/admin/downloads" class="hstack list-search" role="search">
+<form method="get" action="<?= $e($baseUrl) ?>/admin/downloads" class="hstack list-search" role="search">
   <input type="hidden" name="lang" value="<?= $e($locale) ?>">
   <input type="hidden" name="per_page" value="<?= (int) ($perPage ?? 10) ?>">
   <?php if (($sort ?? '') !== ''): ?>
@@ -34,8 +34,8 @@
       <td><?= $e($download['original_name']) ?></td>
       <td><?= $e(\Fulguleaf\formatBytes((int) $download['size'])) ?></td>
       <td class="hstack">
-        <a href="/admin/downloads/<?= (int) $download['id'] ?>/edit?lang=<?= $e($locale) ?>"><?= $e($t('edit')) ?></a>
-        <form id="download-delete-form-<?= (int) $download['id'] ?>" method="post" action="/admin/downloads/<?= (int) $download['id'] ?>/delete?lang=<?= $e($locale) ?>" style="display:inline">
+        <a href="<?= $e($baseUrl) ?>/admin/downloads/<?= (int) $download['id'] ?>/edit?lang=<?= $e($locale) ?>"><?= $e($t('edit')) ?></a>
+        <form id="download-delete-form-<?= (int) $download['id'] ?>" method="post" action="<?= $e($baseUrl) ?>/admin/downloads/<?= (int) $download['id'] ?>/delete?lang=<?= $e($locale) ?>" style="display:inline">
           <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
           <button type="button" class="small outline" data-variant="danger" data-delete-trigger="download-delete-form-<?= (int) $download['id'] ?>"><?= $e($t('delete')) ?></button>
         </form>

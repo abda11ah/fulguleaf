@@ -118,7 +118,7 @@ class AdminController
             return $this->jsonResponse(['error' => $t->get('upload_failed', $locale)], 422);
         }
         @chmod($dir . '/' . $filename, 0640);
-        $url = '/media/' . $filename;
+        $url = url('/media/' . $filename);
         return $this->jsonResponse([
             'url' => $url,
             'href' => $url,
@@ -166,7 +166,7 @@ class AdminController
         $locale = $this->rt->localeFromRequest($request);
         $settings = $this->rt->settings();
         $vars['locale'] = $locale;
-        $vars['currentPath'] = $request->getUri()->getPath();
+        $vars['currentPath'] = path_without_base($request->getUri()->getPath());
         $vars['currentQuery'] = $request->getQueryParams();
         $vars['theme'] = $this->rt->pageTheme();
         $vars['admin'] = $this->rt->auth()->user();
@@ -650,7 +650,7 @@ class AdminController
             }
             $repo = $this->rt->articles();
             $slug = Slug::resolve($in['slug'], $in['title'], fn (string $s): bool => $repo->slugExists($s));
-            $repo->create($in['category_id'], $in['title'], $slug, RichText::sanitize($in['body']), $in['in_menu'], $in['published_at']);
+            $repo->create($in['category_id'], $in['title'], $slug, rich_text_store($in['body']), $in['in_menu'], $in['published_at']);
         } catch (ValidationException $e) {
             $vars = ['article' => null, 'categories' => $this->rt->categories()->all(), 'error' => $this->exceptionMessage($e, $locale), 'old' => $old];
             return $this->render($request, 'article_form', $vars, 'new_article', 422, true);
@@ -702,7 +702,7 @@ class AdminController
             if ($in['slug'] !== '' && Slug::normalize($in['slug']) === (string) $article['slug']) {
                 $finalSlug = (string) $article['slug'];
             }
-            $repo->update($id, $in['category_id'], $in['title'], $finalSlug, RichText::sanitize($in['body']), $in['in_menu'], $in['published_at']);
+            $repo->update($id, $in['category_id'], $in['title'], $finalSlug, rich_text_store($in['body']), $in['in_menu'], $in['published_at']);
         } catch (ValidationException $e) {
             $vars = [
                 'article' => $article,
@@ -794,7 +794,7 @@ class AdminController
             }
             $repo = $this->rt->pages();
             $slug = Slug::resolve($in['slug'], $in['title'], fn (string $s): bool => $repo->slugExists($s));
-            $repo->create($in['category_id'], $in['title'], $slug, RichText::sanitize($in['body']), $in['in_menu']);
+            $repo->create($in['category_id'], $in['title'], $slug, rich_text_store($in['body']), $in['in_menu']);
         } catch (ValidationException $e) {
             $vars = [
                 'page' => null,
@@ -850,7 +850,7 @@ class AdminController
             if ($in['slug'] !== '' && Slug::normalize($in['slug']) === (string) $page['slug']) {
                 $finalSlug = (string) $page['slug'];
             }
-            $repo->update($id, $in['category_id'], $in['title'], $finalSlug, RichText::sanitize($in['body']), $in['in_menu']);
+            $repo->update($id, $in['category_id'], $in['title'], $finalSlug, rich_text_store($in['body']), $in['in_menu']);
         } catch (ValidationException $e) {
             $vars = [
                 'page' => $page,
@@ -1163,6 +1163,7 @@ class AdminController
         $settings = $this->rt->settings();
         $logo = basename(trim($settings->get('logo_filename', '')));
         return [
+            'base_url' => base_path(),
             'themes' => Settings::themes(),
             'timezones' => \DateTimeZone::listIdentifiers(),
             'captcha_secret_set' => $secrets->has('captcha_secret'),
@@ -1213,12 +1214,42 @@ class AdminController
         return $filename;
     }
 
+    private function writeBaseUrlToEnv(string $basePath): void
+    {
+        $envFile = $this->rt->config->root . '/.env';
+        $lines = is_file($envFile) ? file($envFile, FILE_IGNORE_NEW_LINES) : [];
+        if (!is_array($lines)) {
+            $lines = [];
+        }
+        $found = false;
+        foreach ($lines as $i => $line) {
+            if (strpos(trim((string) $line), 'BASE_URL=') === 0) {
+                $lines[$i] = 'BASE_URL=' . $basePath;
+                $found = true;
+            }
+        }
+        if (!$found) {
+            $lines[] = 'BASE_URL=' . $basePath;
+        }
+        file_put_contents($envFile, implode("\n", $lines) . "\n", LOCK_EX);
+        putenv('BASE_URL=' . $basePath);
+        $_ENV['BASE_URL'] = $basePath;
+    }
+
     public function settingsSave(Request $request, Response $response): Response
     {
         $data = (array) $request->getParsedBody();
         $locale = $this->rt->localeFromRequest($request);
         $settings = $this->rt->settings();
         try {
+            if (array_key_exists('base_url', $data)) {
+                $rawBase = trim((string) $data['base_url']);
+                $normalizedBase = $rawBase === '' ? '' : '/' . trim($rawBase, '/');
+                if ($normalizedBase === '/') {
+                    $normalizedBase = '';
+                }
+                $this->writeBaseUrlToEnv($normalizedBase);
+            }
             if (array_key_exists('theme', $data)) {
                 $theme = (string) $data['theme'];
                 if (!in_array($theme, Settings::themes(), true)) {
@@ -1247,10 +1278,10 @@ class AdminController
                 $settings->set('login_captcha_enabled', Settings::bool((string) $data['login_captcha_enabled']) ? '1' : '0');
             }
             if (array_key_exists('header_html', $data)) {
-                $settings->set('header_html', RichText::sanitize((string) $data['header_html']));
+                $settings->set('header_html', rich_text_store((string) $data['header_html']));
             }
             if (array_key_exists('footer_html', $data)) {
-                $settings->set('footer_html', RichText::sanitize((string) $data['footer_html']));
+                $settings->set('footer_html', rich_text_store((string) $data['footer_html']));
             }
             if (array_key_exists('sitemap_in_menu', $data)) {
                 $settings->set('sitemap_in_menu', Settings::bool((string) $data['sitemap_in_menu']) ? '1' : '0');

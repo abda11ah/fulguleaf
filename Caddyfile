@@ -3,15 +3,23 @@
 }
 
 :8080 {
-	root * /app/public
 	encode zstd gzip
-	php_server {
-		worker {
-			file /app/index.php
-			match *
-			# Development only: restart workers when PHP files change.
-			# Remove this line in production.
-			watch /app/**/*.php
+	route {
+		# Static assets under optional BASE_URL sub-folder (path stripped).
+		handle_path {$BASE_URL}/assets/* {
+			root * /app/public/assets
+			file_server
+		}
+		# Slim receives the unchanged URL and strips BASE_URL itself via setBasePath().
+		root * /app/public
+		php_server {
+			worker {
+				file /app/index.php
+				match *
+				# Development only: restart workers when PHP files change.
+				# Remove this line in production.
+				watch /app/**/*.php
+			}
 		}
 	}
 }

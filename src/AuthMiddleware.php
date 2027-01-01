@@ -18,7 +18,7 @@ class AuthMiddleware implements MiddlewareInterface
 
     public function process(Request $request, Handler $handler): Response
     {
-        $path = $request->getUri()->getPath();
+        $path = path_without_base($request->getUri()->getPath());
         if (strpos($path, '/admin') === 0 && $path !== '/admin/login') {
             // An expired DB session row reads back as a fresh empty session:
             // a session cookie was sent but no data came back — treat it as

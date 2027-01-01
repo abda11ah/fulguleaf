@@ -1,9 +1,9 @@
 <?php $bulkEntity = 'articles'; ?>
 <div class="hstack justify-between">
   <h2><?= $e($t('manage_articles')) ?></h2>
-  <a class="button" href="/admin/articles/new?lang=<?= $e($locale) ?>"><?= $e($t('new_article')) ?></a>
+  <a class="button" href="<?= $e($baseUrl) ?>/admin/articles/new?lang=<?= $e($locale) ?>"><?= $e($t('new_article')) ?></a>
 </div>
-<form method="get" action="/admin/articles" class="hstack list-search" role="search">
+<form method="get" action="<?= $e($baseUrl) ?>/admin/articles" class="hstack list-search" role="search">
   <input type="hidden" name="lang" value="<?= $e($locale) ?>">
   <input type="hidden" name="per_page" value="<?= (int) ($perPage ?? 10) ?>">
   <?php if (($sort ?? '') !== ''): ?>
@@ -38,8 +38,8 @@
       <td><?= !empty($article['in_menu']) ? $e($t('yes')) : '—' ?></td>
       <td><?= $e($formatDate($article['published_at'] ?? $article['created_at'] ?? '', $locale)) ?></td>
       <td class="hstack">
-        <a href="/admin/articles/<?= (int) $article['id'] ?>/edit?lang=<?= $e($locale) ?>"><?= $e($t('edit')) ?></a>
-        <form id="article-delete-form-<?= (int) $article['id'] ?>" method="post" action="/admin/articles/<?= (int) $article['id'] ?>/delete?lang=<?= $e($locale) ?>" style="display:inline">
+        <a href="<?= $e($baseUrl) ?>/admin/articles/<?= (int) $article['id'] ?>/edit?lang=<?= $e($locale) ?>"><?= $e($t('edit')) ?></a>
+        <form id="article-delete-form-<?= (int) $article['id'] ?>" method="post" action="<?= $e($baseUrl) ?>/admin/articles/<?= (int) $article['id'] ?>/delete?lang=<?= $e($locale) ?>" style="display:inline">
           <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
           <button type="button" class="small outline" data-variant="danger" data-delete-trigger="article-delete-form-<?= (int) $article['id'] ?>"><?= $e($t('delete')) ?></button>
         </form>

@@ -11,7 +11,7 @@
       }
     ?></span></p>
   <?php endif; ?>
-  <form method="post" action="/admin/login?lang=<?= $e($locale) ?>">
+  <form method="post" action="<?= $e($baseUrl) ?>/admin/login?lang=<?= $e($locale) ?>">
     <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
     <div data-field>
       <label for="username"><?= $e($t('username')) ?></label>

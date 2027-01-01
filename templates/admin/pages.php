@@ -1,9 +1,9 @@
 <?php $bulkEntity = 'pages'; ?>
 <div class="hstack justify-between">
   <h2><?= $e($t('manage_pages')) ?></h2>
-  <a class="button" href="/admin/pages/new?lang=<?= $e($locale) ?>"><?= $e($t('new_page')) ?></a>
+  <a class="button" href="<?= $e($baseUrl) ?>/admin/pages/new?lang=<?= $e($locale) ?>"><?= $e($t('new_page')) ?></a>
 </div>
-<form method="get" action="/admin/pages" class="hstack list-search" role="search">
+<form method="get" action="<?= $e($baseUrl) ?>/admin/pages" class="hstack list-search" role="search">
   <input type="hidden" name="lang" value="<?= $e($locale) ?>">
   <input type="hidden" name="per_page" value="<?= (int) ($perPage ?? 10) ?>">
   <?php if (($sort ?? '') !== ''): ?>
@@ -36,8 +36,8 @@
       <td><?= $e($pageItem['category_name'] ?? '') ?></td>
       <td><?= !empty($pageItem['in_menu']) ? $e($t('yes')) : '—' ?></td>
       <td class="hstack">
-        <a href="/admin/pages/<?= (int) $pageItem['id'] ?>/edit?lang=<?= $e($locale) ?>"><?= $e($t('edit')) ?></a>
-        <form id="page-delete-form-<?= (int) $pageItem['id'] ?>" method="post" action="/admin/pages/<?= (int) $pageItem['id'] ?>/delete?lang=<?= $e($locale) ?>" style="display:inline">
+        <a href="<?= $e($baseUrl) ?>/admin/pages/<?= (int) $pageItem['id'] ?>/edit?lang=<?= $e($locale) ?>"><?= $e($t('edit')) ?></a>
+        <form id="page-delete-form-<?= (int) $pageItem['id'] ?>" method="post" action="<?= $e($baseUrl) ?>/admin/pages/<?= (int) $pageItem['id'] ?>/delete?lang=<?= $e($locale) ?>" style="display:inline">
           <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
           <button type="button" class="small outline" data-variant="danger" data-delete-trigger="page-delete-form-<?= (int) $pageItem['id'] ?>"><?= $e($t('delete')) ?></button>
         </form>

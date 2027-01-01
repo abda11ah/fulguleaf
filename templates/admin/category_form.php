@@ -2,7 +2,7 @@
 <?php if (!empty($error)): ?>
   <p role="alert" data-variant="danger"><?= $e($error) ?></p>
 <?php endif; ?>
-<form method="post" action="<?= $category ? '/admin/categories/' . (int) $category['id'] : '/admin/categories' ?>?lang=<?= $e($locale) ?>"<?= $category ? '' : ' data-slug-autocomplete="' . $e('/admin/slug?type=category&lang=' . $locale) . '"' ?>>
+<form method="post" action="<?= $e($baseUrl) ?><?= $category ? '/admin/categories/' . (int) $category['id'] : '/admin/categories' ?>?lang=<?= $e($locale) ?>"<?= $category ? '' : ' data-slug-autocomplete="' . $e($baseUrl . '/admin/slug?type=category&lang=' . $locale) . '"' ?>>
   <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
   <div data-field>
     <label for="name"><?= $e($t('name')) ?></label>
@@ -23,6 +23,6 @@
   </div>
   <div class="hstack">
     <button type="submit"><?= $e($t('save')) ?></button>
-    <a class="button outline" href="/admin/categories?lang=<?= $e($locale) ?>"><?= $e($t('cancel')) ?></a>
+    <a class="button outline" href="<?= $e($baseUrl) ?>/admin/categories?lang=<?= $e($locale) ?>"><?= $e($t('cancel')) ?></a>
   </div>
 </form>

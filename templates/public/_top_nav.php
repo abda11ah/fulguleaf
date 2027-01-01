@@ -1,5 +1,5 @@
 <?php
-$currentPath = $currentPath ?? (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
+$currentPath = $currentPath ?? \Fulguleaf\path_without_base(parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
 $tabCount = 0;
 $nodeActive = function (array $node) use (&$nodeActive, $currentPath): bool {
     if ($currentPath === '/category/' . $node['slug']) {
@@ -12,10 +12,10 @@ $nodeActive = function (array $node) use (&$nodeActive, $currentPath): bool {
     }
     return false;
 };
-$renderSubNodes = function (array $nodes) use (&$renderSubNodes, $e, $locale): string {
+$renderSubNodes = function (array $nodes) use (&$renderSubNodes, $e, $locale, $baseUrl): string {
     $out = '';
     foreach ($nodes as $node) {
-        $url = '/category/' . $e($node['slug']) . '?lang=' . $e($locale);
+        $url = $baseUrl . '/category/' . $e($node['slug']) . '?lang=' . $e($locale);
         $children = $node['children'] ?? [];
         if ($children) {
             $out .= '<li class="submenu-group"><a href="' . $url . '">' . $e($node['name']) . '</a>'
@@ -32,9 +32,9 @@ $renderSubNodes = function (array $nodes) use (&$renderSubNodes, $e, $locale): s
 <ot-tabs class="site-tabs">
   <div role="tablist">
     <?php $tabCount++; ?>
-    <a role="tab" href="/?lang=<?= $e($locale) ?>" aria-selected="<?= $currentPath === '/' ? 'true' : 'false' ?>"><?= $e($t('home')) ?></a>
+    <a role="tab" href="<?= $e($baseUrl) ?>/?lang=<?= $e($locale) ?>" aria-selected="<?= $currentPath === '/' ? 'true' : 'false' ?>"><?= $e($t('home')) ?></a>
     <?php foreach (($tree ?? []) as $node): ?>
-      <?php $children = $node['children'] ?? []; $active = $nodeActive($node); $url = '/category/' . $e($node['slug']) . '?lang=' . $e($locale); ?>
+      <?php $children = $node['children'] ?? []; $active = $nodeActive($node); $url = $baseUrl . '/category/' . $e($node['slug']) . '?lang=' . $e($locale); ?>
       <?php if ($children): ?>
         <?php $tabCount++; ?>
         <div class="nav-tab-combo">
@@ -53,19 +53,19 @@ $renderSubNodes = function (array $nodes) use (&$renderSubNodes, $e, $locale): s
     <?php endforeach; ?>
     <?php foreach (($pages ?? []) as $page): ?>
       <?php $tabCount++; $active = $currentPath === '/page/' . $page['slug']; ?>
-      <a role="tab" href="/page/<?= $e($page['slug']) ?>?lang=<?= $e($locale) ?>" aria-selected="<?= $active ? 'true' : 'false' ?>"><?= $e($page['title']) ?></a>
+      <a role="tab" href="<?= $e($baseUrl) ?>/page/<?= $e($page['slug']) ?>?lang=<?= $e($locale) ?>" aria-selected="<?= $active ? 'true' : 'false' ?>"><?= $e($page['title']) ?></a>
     <?php endforeach; ?>
     <?php foreach (($menuArticles ?? []) as $menuArticle): ?>
       <?php $tabCount++; $active = $currentPath === '/article/' . $menuArticle['slug']; ?>
-      <a role="tab" href="/article/<?= $e($menuArticle['slug']) ?>?lang=<?= $e($locale) ?>" aria-selected="<?= $active ? 'true' : 'false' ?>"><?= $e($menuArticle['title']) ?></a>
+      <a role="tab" href="<?= $e($baseUrl) ?>/article/<?= $e($menuArticle['slug']) ?>?lang=<?= $e($locale) ?>" aria-selected="<?= $active ? 'true' : 'false' ?>"><?= $e($menuArticle['title']) ?></a>
     <?php endforeach; ?>
     <?php if (!empty($sitemap_in_menu)): ?>
       <?php $tabCount++; ?>
-      <a role="tab" href="/sitemap?lang=<?= $e($locale) ?>" aria-selected="<?= $currentPath === '/sitemap' ? 'true' : 'false' ?>"><?= $e($t('sitemap')) ?></a>
+      <a role="tab" href="<?= $e($baseUrl) ?>/sitemap?lang=<?= $e($locale) ?>" aria-selected="<?= $currentPath === '/sitemap' ? 'true' : 'false' ?>"><?= $e($t('sitemap')) ?></a>
     <?php endif; ?>
     <?php if (!empty($downloads_in_menu)): ?>
       <?php $tabCount++; ?>
-      <a role="tab" href="/downloads?lang=<?= $e($locale) ?>" aria-selected="<?= $currentPath === '/downloads' ? 'true' : 'false' ?>"><?= $e($t('downloads')) ?></a>
+      <a role="tab" href="<?= $e($baseUrl) ?>/downloads?lang=<?= $e($locale) ?>" aria-selected="<?= $currentPath === '/downloads' ? 'true' : 'false' ?>"><?= $e($t('downloads')) ?></a>
     <?php endif; ?>
   </div>
   <?php for ($i = 0; $i < $tabCount; $i++): ?>

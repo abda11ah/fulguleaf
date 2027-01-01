@@ -121,13 +121,13 @@ class Runtime
             'pages' => $this->pages()->inMenu(),
             'menuArticles' => $this->articles()->inMenu(),
             'settings' => $settings->all(),
-            'logoUrl' => $logo === '' ? '' : '/site/logo?v=' . rawurlencode($logo),
+            'logoUrl' => $logo === '' ? '' : url('/site/logo?v=' . rawurlencode($logo)),
             'header_html' => $settings->get('header_html', ''),
             'footer_html' => $settings->get('footer_html', ''),
             'sitemap_in_menu' => Settings::bool($settings->get('sitemap_in_menu', '1')),
             'downloads_in_menu' => Settings::bool($settings->get('downloads_in_menu', '1')),
             'mobile_menu_position' => Settings::mobileMenuPosition($settings->get('mobile_menu_position')),
-            'currentPath' => $request->getUri()->getPath(),
+            'currentPath' => path_without_base($request->getUri()->getPath()),
             'currentQuery' => $request->getQueryParams(),
         ];
     }

@@ -51,7 +51,7 @@ class PublicController
             'page' => $page,
             'perPage' => $perPage,
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => '/?lang=' . rawurlencode($locale) . '&per_page=' . $perPage . ($p > 1 ? '&page=' . $p : ''),
+            'pageUrl' => static fn (int $p): string => url('/?lang=' . rawurlencode($locale) . '&per_page=' . $perPage . ($p > 1 ? '&page=' . $p : '')),
             'title' => $this->rt->translations()->get('site_title', $locale),
         ];
         return $this->renderPublic($request, 'home', $vars, $locale);
@@ -78,7 +78,7 @@ class PublicController
             'page' => $page,
             'perPage' => $perPage,
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => '/category/' . rawurlencode((string) $cat['slug']) . '?lang=' . rawurlencode($locale) . '&per_page=' . $perPage . ($p > 1 ? '&page=' . $p : ''),
+            'pageUrl' => static fn (int $p): string => url('/category/' . rawurlencode((string) $cat['slug']) . '?lang=' . rawurlencode($locale) . '&per_page=' . $perPage . ($p > 1 ? '&page=' . $p : '')),
             'title' => (string) $cat['name'],
         ];
         return $this->renderPublic($request, 'category', $vars, $locale);
@@ -149,7 +149,7 @@ class PublicController
             'page' => $page,
             'perPage' => $perPage,
             'totalPages' => $totalPages,
-            'pageUrl' => static fn (int $p): string => '/search?lang=' . rawurlencode($locale) . '&q=' . rawurlencode($q) . '&per_page=' . $perPage . ($p > 1 ? '&page=' . $p : ''),
+            'pageUrl' => static fn (int $p): string => url('/search?lang=' . rawurlencode($locale) . '&q=' . rawurlencode($q) . '&per_page=' . $perPage . ($p > 1 ? '&page=' . $p : '')),
             'title' => $this->rt->translations()->get('search', $locale),
         ];
         return $this->renderPublic($request, 'search', $vars, $locale);
@@ -172,6 +172,7 @@ class PublicController
     {
         $uri = $request->getUri();
         $base = $uri->getScheme() . '://' . $uri->getHost() . ($uri->getPort() !== null ? ':' . $uri->getPort() : '');
+        $base .= base_path();
         $urls = [['loc' => $base . '/']];
         foreach ($this->rt->categories()->all() as $cat) {
             $urls[] = ['loc' => $base . '/category/' . rawurlencode((string) $cat['slug'])];

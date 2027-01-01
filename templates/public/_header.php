@@ -5,7 +5,7 @@ $headerHtml = $header_html ?? '';
 <header class="site-header" data-topnav>
   <div class="container hstack justify-between header-inner">
     <button type="button" data-sidebar-toggle class="outline" aria-label="<?= $e($t('toggle_menu')) ?>"><?= \Fulguleaf\menuToggleIcon() ?></button>
-    <a class="brand hstack unstyled" href="/?lang=<?= $e($locale) ?>">
+    <a class="brand hstack unstyled" href="<?= $e($baseUrl) ?>/?lang=<?= $e($locale) ?>">
       <?php if ($logoUrl !== ''): ?>
         <img class="site-logo" src="<?= $e($logoUrl) ?>" alt="<?= $e($t('site_title')) ?>">
       <?php else: ?>
@@ -16,13 +16,13 @@ $headerHtml = $header_html ?? '';
     <nav class="site-nav" aria-label="Main navigation">
       <?php include __DIR__ . '/_top_nav.php'; ?>
     </nav>
-    <form class="header-search hstack" method="get" action="/search" role="search">
+    <form class="header-search hstack" method="get" action="<?= $e($baseUrl) ?>/search" role="search">
       <input type="hidden" name="lang" value="<?= $e($locale) ?>">
       <input type="search" name="q" value="<?= $e($q ?? '') ?>" placeholder="<?= $e($t('search_placeholder')) ?>" aria-label="<?= $e($t('search')) ?>">
       <button type="submit" class="outline small"><?= $e($t('search')) ?></button>
     </form>
     <?php if ($headerHtml !== ''): ?>
-      <div class="container site-header-extra"><?= \Fulguleaf\RichText::sanitize($headerHtml) ?></div>
+      <div class="container site-header-extra"><?= \Fulguleaf\rich_text_display($headerHtml) ?></div>
     <?php endif; ?>
   </div>
 </header>

@@ -1,0 +1,14 @@
+# Apache fallback (optional; Caddy/FrankenPHP needs no .htaccess).
+# Works whether the app is at the domain root or in a sub-folder
+# (BASE_URL=/subfolder): Apache's per-directory rewrite strips the folder
+# prefix for these rules, while Slim receives the original request URI and
+# strips BASE_URL itself via setBasePath().
+RewriteEngine On
+
+# Serve static assets from public/assets.
+RewriteRule ^assets/(.*)$ public/assets/$1 [L]
+
+# Route all non-file requests to the front controller.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L,QSA]

@@ -14,6 +14,8 @@ class AppFactory
         $config = new Config($root);
         $rt = new Runtime($config, $cache);
         $app = SlimAppFactory::create();
+        $basePath = getenv('BASE_URL') ?: '';
+        $app->setBasePath($basePath);
         $public = new PublicController($rt);
         $admin = new AdminController($rt);
 

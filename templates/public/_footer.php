@@ -6,12 +6,12 @@ $currentQuery = $currentQuery ?? [];
 <footer class="site-footer">
   <div class="container">
     <?php if ($footerHtml !== ''): ?>
-      <div class="site-footer-extra"><?= \Fulguleaf\RichText::sanitize($footerHtml) ?></div>
+      <div class="site-footer-extra"><?= \Fulguleaf\rich_text_display($footerHtml) ?></div>
     <?php endif; ?>
     <div class="hstack justify-between footer-inner">
       <div class="hstack footer-left">
         <p class="text-light">&copy; <?= date('Y') ?> <?= $e($t('site_title')) ?></p>
-        <form method="get" action="<?= $e($switchPath) ?>" class="hstack">
+        <form method="get" action="<?= $e(\Fulguleaf\url($switchPath)) ?>" class="hstack">
           <label class="unstyled language-picker">
             <span class="visually-hidden"><?= $e($t('language')) ?></span>
             <select id="language-select" name="lang" data-language-switch aria-label="<?= $e($t('select_language')) ?>">
@@ -24,12 +24,12 @@ $currentQuery = $currentQuery ?? [];
       </div>
       <nav class="hstack" aria-label="Footer navigation">
         <?php if (!empty($sitemap_in_menu)): ?>
-          <a href="/sitemap?lang=<?= $e($locale) ?>"><?= $e($t('sitemap')) ?></a>
+          <a href="<?= $e($baseUrl) ?>/sitemap?lang=<?= $e($locale) ?>"><?= $e($t('sitemap')) ?></a>
         <?php endif; ?>
         <?php if (!empty($downloads_in_menu)): ?>
-          <a href="/downloads?lang=<?= $e($locale) ?>"><?= $e($t('downloads')) ?></a>
+          <a href="<?= $e($baseUrl) ?>/downloads?lang=<?= $e($locale) ?>"><?= $e($t('downloads')) ?></a>
         <?php endif; ?>
-        <a href="/admin/login?lang=<?= $e($locale) ?>" mu-disabled><?= $e($t('admin')) ?></a>
+        <a href="<?= $e($baseUrl) ?>/admin/login?lang=<?= $e($locale) ?>" mu-disabled><?= $e($t('admin')) ?></a>
       </nav>
     </div>
   </div>

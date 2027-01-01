@@ -93,7 +93,7 @@ final class TableSort
         if ($page !== null && $page > 1) {
             $params['page'] = $page;
         }
-        return $cfg['path'] . '?' . http_build_query($params);
+        return url($cfg['path'] . '?' . http_build_query($params));
     }
 
     public static function aria(?string $sort, string $dir, string $key): string
@@ -121,7 +121,7 @@ final class TableSort
         if ($page > 1) {
             $params['page'] = $page;
         }
-        return $cfg['path'] . '?' . http_build_query($params);
+        return url($cfg['path'] . '?' . http_build_query($params));
     }
 
     /** @return array{sort: ?string, dir: string, sortUrl: callable, sortAria: callable} */
