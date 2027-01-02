@@ -18,14 +18,17 @@ class Translations
     /** @var list<string>|null */
     private ?array $localeList = null;
 
+    /** @param array<string,string> $moduleDirs Module id => lang directory (lazy catalogs). */
     public function __construct(
         private readonly string $langDir,
         private readonly TranslationCache $cache,
-        private readonly string $cachePrefix
+        private readonly string $cachePrefix,
+        private readonly array $moduleDirs = []
     ) {
     }
 
-    public static function create(Config $config, ?TranslationCache $cache = null): self
+    /** @param array<string,string> $moduleDirs */
+    public static function create(Config $config, ?TranslationCache $cache = null, array $moduleDirs = []): self
     {
         if ($cache === null) {
             // APCu is optional: only use it when the extension is present and
@@ -38,7 +41,7 @@ class Translations
                 && apcu_enabled();
             $cache = $apcu ? new ApcuTranslationCache() : new ArrayTranslationCache();
         }
-        return new self($config->langDir(), $cache, $config->siteId());
+        return new self($config->langDir(), $cache, $config->siteId(), $moduleDirs);
     }
 
     /**
@@ -169,29 +172,110 @@ class Translations
 
     private function cacheKey(string $locale): string
     {
-        $file = $this->fileFor($locale);
+        return $this->cacheKeyFor($this->fileFor($locale), 'core');
+    }
+
+    private function cacheKeyFor(string $file, string $catalog): string
+    {
         $hash = is_file($file) ? (string) @md5_file($file) : 'missing';
-        return $this->cachePrefix . '.lang.' . $hash;
+        return $this->cachePrefix . '.' . $catalog . '.lang.' . $hash;
+    }
+
+    /** @return list<string> Locales present in a lang directory. */
+    public function localesIn(string $dir): array
+    {
+        $found = [];
+        if (is_dir($dir)) {
+            foreach (@scandir($dir) ?: [] as $entry) {
+                if (is_string($entry) && preg_match('/^([A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})?)\.php$/', $entry, $m) && is_file($dir . '/' . $entry)) {
+                    $found[$m[1]] = $m[1];
+                }
+            }
+        }
+        $locales = array_values($found);
+        sort($locales, SORT_STRING);
+        return $locales;
+    }
+
+    /** @return list<string> */
+    public function moduleLocales(string $moduleId): array
+    {
+        return isset($this->moduleDirs[$moduleId]) ? $this->localesIn($this->moduleDirs[$moduleId]) : [];
+    }
+
+    /** @return array<string,string> */
+    public function allModule(string $moduleId, string $locale): array
+    {
+        if (!isset($this->moduleDirs[$moduleId])) {
+            return [];
+        }
+        return $this->loadFromDir($this->moduleDirs[$moduleId], $locale, $moduleId);
+    }
+
+    /** @param array<string,string> $values */
+    public function saveModule(string $moduleId, string $locale, array $values): void
+    {
+        if (!isset($this->moduleDirs[$moduleId]) || !in_array($locale, $this->moduleLocales($moduleId), true)) {
+            throw new ValidationException('Invalid module locale.', 'invalid_locale');
+        }
+        $dir = $this->moduleDirs[$moduleId];
+        $file = rtrim($dir, '/') . '/' . $locale . '.php';
+        $oldKey = $this->cacheKeyFor($file, $moduleId);
+        try {
+            $rawExisting = is_file($file) ? (new DataFile($file, 0644, 0755))->readStrict() : [];
+        } catch (\Throwable) {
+            $rawExisting = [];
+        }
+        $meta = [];
+        foreach ($rawExisting as $k => $v) {
+            if (is_string($k) && strpos($k, 'locale_') === 0) {
+                $meta[$k] = $v;
+            }
+        }
+        $clean = [];
+        foreach ($values as $k => $v) {
+            if (!is_string($k) || !preg_match('/^[a-z0-9_]{1,64}$/', $k) || strpos($k, 'locale_') === 0) {
+                continue;
+            }
+            $clean[$k] = trim((string) $v);
+        }
+        foreach ($this->allModule($moduleId, $locale) as $k => $v) {
+            if (!array_key_exists($k, $clean)) {
+                $clean[$k] = $v;
+            }
+        }
+        ksort($clean);
+        $ordered = array_merge($meta, $clean);
+        (new DataFile($file, 0644, 0755))->write(
+            $ordered,
+            "Module language file for '{$moduleId}' / '{$locale}' — editable from the admin panel."
+        );
+        $this->cache->delete($oldKey);
+        $this->cache->delete($this->cacheKeyFor($file, $moduleId));
     }
 
     /** @return array<string, string> */
     public function all(string $locale): array
     {
-        $locale = $this->normalizeLocale($locale);
-        $key = $this->cacheKey($locale);
+        return $this->loadFromDir($this->langDir, $locale, 'core');
+    }
+
+    /** Load one locale file from a directory (core or module catalog). */
+    private function loadFromDir(string $dir, string $locale, string $catalog): array
+    {
+        $localeNorm = $catalog === 'core' ? $this->normalizeLocale($locale) : trim(str_replace('-', '_', $locale));
+        $file = rtrim($dir, '/') . '/' . $localeNorm . '.php';
+        $key = $this->cacheKeyFor($file, $catalog);
         $cached = $this->cache->get($key);
         if (is_array($cached)) {
             return $cached;
         }
-        $file = $this->fileFor($locale);
-        // Missing/unreadable/corrupt locale file degrades to an empty map so the
-        // requested -> other -> key fallback still runs; failed loads are not cached.
         if (!is_file($file) || !is_readable($file)) {
             return [];
         }
         try {
             $loaded = (new DataFile($file, 0644, 0755))->readStrict();
-        } catch (\RuntimeException) {
+        } catch (\Throwable) {
             return [];
         }
         $data = [];
@@ -222,6 +306,12 @@ class Translations
             }
         }
         foreach ($order as $candidate) {
+            foreach (array_keys($this->moduleDirs) as $moduleId) {
+                $moduleAll = $this->allModule($moduleId, $candidate);
+                if (array_key_exists($key, $moduleAll)) {
+                    return $moduleAll[$key];
+                }
+            }
             $all = $this->all($candidate);
             if (array_key_exists($key, $all)) {
                 return $all[$key];

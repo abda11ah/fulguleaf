@@ -10,20 +10,42 @@ use function Pluxleaf\Helpers\e;
 
 class View
 {
+    /** @var list<string> */
+    private readonly array $templateRoots;
+
+    /** @param string|list<string> $templatesDir Core root or ordered root list (modules first). */
     public function __construct(
-        private readonly string $templatesDir,
+        string|array $templatesDir,
         private readonly Translations $translations,
         private readonly string $timezone = 'UTC',
         private readonly ?RouteParserInterface $routeParser = null,
         private readonly string $basePath = ''
     ) {
+        $roots = is_array($templatesDir) ? $templatesDir : [$templatesDir];
+        $this->templateRoots = array_values(array_filter(array_map(
+            static fn(string $r): string => rtrim($r, '/'),
+            $roots
+        )));
+    }
+
+    /** @return list<string> */
+    public function templateRoots(): array
+    {
+        return $this->templateRoots;
     }
 
     /** @param array<string, mixed> $vars */
     private function render(string $template, array $vars): string
     {
-        $path = rtrim($this->templatesDir, '/') . '/' . $template . '.php';
-        if (!is_file($path)) {
+        $path = null;
+        foreach ($this->templateRoots as $root) {
+            $candidate = $root . '/' . $template . '.php';
+            if (is_file($candidate)) {
+                $path = $candidate;
+                break;
+            }
+        }
+        if ($path === null) {
             throw new \RuntimeException('Template not found: ' . $template);
         }
         $render = static function (string $__path, array $__vars): string {
@@ -42,7 +64,8 @@ class View
             $locale,
             $this->timezone,
             $this->routeParser,
-            $this->basePath
+            $this->basePath,
+            $this->templateRoots
         );
     }
 

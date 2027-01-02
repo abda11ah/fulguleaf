@@ -9,15 +9,14 @@ class Settings
 {
     public const DEFAULTS = [
         'site_title' => '',
+        'module_params' => '{}',
+        'rich_editor' => 'trix',
         'theme' => 'default',
         'captcha_provider' => '',
-        'captcha_params' => '{}',
         'login_captcha_enabled' => '0',
         'header_html' => '',
         'footer_html' => '',
         'logo_filename' => 'assets/logo.png',
-        'sitemap_in_menu' => '1',
-        'downloads_in_menu' => '1',
         'mobile_menu_position' => 'right',
         'timezone' => 'UTC',
         'measurement_system' => 'metric',

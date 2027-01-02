@@ -8,10 +8,9 @@ use Pluxleaf\Core\Config;
 
 /**
  * Automatic discovery of CaptchaVerifier implementations in
- * src/Captcha/Verifiers. Adding a new class there that implements
- * CaptchaVerifier (with the interface's static providerId/label/create)
- * makes it available everywhere, including the admin provider selector,
- * without touching this factory or any provider list.
+ * modules/<provider>/Verifiers (one module per provider). Adding a class there
+ * that implements CaptchaVerifier makes it available everywhere, including
+ * the admin provider selector, without touching this factory.
  */
 final class CaptchaVerifierFactory
 {
@@ -25,10 +24,12 @@ final class CaptchaVerifierFactory
             return self::$classes;
         }
         $found = [];
-        $files = glob(__DIR__ . '/Verifiers/*.php') ?: [];
+        $root = dirname(__DIR__, 2);
+        $files = glob($root . '/modules/*/Verifiers/*.php') ?: [];
         foreach ($files as $file) {
             $short = basename($file, '.php');
-            $class = __NAMESPACE__ . '\\Verifiers\\' . $short;
+            $moduleDir = basename(dirname(dirname($file)));
+            $class = 'Pluxleaf\\Modules\\' . $moduleDir . '\\Verifiers\\' . $short;
             if (!class_exists($class)) {
                 continue;
             }
@@ -56,6 +57,17 @@ final class CaptchaVerifierFactory
         return $options;
     }
 
+    /** @return class-string<CaptchaVerifier>|null */
+    public static function classFor(string $provider): ?string
+    {
+        foreach (self::classes() as $class) {
+            if ($class::providerId() === trim($provider)) {
+                return $class;
+            }
+        }
+        return null;
+    }
+
     /** @return array<string, array<string, mixed>> */
     public static function fieldsFor(string $provider): array
     {
@@ -69,25 +81,25 @@ final class CaptchaVerifierFactory
 
     /**
      * Per-provider field getter: secret fields resolve from the secrets store,
-     * other fields from the captcha_params JSON setting (with legacy storage
-     * fallback and field defaults).
+     * other fields from the module's params array in module_params (with legacy
+     * storage fallback and field defaults).
      *
+     * @param array<string, mixed> $providerParams
      * @return callable(string): mixed
      */
-    public static function settingGetter(string $provider, Config $config, callable $rawSetting): callable
+    public static function settingGetter(string $provider, Config $config, callable $rawSetting, array $providerParams = []): callable
     {
         $provider = trim($provider);
         $fields = self::fieldsFor($provider);
-        return static function (string $field) use ($provider, $config, $rawSetting, $fields): mixed {
+        return static function (string $field) use ($provider, $config, $rawSetting, $fields, $providerParams): mixed {
             $def = $fields[$field] ?? [];
             if (!empty($def['secret'])) {
                 $key = (string) ($def['storage'] ?? ($provider . '_' . $field));
                 $value = $config->secrets()->get($key, '');
                 return is_string($value) ? $value : '';
             }
-            $params = self::decodeParams((string) ($rawSetting('captcha_params') ?? ''));
-            if (isset($params[$provider]) && is_array($params[$provider]) && array_key_exists($field, $params[$provider])) {
-                return $params[$provider][$field];
+            if (array_key_exists($field, $providerParams)) {
+                return $providerParams[$field];
             }
             if (isset($def['legacy_storage'])) {
                 $legacy = $rawSetting((string) $def['legacy_storage']);
@@ -114,13 +126,13 @@ final class CaptchaVerifierFactory
         return is_array($data) ? $data : [];
     }
 
-    public static function create(string $provider, Config $config, callable $setting): ?CaptchaVerifier
+    public static function create(string $provider, Config $config, callable $setting, array $providerParams = []): ?CaptchaVerifier
     {
         $provider = trim($provider);
         if ($provider === '') {
             return null;
         }
-        $fieldSetting = self::settingGetter($provider, $config, $setting);
+        $fieldSetting = self::settingGetter($provider, $config, $setting, $providerParams);
         foreach (self::classes() as $class) {
             if ($class::providerId() === $provider) {
                 return $class::create($config, $fieldSetting);

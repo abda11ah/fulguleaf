@@ -1,0 +1,15 @@
+{
+  "id": "extensions",
+  "name_key": "module_name",
+  "description_key": "module_desc",
+  "version": "1.0.0",
+  "locked": true,
+  "enabled": true,
+  "order": 90,
+  "dashboard": {
+    "title_key": "extensions",
+    "icon": "extensions",
+    "route": "/admin/extensions"
+  },
+  "svg_icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M14 3v5h5\"/><path d=\"M19 11v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h7z\"/></svg>"
+}

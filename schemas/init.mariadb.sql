@@ -2,16 +2,16 @@ INSERT INTO users (username, password_hash) VALUES
 ('admin', '$2y$12$1N4hSMHdf0oGMRNLLwWqrOXA2w8wfi5Cszy9TdemojKYixf2psIdS');
 
 INSERT INTO settings (`key`, `value`) VALUES
+('rich_editor', 'trix'),
+('module_params', '{}'),
 ('site_title', 'Pluxleaf'),
 ('theme', 'default'),
 ('captcha_provider', ''),
-('captcha_params', '{}'),
 ('login_captcha_enabled', '0'),
 ('header_html', ''),
 ('footer_html', ''),
 ('logo_filename', 'assets/logo.png'),
-('sitemap_in_menu', '1'),
-('downloads_in_menu', '1');
+('mobile_menu_position', 'right');
 
 INSERT INTO categories (id, parent_id, name, slug) VALUES
 (1, NULL, 'Actualités', 'actualites'),

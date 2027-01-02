@@ -1,0 +1,10 @@
+{
+  "id": "core",
+  "name_key": "module_name",
+  "description_key": "module_desc",
+  "version": "1.0.0",
+  "locked": true,
+  "enabled": true,
+  "order": 0,
+  "svg_icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"5\" y=\"5\" width=\"14\" height=\"14\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>"
+}

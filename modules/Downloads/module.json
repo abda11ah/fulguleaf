@@ -1,0 +1,35 @@
+{
+  "id": "downloads",
+  "name_key": "module_name",
+  "description_key": "module_desc",
+  "version": "1.0.0",
+  "locked": false,
+  "enabled": true,
+  "order": 40,
+  "dashboard": {
+    "title_key": "manage_downloads",
+    "icon": "downloads",
+    "route": "/admin/downloads"
+  },
+  "menu": {
+    "route": "downloads",
+    "path": "/downloads",
+    "title_key": "downloads",
+    "setting": "downloads_in_menu",
+    "label_key": "downloads_in_menu",
+    "order": 40,
+    "default": true
+  },
+  "sitemap_paths": [
+    "/downloads"
+  ],
+  "services": {
+    "downloads": "Pluxleaf\\Modules\\Downloads\\Repositories\\DownloadRepository"
+  },
+  "bulk_entity": "downloads",
+  "svg_icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 3v12\"/><path d=\"M7 11l5 5 5-5\"/><path d=\"M4 21h16\"/></svg>",
+  "special_page": {
+    "path": "/downloads",
+    "title_key": "downloads"
+  }
+}

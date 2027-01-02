@@ -18,12 +18,12 @@ use function Pluxleaf\Helpers\redirect;
 
 class PublicController
 {
-    public function __construct(private readonly Runtime $rt)
+    public function __construct(protected readonly Runtime $rt)
     {
     }
 
     /** @param array<string, mixed> $vars */
-    private function renderPublic(Request $request, string $template, array $vars, string $locale, int $status = 200): Response
+    protected function renderPublic(Request $request, string $template, array $vars, string $locale, int $status = 200): Response
     {
         $shell = $this->rt->publicShellVars($request, $locale);
         $all = array_merge($shell, $vars, ['locale' => $locale]);
@@ -161,88 +161,6 @@ class PublicController
         return $this->renderPublic($request, 'search', $vars, $locale);
     }
 
-    public function sitemap(Request $request, Response $response): Response
-    {
-        $locale = $this->rt->localeFromRequest($request);
-        $vars = [
-            'categories' => $this->rt->categories()->tree(),
-            'articles' => $this->rt->articles()->all(),
-            'allPages' => $this->rt->pages()->all(),
-            'downloads' => $this->rt->downloads()->all(),
-            'title' => $this->rt->translations()->get('sitemap', $locale),
-        ];
-        return $this->renderPublic($request, 'sitemap', $vars, $locale);
-    }
-
-    public function sitemapXml(Request $request, Response $response): Response
-    {
-        $uri = $request->getUri();
-        $base = $uri->getScheme() . '://' . $uri->getHost() . ($uri->getPort() !== null ? ':' . $uri->getPort() : '');
-        $base .= base_path();
-        $urls = [['loc' => $base . '/']];
-        foreach ($this->rt->categories()->all() as $cat) {
-            $urls[] = ['loc' => $base . '/category/' . rawurlencode((string) $cat['slug'])];
-        }
-        foreach ($this->rt->pages()->all() as $page) {
-            $urls[] = ['loc' => $base . '/page/' . rawurlencode((string) $page['slug'])];
-        }
-        foreach ($this->rt->articles()->all() as $article) {
-            $urls[] = [
-                'loc' => $base . '/article/' . rawurlencode((string) $article['slug']),
-                'lastmod' => ArticleRepository::normalizeDatetime((string) ($article['updated_at'] ?? '')),
-            ];
-        }
-        $urls[] = ['loc' => $base . '/sitemap'];
-        $urls[] = ['loc' => $base . '/downloads'];
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-        foreach ($urls as $u) {
-            $xml .= '  <url><loc>' . e($u['loc']) . '</loc>';
-            if (!empty($u['lastmod'])) {
-                $xml .= '<lastmod>' . e($u['lastmod']) . '</lastmod>';
-            }
-            $xml .= "</url>\n";
-        }
-        $xml .= '</urlset>';
-        $res = new SlimResponse();
-        $res->getBody()->write($xml);
-        return $res->withHeader('Content-Type', 'application/xml; charset=utf-8');
-    }
-
-    public function downloads(Request $request, Response $response): Response
-    {
-        $locale = $this->rt->localeFromRequest($request);
-        $vars = [
-            'downloads' => $this->rt->downloads()->all(),
-            'title' => $this->rt->translations()->get('downloads', $locale),
-        ];
-        return $this->renderPublic($request, 'downloads', $vars, $locale);
-    }
-
-    public function downloadFile(Request $request, Response $response, array $args): Response
-    {
-        $locale = $this->rt->localeFromRequest($request);
-        $download = $this->rt->downloads()->find((int) $args['id']);
-        if ($download === null) {
-            throw new NotFoundException($this->rt->translations()->get('download_not_found', $locale));
-        }
-        $filename = basename((string) $download['filename']);
-        $path = $this->rt->config->downloadsDir() . '/' . $filename;
-        if ($filename === '' || !is_file($path)) {
-            throw new NotFoundException($this->rt->translations()->get('download_not_found', $locale));
-        }
-        $original = str_replace(["\r", "\n", '"'], '', (string) $download['original_name']);
-        if ($original === '') {
-            $original = $filename;
-        }
-        $stream = new Stream(fopen($path, 'rb'));
-        $res = new SlimResponse();
-        $res = $res->withBody($stream)
-            ->withHeader('Content-Type', (string) ($download['mime'] ?: 'application/octet-stream'))
-            ->withHeader('Content-Length', (string) filesize($path))
-            ->withHeader('Content-Disposition', 'attachment; filename="' . $original . '"; filename*=UTF-8\'\'' . rawurlencode($original));
-        return $res;
-    }
-
     public function logo(Request $request, Response $response): Response
     {
         $value = trim($this->rt->settings()->get('logo_filename', ''));
@@ -294,6 +212,48 @@ class PublicController
             ->withHeader('Content-Type', 'text/html; charset=utf-8')
             ->withHeader('Cache-Control', 'no-store, private')
             ->withHeader('Pragma', 'no-cache');
+    }
+
+    /** Serve static assets shipped by a module (modules/<dir>/css|js|assets). */
+    public function moduleAsset(Request $request, Response $response, array $args): Response
+    {
+        $moduleId = (string) ($args['module'] ?? '');
+        $file = (string) ($args['file'] ?? '');
+        $module = $this->rt->moduleById($moduleId);
+        if ($module === null || !$module['enabled']) {
+            throw new NotFoundException('Asset not found.', 'asset_not_found');
+        }
+        if (!preg_match('#^(css|js|assets)/[A-Za-z0-9._-]+$#', $file)) {
+            throw new NotFoundException('Asset not found.', 'asset_not_found');
+        }
+        $moduleDir = realpath((string) $module['dir']);
+        $path = realpath((string) $module['dir'] . '/' . $file);
+        if (
+            $moduleDir === false || $path === false
+            || strpos($path, $moduleDir . DIRECTORY_SEPARATOR) !== 0
+            || !is_file($path)
+        ) {
+            throw new NotFoundException('Asset not found.', 'asset_not_found');
+        }
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $mimes = [
+            'css' => 'text/css; charset=utf-8',
+            'js' => 'text/javascript; charset=utf-8',
+            'svg' => 'image/svg+xml',
+            'png' => 'image/png',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'gif' => 'image/gif',
+            'webp' => 'image/webp',
+            'woff' => 'font/woff',
+            'woff2' => 'font/woff2',
+            'ttf' => 'font/ttf',
+        ];
+        $res = new SlimResponse();
+        $res->getBody()->write((string) file_get_contents($path));
+        return $res
+            ->withHeader('Content-Type', $mimes[$ext] ?? 'application/octet-stream')
+            ->withHeader('Cache-Control', 'public, max-age=3600');
     }
 
     public function media(Request $request, Response $response, array $args): Response

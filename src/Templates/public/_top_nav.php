@@ -59,14 +59,9 @@ $renderSubNodes = function (array $nodes) use (&$renderSubNodes): string {
       <?php $tabCount++; $active = $currentPath === '/article/' . $menuArticle['slug']; ?>
       <a role="tab" href="<?= e(route('article', ['slug' => $menuArticle['slug']], ['lang' => current_locale()])) ?>" aria-selected="<?= $active ? 'true' : 'false' ?>"><?= e($menuArticle['title']) ?></a>
     <?php endforeach; ?>
-    <?php if (!empty($sitemap_in_menu)): ?>
-      <?php $tabCount++; ?>
-      <a role="tab" href="<?= e(route('sitemap', [], ['lang' => current_locale()])) ?>" aria-selected="<?= $currentPath === '/sitemap' ? 'true' : 'false' ?>"><?= e(t('sitemap')) ?></a>
-    <?php endif; ?>
-    <?php if (!empty($downloads_in_menu)): ?>
-      <?php $tabCount++; ?>
-      <a role="tab" href="<?= e(route('downloads', [], ['lang' => current_locale()])) ?>" aria-selected="<?= $currentPath === '/downloads' ? 'true' : 'false' ?>"><?= e(t('downloads')) ?></a>
-    <?php endif; ?>
+    <?php foreach (($menu_items ?? []) as $menuItem): $tabCount++; ?>
+      <a role="tab" href="<?= e((string) ($menuItem['url'] ?? '')) ?>" aria-selected="<?= ($currentPath ?? '') === ((string) ($menuItem['path'] ?? '')) ? 'true' : 'false' ?>"><?= e(t((string) ($menuItem['title_key'] ?? ''))) ?></a>
+    <?php endforeach; ?>
   </div>
   <?php for ($i = 0; $i < $tabCount; $i++): ?>
     <div role="tabpanel" class="tab-panel-placeholder" hidden></div>

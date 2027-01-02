@@ -23,12 +23,9 @@ $currentQuery = $currentQuery ?? [];
         </form>
       </div>
       <nav class="hstack" aria-label="Footer navigation">
-        <?php if (!empty($sitemap_in_menu)): ?>
-          <a href="<?= e(route('sitemap', [], ['lang' => current_locale()])) ?>"><?= e(t('sitemap')) ?></a>
-        <?php endif; ?>
-        <?php if (!empty($downloads_in_menu)): ?>
-          <a href="<?= e(route('downloads', [], ['lang' => current_locale()])) ?>"><?= e(t('downloads')) ?></a>
-        <?php endif; ?>
+        <?php foreach (($menu_items ?? []) as $menuItem): ?>
+          <a href="<?= e((string) ($menuItem['url'] ?? '')) ?>"><?= e(t((string) ($menuItem['title_key'] ?? ''))) ?></a>
+        <?php endforeach; ?>
         <a href="<?= e(route('admin_login', [], ['lang' => current_locale()])) ?>" mu-disabled><?= e(t('admin')) ?></a>
       </nav>
     </div>

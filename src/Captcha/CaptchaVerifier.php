@@ -25,7 +25,7 @@ interface CaptchaVerifier
      *  - secret:   bool - stored write-only in the secrets store (storage key)
      *  - storage:  explicit storage key (secrets store for secret fields)
      *  - hint:     optional lang key rendered as field hint
-     * Non-secret values are persisted as JSON in the captcha_params setting.
+     * Non-secret values are persisted in module_params under the owning module's params.
      *
      * @return array<string, array<string, mixed>>
      */

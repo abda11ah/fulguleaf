@@ -178,6 +178,21 @@ rebuilding the image; `storage/` and `src/Lang/` persist across restarts.
 - `storage/` — runtime database/uploads/downloads and secrets (git-ignored, owner-only)
 - `docker-compose.yml` (with inline Dockerfile build), `Caddyfile` — FrankenPHP deployment
 
+### HMVC modules
+
+Bundled modules live in top-level `modules/` (one `module.json` per module:
+`id`, `name_key`, `description_key`, `locked`, `order`, optional `dashboard`
+card and generic `provides` capabilities). Locked core modules (`core`,
+`categories`, `articles`, `pages`, `extensions`) cannot be disabled.
+Extensions (`downloads`, `translations`, `captcha-gd`, `captcha-hcaptcha`)
+can be enabled/disabled in **Admin → Extensions**; state is stored as JSON in
+the DB `settings` key `module_params` (`{"<id>":{"enabled":bool}}`).
+Each module may contain `Lang/` (lazy-loaded only for enabled modules),
+`Templates/`, `css/`, `js/` and its PHP classes (PSR-4 `Pluxleaf\Modules\`).
+The CAPTCHA interface stays in `src/Captcha/`; provider implementations are
+auto-discovered from `modules/*/Verifiers/`. Dashboard navigation cards are
+generated from module manifests.
+
 ## Credits
 
 Thanks to the open-source projects that make this CMS possible:

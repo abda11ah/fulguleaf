@@ -28,20 +28,20 @@ use function Pluxleaf\Helpers\valid_origin;
 class AdminController
 {
     private const MAX_LOGO_BYTES = 2 * 1024 * 1024;
-    private const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
-    private const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+    protected const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
+    protected const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
-    public function __construct(private readonly Runtime $rt)
+    public function __construct(protected readonly Runtime $rt)
     {
     }
 
-    private function flash(string $type, string $message): void
+    protected function flash(string $type, string $message): void
     {
         $_SESSION['flash'][$type] = $message;
     }
 
     /** Localized display message for an exception (raw message stays in logs). */
-    private function exceptionMessage(\Throwable $e, string $locale): string
+    protected function exceptionMessage(\Throwable $e, string $locale): string
     {
         if ($e instanceof AppException && $e->translationKey !== null && $e->translationKey !== '') {
             $message = $this->rt->translations()->get($e->translationKey, $locale);
@@ -68,7 +68,7 @@ class AdminController
     }
 
     /** @param array<string, mixed> $data */
-    private function jsonResponse(array $data, int $status = 200): Response
+    protected function jsonResponse(array $data, int $status = 200): Response
     {
         $res = new SlimResponse();
         $res->getBody()->write((string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
@@ -108,59 +108,6 @@ class AdminController
         return $this->jsonResponse(['slug' => $slug]);
     }
 
-    /**
-     * AJAX image upload for the Trix "insert image" toolbar button. Stores
-     * validated raster images under storage/uploads and returns their URL so
-     * Trix can attach them and persist them in the rendered article/page HTML.
-     */
-    public function uploadTrixImage(Request $request, Response $response): Response
-    {
-        $locale = $this->rt->localeFromRequest($request);
-        $t = $this->rt->translations();
-        $file = $this->uploadedFile($request, 'file');
-        if ($file === null || $file->getError() === UPLOAD_ERR_NO_FILE) {
-            return $this->jsonResponse(['error' => $t->get('file_required', $locale)], 422);
-        }
-        if ($file->getError() !== UPLOAD_ERR_OK) {
-            return $this->jsonResponse(['error' => $t->get('upload_failed', $locale)], 422);
-        }
-        $size = (int) $file->getSize();
-        if ($size <= 0 || $size > self::MAX_IMAGE_BYTES) {
-            return $this->jsonResponse(['error' => $t->get('file_too_large', $locale)], 422);
-        }
-        $tmp = $file->getStream()->getMetadata('uri');
-        $info = is_string($tmp) && is_file($tmp) ? @getimagesize($tmp) : false;
-        $types = [
-            IMAGETYPE_JPEG => ['jpg', 'image/jpeg'],
-            IMAGETYPE_PNG => ['png', 'image/png'],
-            IMAGETYPE_GIF => ['gif', 'image/gif'],
-            IMAGETYPE_WEBP => ['webp', 'image/webp'],
-        ];
-        $imageType = is_array($info) ? (int) ($info[2] ?? 0) : 0;
-        if (!isset($types[$imageType])) {
-            return $this->jsonResponse(['error' => $t->get('trix_image_invalid', $locale)], 422);
-        }
-        $dir = $this->rt->config->uploadsDir();
-        if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
-            return $this->jsonResponse(['error' => $t->get('upload_failed', $locale)], 422);
-        }
-        $filename = 'trix-' . bin2hex(random_bytes(12)) . '.' . $types[$imageType][0];
-        try {
-            $file->moveTo($dir . '/' . $filename);
-        } catch (\Throwable) {
-            return $this->jsonResponse(['error' => $t->get('upload_failed', $locale)], 422);
-        }
-        @chmod($dir . '/' . $filename, 0640);
-        $url = url('/media/' . $filename);
-        return $this->jsonResponse([
-            'url' => $url,
-            'href' => $url,
-            'filename' => $filename,
-            'content_type' => $types[$imageType][1],
-            'size' => $size,
-        ]);
-    }
-
     /** @return array<string, string> */
     private function takeFlash(): array
     {
@@ -184,7 +131,7 @@ class AdminController
      * @param array<string, mixed> $sortVars
      * @return array<string, mixed>
      */
-    private function tableListVars(string $entity, array $sortVars, string $q, int $page): array
+    protected function tableListVars(string $entity, array $sortVars, string $q, int $page): array
     {
         return array_merge($sortVars, [
             'q' => $q,
@@ -194,7 +141,18 @@ class AdminController
     }
 
     /** @param array<string, mixed> $vars */
-    private function render(Request $request, string $template, array $vars, string $titleKey, int $status = 200, bool $trix = false): Response
+    /** @return UploadedFileInterface|null */
+    protected function uploadedFile(Request $request, string $name): ?UploadedFileInterface
+    {
+        $files = $request->getUploadedFiles();
+        $file = $files[$name] ?? null;
+        if ($file instanceof UploadedFileInterface && $file->getError() !== UPLOAD_ERR_NO_FILE) {
+            return $file;
+        }
+        return null;
+    }
+
+    protected function render(Request $request, string $template, array $vars, string $titleKey, int $status = 200, bool $trix = false): Response
     {
         $locale = $this->rt->localeFromRequest($request);
         $settings = $this->rt->settings();
@@ -214,6 +172,10 @@ class AdminController
                 : url('/site/logo?v=' . rawurlencode($logoValue)));
         if ($template === 'login') {
             $vars['captcha_widget'] = $this->rt->captchaWidget($locale);
+        }
+        $vars['rich_editor_field'] = fn(string $name, string $html, string $label = ''): string => $this->rt->richEditorField($name, $html, $label, $locale);
+        if ($trix) {
+            $vars['rich_editor_assets'] = $this->rt->richEditorAssets();
         }
         $t = $this->rt->translations();
         $title = $t->get($titleKey, $locale);
@@ -285,7 +247,7 @@ class AdminController
             'categories' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM ' . $db->table('categories'))['c'] ?? 0),
             'articles' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM ' . $db->table('articles'))['c'] ?? 0),
             'pages' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM ' . $db->table('pages'))['c'] ?? 0),
-            'downloads' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM ' . $db->table('downloads'))['c'] ?? 0),
+            'downloads' => $this->rt->moduleService('downloads') !== null ? (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM ' . $db->table('downloads'))['c'] ?? 0) : 0,
             'comments' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM ' . $db->table('comments'))['c'] ?? 0),
         ];
         $diskFree = @disk_free_space($this->rt->config->root);
@@ -298,7 +260,9 @@ class AdminController
             'memory_used' => memory_get_usage(true),
             'env' => $this->rt->config->env,
         ];
-        return $this->render($request, 'dashboard', ['counts' => $counts, 'system' => $system], 'dashboard');
+        $cards = $this->rt->dashboardCards();
+        $cards[] = ['id' => 'settings', 'title_key' => 'settings', 'route' => '/admin/settings', 'icon' => 'settings', 'class' => ''];
+        return $this->render($request, 'dashboard', ['counts' => $counts, 'system' => $system, 'dashboard_cards' => $cards], 'dashboard');
     }
 
     // ---- Categories ---------------------------------------------------------
@@ -563,6 +527,11 @@ class AdminController
             $this->flash('error', $t->get('bulk_invalid_selection', $locale));
             return redirect($response, '/admin?lang=' . rawurlencode($locale));
         }
+        $bulkModule = $this->rt->moduleForBulkEntity($entity);
+        if ($bulkModule !== null && !$bulkModule['enabled']) {
+            $this->flash('error', $t->get('bulk_invalid_selection', $locale));
+            return redirect($response, '/admin?lang=' . rawurlencode($locale));
+        }
         $path = $paths[$entity];
         $rawIds = $data['ids'] ?? null;
         $ids = [];
@@ -615,7 +584,11 @@ class AdminController
                     }
                 }
             } else {
-                $repo = $this->rt->downloads();
+                $serviceId = is_array($bulkModule) ? (string) $bulkModule['id'] : $entity;
+                $repo = $this->rt->moduleService($serviceId) ?? $this->rt->moduleService($entity);
+                if ($repo === null || !method_exists($repo, 'find') || !method_exists($repo, 'delete')) {
+                    throw new ValidationException($t->get('bulk_not_found', $locale));
+                }
                 $records = [];
                 foreach ($ids as $id) {
                     $record = $repo->find($id);
@@ -626,7 +599,9 @@ class AdminController
                 }
                 foreach ($ids as $id) {
                     $repo->delete($id);
-                    if (!$this->deleteDownloadFile((string) ($records[$id]['filename'] ?? ''))) {
+                }
+                if (method_exists($repo, 'cleanupBulkDeleted')) {
+                    if (!$repo->cleanupBulkDeleted($records, $this->rt->config->storageDir())) {
                         $warning = true;
                     }
                 }
@@ -822,9 +797,11 @@ class AdminController
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
         $sortVars = TableSort::vars('pages', $locale, $q, $query, $perPage, $page);
+        $specialPages = $this->rt->specialPages();
         $vars = array_merge($this->tableListVars('pages', $sortVars, $q, $page), [
             'perPage' => $perPage,
             'items' => $this->rt->pages()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
+            'specialPages' => $specialPages,
             'totalPages' => $totalPages,
             'pageUrl' => static fn(int $p): string => TableSort::pageUrl('pages', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p, $perPage),
         ]);
@@ -1000,254 +977,7 @@ class AdminController
         return $ok;
     }
 
-    private function deleteDownloadFile(string $filename): bool
-    {
-        $stored = basename($filename);
-        if ($stored === '' || !preg_match('/^file-[a-f0-9]{24}\.[a-z0-9]{1,10}$/i', $stored)) {
-            return true;
-        }
-        $path = $this->rt->config->downloadsDir() . '/' . $stored;
-        if (!is_file($path)) {
-            return true;
-        }
-        return @unlink($path);
-    }
-
-    // ---- Downloads ----------------------------------------------------------
-
-    /** @return array{filename: string, original_name: string, mime: string, size: int} */
-    private function storeDownloadUpload(UploadedFileInterface $file, string $locale): array
-    {
-        if ($file->getError() !== UPLOAD_ERR_OK) {
-            throw new ValidationException($this->rt->translations()->get('file_required', $locale));
-        }
-        $size = (int) $file->getSize();
-        if ($size <= 0 || $size > self::MAX_DOWNLOAD_BYTES) {
-            throw new ValidationException($this->rt->translations()->get('file_too_large', $locale));
-        }
-        $original = basename(str_replace('\\', '/', (string) $file->getClientFilename()));
-        $original = trim((string) preg_replace('/[\x00-\x1F\x7F"]+/', '', $original));
-        if ($original === '') {
-            $original = 'download.bin';
-        }
-        if (mb_strlen($original) > 180) {
-            $original = mb_substr($original, 0, 180);
-        }
-        $ext = strtolower((string) pathinfo($original, PATHINFO_EXTENSION));
-        if (!preg_match('/^[a-z0-9]{1,10}$/', $ext)) {
-            $ext = 'bin';
-        }
-        $dir = $this->rt->config->downloadsDir();
-        if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
-            throw new ValidationException($this->rt->translations()->get('upload_failed', $locale));
-        }
-        $stored = 'file-' . bin2hex(random_bytes(12)) . '.' . $ext;
-        $target = $dir . '/' . $stored;
-        try {
-            $file->moveTo($target);
-        } catch (\Throwable) {
-            throw new ValidationException($this->rt->translations()->get('upload_failed', $locale));
-        }
-        @chmod($target, 0640);
-        $mime = 'application/octet-stream';
-        if (function_exists('finfo_open')) {
-            $fi = finfo_open(FILEINFO_MIME_TYPE);
-            if ($fi !== false) {
-                $detected = finfo_file($fi, $target);
-                if (is_string($detected) && $detected !== '') {
-                    $mime = $detected;
-                }
-            }
-        }
-        return ['filename' => $stored, 'original_name' => $original, 'mime' => $mime, 'size' => $size];
-    }
-
-    public function downloads(Request $request, Response $response): Response
-    {
-        $locale = $this->rt->localeFromRequest($request);
-        $perPage = $this->rt->itemsPerPage($request);
-        $query = $request->getQueryParams();
-        $q = trim((string) (is_string($query['q'] ?? null) ? $query['q'] : ''));
-        $total = $this->rt->downloads()->count($q);
-        $totalPages = max(1, (int) ceil($total / $perPage));
-        $page = max(1, min((int) ($query['page'] ?? '1'), $totalPages));
-        $sortVars = TableSort::vars('downloads', $locale, $q, $query, $perPage, $page);
-        $vars = array_merge($this->tableListVars('downloads', $sortVars, $q, $page), [
-            'perPage' => $perPage,
-            'items' => $this->rt->downloads()->paginated($q, $perPage, ($page - 1) * $perPage, $sortVars['sort'], $sortVars['dir']),
-            'totalPages' => $totalPages,
-            'pageUrl' => static fn(int $p): string => TableSort::pageUrl('downloads', $locale, $q, $sortVars['sort'], $sortVars['dir'], $p, $perPage),
-        ]);
-        return $this->render($request, 'downloads', $vars, 'manage_downloads');
-    }
-
-    public function downloadNew(Request $request, Response $response): Response
-    {
-        $vars = [
-            'download' => null,
-            'error' => null,
-            'old' => ['title' => '', 'description' => ''],
-        ];
-        return $this->render($request, 'download_form', $vars, 'new_download');
-    }
-
-    /** @return array{title: string, description: string} */
-    private function downloadInput(Request $request): array
-    {
-        $data = (array) $request->getParsedBody();
-        return [
-            'title' => trim((string) ($data['title'] ?? '')),
-            'description' => trim((string) ($data['description'] ?? '')),
-        ];
-    }
-
-    /** @return UploadedFileInterface|null */
-    private function uploadedFile(Request $request, string $name): ?UploadedFileInterface
-    {
-        $files = $request->getUploadedFiles();
-        $file = $files[$name] ?? null;
-        if ($file instanceof UploadedFileInterface && $file->getError() !== UPLOAD_ERR_NO_FILE) {
-            return $file;
-        }
-        return null;
-    }
-
-    public function downloadCreate(Request $request, Response $response): Response
-    {
-        $locale = $this->rt->localeFromRequest($request);
-        $in = $this->downloadInput($request);
-        $old = ['title' => $in['title'], 'description' => $in['description']];
-        $stored = null;
-        try {
-            if ($in['title'] === '') {
-                throw new ValidationException($this->rt->translations()->get('title_required', $locale));
-            }
-            $file = $this->uploadedFile($request, 'file');
-            if ($file === null) {
-                throw new ValidationException($this->rt->translations()->get('file_required', $locale));
-            }
-            $stored = $this->storeDownloadUpload($file, $locale);
-            $this->rt->downloads()->create(
-                $in['title'],
-                $in['description'],
-                $stored['filename'],
-                $stored['original_name'],
-                $stored['mime'],
-                $stored['size']
-            );
-        } catch (ValidationException $e) {
-            if ($stored !== null) {
-                @unlink($this->rt->config->downloadsDir() . '/' . $stored['filename']);
-            }
-            $vars = ['download' => null, 'error' => $this->exceptionMessage($e, $locale), 'old' => $old];
-            return $this->render($request, 'download_form', $vars, 'new_download', 422);
-        }
-        $this->flash('success', $this->rt->translations()->get('saved', $locale));
-        return redirect($response, '/admin/downloads?lang=' . rawurlencode($locale));
-    }
-
-    public function downloadEdit(Request $request, Response $response, array $args): Response
-    {
-        $download = $this->rt->downloads()->find((int) $args['id']);
-        if ($download === null) {
-            throw new NotFoundException($this->rt->translations()->get('download_not_found', $this->rt->localeFromRequest($request)));
-        }
-        $vars = ['download' => $download, 'error' => null, 'old' => $download];
-        return $this->render($request, 'download_form', $vars, 'edit_download');
-    }
-
-    public function downloadUpdate(Request $request, Response $response, array $args): Response
-    {
-        $id = (int) $args['id'];
-        $locale = $this->rt->localeFromRequest($request);
-        $download = $this->rt->downloads()->find($id);
-        if ($download === null) {
-            throw new NotFoundException($this->rt->translations()->get('download_not_found', $locale));
-        }
-        $in = $this->downloadInput($request);
-        $old = ['id' => $id, 'title' => $in['title'], 'description' => $in['description']];
-        $stored = null;
-        try {
-            if ($in['title'] === '') {
-                throw new ValidationException($this->rt->translations()->get('title_required', $locale));
-            }
-            $file = $this->uploadedFile($request, 'file');
-            if ($file !== null) {
-                $stored = $this->storeDownloadUpload($file, $locale);
-            }
-            $this->rt->downloads()->update($id, $in['title'], $in['description']);
-            if ($stored !== null) {
-                $this->rt->downloads()->setFile($id, $stored['filename'], $stored['original_name'], $stored['mime'], $stored['size']);
-                $oldFile = basename((string) $download['filename']);
-                if ($oldFile !== '' && $oldFile !== $stored['filename']) {
-                    @unlink($this->rt->config->downloadsDir() . '/' . $oldFile);
-                }
-            }
-        } catch (ValidationException $e) {
-            if ($stored !== null) {
-                @unlink($this->rt->config->downloadsDir() . '/' . $stored['filename']);
-            }
-            $vars = ['download' => $download, 'error' => $this->exceptionMessage($e, $locale), 'old' => $old];
-            return $this->render($request, 'download_form', $vars, 'edit_download', 422);
-        }
-        $this->flash('success', $this->rt->translations()->get('saved', $locale));
-        return redirect($response, '/admin/downloads?lang=' . rawurlencode($locale));
-    }
-
-    public function downloadDelete(Request $request, Response $response, array $args): Response
-    {
-        $id = (int) $args['id'];
-        $locale = $this->rt->localeFromRequest($request);
-        $download = $this->rt->downloads()->find($id);
-        if ($download === null) {
-            throw new NotFoundException($this->rt->translations()->get('download_not_found', $locale));
-        }
-        $this->rt->downloads()->delete($id);
-        $warning = !$this->deleteDownloadFile((string) $download['filename']);
-        $this->flash('success', $this->rt->translations()->get('deleted', $locale));
-        if ($warning) {
-            $this->flash('error', $this->rt->translations()->get('bulk_file_cleanup_warning', $locale));
-        }
-        return redirect($response, '/admin/downloads?lang=' . rawurlencode($locale));
-    }
-
     // ---- Translations -------------------------------------------------------
-
-    public function translations(Request $request, Response $response): Response
-    {
-        $locale = $this->rt->localeFromRequest($request);
-        $all = $this->rt->translations();
-        $vars = [
-            'editLocale' => $locale,
-            'keys' => $all->keys(),
-            'values' => $all->all($locale),
-        ];
-        return $this->render($request, 'translations', $vars, 'manage_translations');
-    }
-
-    public function translationsSave(Request $request, Response $response): Response
-    {
-        $data = (array) $request->getParsedBody();
-        $rawLocale = is_string($data['locale'] ?? null) ? $data['locale'] : $this->rt->translations()->defaultLocale();
-        $redirectLocale = $this->rt->translations()->normalizeLocale($rawLocale);
-        $strings = $data['strings'] ?? [];
-        try {
-            if (!is_array($strings)) {
-                throw new ValidationException('Invalid translation payload.', 'invalid_translation_payload');
-            }
-            $clean = [];
-            foreach ($strings as $k => $v) {
-                if (is_string($k)) {
-                    $clean[$k] = (string) $v;
-                }
-            }
-            $this->rt->translations()->save($rawLocale, $clean);
-            $this->flash('success', $this->rt->translations()->get('saved', $rawLocale));
-        } catch (ValidationException $e) {
-            $this->flash('error', $this->exceptionMessage($e, $redirectLocale));
-        }
-        return redirect($response, '/admin/translations?lang=' . rawurlencode($redirectLocale));
-    }
 
     // ---- Settings & password ------------------------------------------------
 
@@ -1272,6 +1002,8 @@ class AdminController
             'timezones' => \DateTimeZone::listIdentifiers(),
             'captcha_secret_set' => $secrets->has('captcha_secret'),
             'captcha_providers' => $this->rt->captchaProviders(),
+            'rich_editors' => $this->rt->richEditors(),
+            'menu_modules' => $this->rt->menuModules(),
             'db' => $dbCfg,
             'db_password_set' => $dbPasswordSet,
             'logo_exists' => $logoExists,
@@ -1319,11 +1051,15 @@ class AdminController
         return $this->jsonResponse(['ok' => $result['ok'], 'message' => $message]);
     }
 
-    /** @return array{captcha_fields: array, captcha_field_values: array, captcha_field_secret_set: array, captcha_provider: string} */
-    private function captchaFieldVars(string $provider): array
+    /**
+     * Generic provider field render variables for capability/provider.
+     *
+     * @return array{provider_fields: array, provider_field_values: array, provider_field_secret_set: array, provider_id: string}
+     */
+    protected function providerFieldVars(string $capability, string $provider): array
     {
-        $fields = $provider !== '' ? $this->rt->captchaFields($provider) : [];
-        $getter = $this->rt->captchaSettingGetter($provider);
+        $fields = $provider !== '' ? $this->rt->capabilityFields($capability, $provider) : [];
+        $getter = $provider !== '' ? $this->rt->capabilitySettingGetter($capability, $provider) : static fn(string $key): string => '';
         $values = [];
         $secretSet = [];
         foreach ($fields as $name => $def) {
@@ -1335,11 +1071,17 @@ class AdminController
             }
         }
         return [
-            'captcha_fields' => $fields,
-            'captcha_field_values' => $values,
-            'captcha_field_secret_set' => $secretSet,
-            'captcha_provider' => $provider,
+            'provider_fields' => $fields,
+            'provider_field_values' => $values,
+            'provider_field_secret_set' => $secretSet,
+            'provider_id' => $provider,
         ];
+    }
+
+    /** CAPTCHA-specific wrapper for the Admin Settings security tab. */
+    protected function captchaFieldVars(string $provider): array
+    {
+        return $this->providerFieldVars('captcha', $provider);
     }
 
     /** AJAX fragment: option fields for the selected CAPTCHA provider. */
@@ -1350,7 +1092,7 @@ class AdminController
         if ($provider !== '' && !array_key_exists($provider, $this->rt->captchaProviders())) {
             $provider = '';
         }
-        $html = $this->rt->view()->fragment('_captcha_fields', $this->captchaFieldVars($provider), $locale);
+        $html = $this->rt->view()->fragment('_provider_fields', $this->captchaFieldVars($provider), $locale);
         $response->getBody()->write($html);
         return $response->withHeader('Content-Type', 'text/html; charset=utf-8')
             ->withHeader('Cache-Control', 'no-store, private');
@@ -1395,6 +1137,80 @@ class AdminController
         return $filename;
     }
 
+    /** Validate + persist provider option fields into module_params[module].params. */
+    protected function persistProviderParams(string $capability, string $provider, array $data, string $locale): void
+    {
+        $settings = $this->rt->settings();
+        $submittedAll = is_array($data['provider_params'] ?? null) ? $data['provider_params'] : [];
+        $submitted = is_array($submittedAll[$provider] ?? null) ? $submittedAll[$provider] : [];
+        if ($submitted === [] && is_array($data['captcha_params'] ?? null)) {
+            $submitted = $data['captcha_params'];
+        }
+        $meta = $this->rt->capabilityProvider($capability, $provider, false);
+        $moduleId = is_array($meta) ? (string) $meta['module_id'] : $provider;
+        $allModuleParams = $this->rt->moduleParams();
+        $entry = is_array($allModuleParams[$moduleId] ?? null) ? $allModuleParams[$moduleId] : [];
+        $providerParams = is_array($entry['params'] ?? null) ? $entry['params'] : [];
+        $getter = $this->rt->capabilitySettingGetter($capability, $provider);
+        $invalid = fn(): ValidationException => new ValidationException($this->rt->translations()->get('captcha_params_invalid', $locale));
+        foreach ($this->rt->capabilityFields($capability, $provider) as $fieldName => $def) {
+            $type = (string) ($def['type'] ?? 'text');
+            if (!empty($def['secret'])) {
+                $rawSecret = trim((string) ($submitted[$fieldName] ?? ''));
+                if ($rawSecret !== '') {
+                    $storageKey = (string) ($def['storage'] ?? ($provider . '_' . $fieldName));
+                    $this->rt->config->secrets()->put([$storageKey => $rawSecret]);
+                }
+                continue;
+            }
+            if ($type === 'bool') {
+                $providerParams[$fieldName] = Settings::bool((string) ($submitted[$fieldName] ?? '0'));
+                continue;
+            }
+            if (!array_key_exists($fieldName, $submitted)) {
+                $providerParams[$fieldName] = $getter($fieldName);
+                continue;
+            }
+            $raw = $submitted[$fieldName];
+            if ($type === 'number') {
+                $rawTrim = trim((string) $raw);
+                if ($rawTrim === '' || !ctype_digit(ltrim($rawTrim, '-'))) {
+                    throw $invalid();
+                }
+                $value = (int) $rawTrim;
+                if ((isset($def['min']) && $value < (int) $def['min']) || (isset($def['max']) && $value > (int) $def['max'])) {
+                    throw $invalid();
+                }
+                $providerParams[$fieldName] = $value;
+            } elseif ($type === 'choice') {
+                $value = (string) $raw;
+                if (!array_key_exists($value, $def['options'] ?? [])) {
+                    throw $invalid();
+                }
+                $providerParams[$fieldName] = $value;
+            } else {
+                $value = trim((string) $raw);
+                if (!empty($def['required']) && $value === '' && trim((string) ($getter($fieldName) ?? '')) === '') {
+                    throw $invalid();
+                }
+                $providerParams[$fieldName] = $value;
+            }
+        }
+        $entry['params'] = $providerParams;
+        $allModuleParams[$moduleId] = $entry;
+        $this->rt->saveModuleParams($allModuleParams);
+        if ($capability === 'captcha') {
+            $settings->delete('captcha_site_key');
+            $settings->delete('captcha_params');
+        }
+    }
+
+    /** Backwards-compatible CAPTCHA wrapper. */
+    protected function persistCaptchaParams(string $provider, array $data, string $locale): void
+    {
+        $this->persistProviderParams('captcha', $provider, $data, $locale);
+    }
+
     public function settingsSave(Request $request, Response $response): Response
     {
         $data = (array) $request->getParsedBody();
@@ -1416,6 +1232,13 @@ class AdminController
                 }
                 $this->rt->config->setBaseUrl($normalizedBase);
             }
+            if (array_key_exists('rich_editor', $data)) {
+                $editor = trim((string) $data['rich_editor']);
+                $allowedEditors = array_keys($this->rt->richEditors());
+                if (in_array($editor, $allowedEditors, true)) {
+                    $settings->set('rich_editor', $editor);
+                }
+            }
             if (array_key_exists('theme', $data)) {
                 $theme = (string) $data['theme'];
                 if (!in_array($theme, Settings::themes(), true)) {
@@ -1430,59 +1253,7 @@ class AdminController
                     $provider = '';
                 }
                 $settings->set('captcha_provider', $provider);
-                if ($provider !== '') {
-                    $submitted = is_array($data['captcha_params'] ?? null) ? $data['captcha_params'] : [];
-                    $params = \Pluxleaf\Captcha\CaptchaVerifierFactory::decodeParams($settings->get('captcha_params', '{}'));
-                    $providerParams = isset($params[$provider]) && is_array($params[$provider]) ? $params[$provider] : [];
-                    $getter = $this->rt->captchaSettingGetter($provider);
-                    $invalid = fn(): ValidationException => new ValidationException($this->rt->translations()->get('captcha_params_invalid', $locale));
-                    foreach ($this->rt->captchaFields($provider) as $fieldName => $def) {
-                        $type = (string) ($def['type'] ?? 'text');
-                        if (!empty($def['secret'])) {
-                            $rawSecret = trim((string) ($submitted[$fieldName] ?? ''));
-                            if ($rawSecret !== '') {
-                                $storageKey = (string) ($def['storage'] ?? ($provider . '_' . $fieldName));
-                                $this->rt->config->secrets()->put([$storageKey => $rawSecret]);
-                            }
-                            continue;
-                        }
-                        if ($type === 'bool') {
-                            $providerParams[$fieldName] = Settings::bool((string) ($submitted[$fieldName] ?? '0'));
-                            continue;
-                        }
-                        if (!array_key_exists($fieldName, $submitted)) {
-                            $providerParams[$fieldName] = $getter($fieldName);
-                            continue;
-                        }
-                        $raw = $submitted[$fieldName];
-                        if ($type === 'number') {
-                            $rawTrim = trim((string) $raw);
-                            if ($rawTrim === '' || !ctype_digit(ltrim($rawTrim, '-'))) {
-                                throw $invalid();
-                            }
-                            $value = (int) $rawTrim;
-                            if ((isset($def['min']) && $value < (int) $def['min']) || (isset($def['max']) && $value > (int) $def['max'])) {
-                                throw $invalid();
-                            }
-                            $providerParams[$fieldName] = $value;
-                        } elseif ($type === 'choice') {
-                            $value = (string) $raw;
-                            if (!array_key_exists($value, $def['options'] ?? [])) {
-                                throw $invalid();
-                            }
-                            $providerParams[$fieldName] = $value;
-                        } else {
-                            $value = trim((string) $raw);
-                            if (!empty($def['required']) && $value === '' && trim((string) ($getter($fieldName) ?? '')) === '') {
-                                throw $invalid();
-                            }
-                            $providerParams[$fieldName] = $value;
-                        }
-                    }
-                    $params[$provider] = $providerParams;
-                    $settings->set('captcha_params', (string) json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-                    $settings->delete('captcha_site_key');
-                }
+                $this->persistCaptchaParams($provider, $data, $locale);
             }
             if (array_key_exists('login_captcha_enabled', $data)) {
                 $activeProvider = trim($settings->get('captcha_provider', ''));
@@ -1495,11 +1266,21 @@ class AdminController
             if (array_key_exists('footer_html', $data)) {
                 $settings->set('footer_html', rich_text_store((string) $data['footer_html']));
             }
-            if (array_key_exists('sitemap_in_menu', $data)) {
-                $settings->set('sitemap_in_menu', Settings::bool((string) $data['sitemap_in_menu']) ? '1' : '0');
+            $menuParams = $this->rt->moduleParams();
+            foreach ($this->rt->menuModules() as $menuModule) {
+                $settingKey = (string) $menuModule['setting'];
+                if (array_key_exists($settingKey, $data)) {
+                    $id = (string) $menuModule['id'];
+                    $entry = is_array($menuParams[$id] ?? null) ? $menuParams[$id] : [];
+                    $params = is_array($entry['params'] ?? null) ? $entry['params'] : [];
+                    $params['in_menu'] = Settings::bool((string) $data[$settingKey]);
+                    $entry['params'] = $params;
+                    $menuParams[$id] = $entry;
+                    $settings->delete($settingKey);
+                }
             }
-            if (array_key_exists('downloads_in_menu', $data)) {
-                $settings->set('downloads_in_menu', Settings::bool((string) $data['downloads_in_menu']) ? '1' : '0');
+            if ($menuParams !== $this->rt->moduleParams()) {
+                $this->rt->saveModuleParams($menuParams);
             }
             if (array_key_exists('mobile_menu_position', $data)) {
                 $position = strtolower(trim((string) $data['mobile_menu_position']));

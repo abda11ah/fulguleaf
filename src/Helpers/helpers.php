@@ -218,6 +218,12 @@ function formatBytes(int $bytes): string
  *
  * @param callable(int):string $url
  */
+function partial_file(string $name): string
+{
+    $context = ViewContext::current();
+    return $context !== null ? $context->partialPath($name) : '';
+}
+
 function renderPagination(int $page, int $totalPages, callable $url, string $label = '', int $perPage = 0, string $selectorLabel = '', string $previousLabel = 'Previous', string $nextLabel = 'Next', string $paginationLabel = 'Pagination'): string
 {
     $perPage = $perPage > 0 ? $perPage : 10;

@@ -1,0 +1,13 @@
+{
+  "id": "captcha-gd",
+  "name_key": "module_name",
+  "description_key": "module_desc",
+  "version": "1.0.0",
+  "locked": false,
+  "enabled": true,
+  "order": 60,
+  "svg_icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"M3 17l5-4 4 3 3-2 6 5\"/></svg>",
+  "provides": {
+    "captcha": "gd"
+  }
+}

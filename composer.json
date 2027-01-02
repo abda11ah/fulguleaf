@@ -13,7 +13,8 @@
   },
   "autoload": {
     "psr-4": {
-      "Pluxleaf\\": "src/"
+      "Pluxleaf\\": "src/",
+      "Pluxleaf\\Modules\\": "modules/"
     },
     "files": [
       "src/Helpers/helpers.php",

@@ -1,8 +1,34 @@
 <?php $bulkEntity = 'pages'; ?>
 <div class="hstack justify-between">
   <h2><?= e(t('manage_pages')) ?></h2>
-  <a class="button" href="<?= e(base_path()) ?>/admin/pages/new?lang=<?= e(current_locale()) ?>"><?= e(t('new_page')) ?></a>
+  <div class="hstack">
+    <button type="button" class="outline" commandfor="special-page-dialog" command="show-modal"><?= e(t('new_special_page')) ?></button>
+    <a class="button" href="<?= e(base_path()) ?>/admin/pages/new?lang=<?= e(current_locale()) ?>"><?= e(t('new_page')) ?></a>
+  </div>
 </div>
+<dialog id="special-page-dialog" closedby="any" aria-labelledby="special-page-dialog-title">
+  <header>
+    <h3 id="special-page-dialog-title"><?= e(t('new_special_page')) ?></h3>
+    <p><?= e(t('special_page_hint')) ?></p>
+  </header>
+  <div>
+    <?php if (empty($specialPages)): ?>
+      <p class="text-light"><?= e(t('no_special_pages')) ?></p>
+    <?php else: ?>
+      <ul class="unstyled vstack">
+        <?php foreach ($specialPages as $specialPage): ?>
+          <li class="hstack justify-between">
+            <span><strong><?= e(t((string) $specialPage['title_key'])) ?></strong> <small class="text-light"><?= e((string) $specialPage['path']) ?></small></span>
+            <a class="button small" href="<?= e(base_path()) ?>/admin/extensions?module=<?= e(rawurlencode((string) $specialPage['module_id'])) ?>&amp;lang=<?= e(current_locale()) ?>"><?= e(t('configure')) ?></a>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+  </div>
+  <footer>
+    <button type="button" commandfor="special-page-dialog" command="close" class="outline"><?= e(t('cancel')) ?></button>
+  </footer>
+</dialog>
 <form method="get" action="<?= e(base_path()) ?>/admin/pages" class="hstack list-search" role="search">
   <input type="hidden" name="lang" value="<?= e(current_locale()) ?>">
   <input type="hidden" name="per_page" value="<?= (int) ($perPage ?? 10) ?>">
@@ -13,7 +39,7 @@
   <input type="search" name="q" value="<?= e($q ?? '') ?>" placeholder="<?= e(t('search_placeholder')) ?>" aria-label="<?= e(t('search')) ?>">
   <button type="submit" class="small"><?= e(t('search')) ?></button>
 </form>
-<?php if (!$items): ?>
+<?php if (!$items && empty($specialPages)): ?>
   <p class="text-light"><?= e(t('no_pages')) ?></p>
 <?php else: ?>
 <?php include __DIR__ . '/_bulk_delete_form.php'; ?>
@@ -28,6 +54,16 @@
     <th><?= e(t('actions')) ?></th>
   </tr></thead>
   <tbody>
+  <?php foreach (($specialPages ?? []) as $specialPage): ?>
+    <tr data-special-page="<?= e((string) $specialPage['module_id']) ?>">
+      <td></td>
+      <td><?= e(t((string) $specialPage['title_key'])) ?></td>
+      <td><?= e((string) $specialPage['path']) ?></td>
+      <td><span class="badge outline"><?= e((string) $specialPage['module_id']) ?></span></td>
+      <td><?= !empty($specialPage['in_menu']) ? e(t('yes')) : '—' ?></td>
+      <td><a href="<?= e(base_path()) ?>/admin/extensions?module=<?= e(rawurlencode((string) $specialPage['module_id'])) ?>&amp;lang=<?= e(current_locale()) ?>"><?= e(t('configure')) ?></a></td>
+    </tr>
+  <?php endforeach; ?>
   <?php foreach ($items as $pageItem): ?>
     <tr>
       <td><input type="checkbox" data-table-select-row form="bulk-delete-form" name="ids[]" value="<?= (int) $pageItem['id'] ?>" aria-label="<?= e(t('select_row')) ?>"<?= in_array((int) $pageItem['id'], $selectedIds ?? [], true) ? ' checked' : '' ?>></td>

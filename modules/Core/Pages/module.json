@@ -1,0 +1,15 @@
+{
+  "id": "pages",
+  "name_key": "module_name",
+  "description_key": "module_desc",
+  "version": "1.0.0",
+  "locked": true,
+  "enabled": true,
+  "order": 30,
+  "dashboard": {
+    "title_key": "manage_pages",
+    "icon": "pages",
+    "route": "/admin/pages"
+  },
+  "svg_icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"6\" y=\"3\" width=\"12\" height=\"18\" rx=\"2\"/><path d=\"M9 8h6M9 12h6\"/></svg>"
+}

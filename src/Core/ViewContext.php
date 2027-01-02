@@ -25,8 +25,29 @@ class ViewContext
         private readonly string $locale,
         private readonly string $timezone,
         private readonly ?RouteParserInterface $routeParser = null,
-        private readonly string $basePath = ''
+        private readonly string $basePath = '',
+        private readonly array $templateRoots = []
     ) {
+    }
+
+    /** @return list<string> */
+    public function templateRoots(): array
+    {
+        return $this->templateRoots;
+    }
+
+    /** Resolve a partial template name across registered roots (admin/ first, then root). */
+    public function partialPath(string $name): string
+    {
+        foreach ($this->templateRoots as $root) {
+            foreach (['admin/' . ltrim($name, '/'), 'public/' . ltrim($name, '/'), ltrim($name, '/')] as $rel) {
+                $candidate = rtrim($root, '/') . '/' . $rel;
+                if (is_file($candidate)) {
+                    return $candidate;
+                }
+            }
+        }
+        return '';
     }
 
     public static function set(self $context): void

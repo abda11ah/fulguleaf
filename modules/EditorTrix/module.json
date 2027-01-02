@@ -1,0 +1,13 @@
+{
+  "id": "editor-trix",
+  "name_key": "module_name",
+  "description_key": "module_desc",
+  "version": "1.0.0",
+  "locked": false,
+  "enabled": true,
+  "order": 80,
+  "svg_icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M4 20l4-1 10-10-3-3L5 16z\"/><path d=\"M14 5l3 3\"/><path d=\"M4 20h16\"/></svg>",
+  "provides": {
+    "rich_editor": "trix"
+  }
+}

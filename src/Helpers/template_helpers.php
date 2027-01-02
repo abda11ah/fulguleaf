@@ -117,3 +117,9 @@ function rich_text_display(string $html): string
 {
     return \Pluxleaf\Helpers\rich_text_display($html);
 }
+
+
+function partial_file(string $name): string
+{
+    return \Pluxleaf\Helpers\partial_file($name);
+}

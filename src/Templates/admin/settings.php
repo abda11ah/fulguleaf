@@ -2,17 +2,6 @@
 <?php if (!empty($error)): ?>
   <p role="alert" data-variant="danger"><?= e($error) ?></p>
 <?php endif; ?>
-<?php $trixLabels = json_encode([
-  'source' => t('trix_source'),
-  'source_hint' => t('trix_source_hint'),
-  'insert_image' => t('trix_insert_image'),
-  'invalid_image' => t('trix_image_invalid'),
-  'upload_failed' => t('upload_failed'),
-  'align_left' => t('trix_align_left'),
-  'align_center' => t('trix_align_center'),
-  'align_right' => t('trix_align_right'),
-  'align_justify' => t('trix_align_justify'),
-], JSON_UNESCAPED_UNICODE); ?>
 <?php $pwActive = !empty($password_error); ?>
 <ot-tabs class="settings-tabs">
   <div role="tablist">
@@ -30,6 +19,14 @@
     <div data-field>
       <label for="site_title"><?= e(t('title')) ?></label>
       <input id="site_title" name="site_title" value="<?= e($settings['site_title'] ?? '') ?>" autocomplete="off">
+    </div>
+    <div data-field>
+      <label for="rich_editor"><?= e(t('rich_editor')) ?></label>
+      <select id="rich_editor" name="rich_editor">
+        <?php foreach (($rich_editors ?? []) as $editorId => $editorLabel): ?>
+          <option value="<?= e((string) $editorId) ?>" <?= ($settings['rich_editor'] ?? 'trix') === $editorId ? 'selected' : '' ?>><?= e((string) $editorLabel) ?></option>
+        <?php endforeach; ?>
+      </select>
     </div>
     <div data-field>
       <label for="base_url"><?= e(t('base_url')) ?></label>
@@ -69,15 +66,11 @@
     <legend><?= e(t('website')) ?></legend>
     <div data-field>
       <span class="field-label"><?= e(t('header_html')) ?></span>
-      <input id="header_html" type="hidden" name="header_html" value="<?= e(rich_text_with_base((string) ($settings['header_html'] ?? ''))) ?>">
-      <trix-editor input="header_html" aria-label="<?= e(t('header_html')) ?>" data-trix-labels="<?= e($trixLabels) ?>" data-trix-upload-url="<?= e(base_path() . '/admin/trix-upload?lang=' . current_locale()) ?>"></trix-editor>
-      <input type="file" class="trix-image-upload-input visually-hidden" accept="image/png,image/jpeg,image/gif,image/webp" tabindex="-1" aria-label="<?= e(t('trix_insert_image')) ?>">
+      <?= isset($rich_editor_field) ? $rich_editor_field('header_html', (string) ($settings['header_html'] ?? ''), t('header_html')) : '' ?>
     </div>
     <div data-field>
       <span class="field-label"><?= e(t('footer_html')) ?></span>
-      <input id="footer_html" type="hidden" name="footer_html" value="<?= e(rich_text_with_base((string) ($settings['footer_html'] ?? ''))) ?>">
-      <trix-editor input="footer_html" aria-label="<?= e(t('footer_html')) ?>" data-trix-labels="<?= e($trixLabels) ?>" data-trix-upload-url="<?= e(base_path() . '/admin/trix-upload?lang=' . current_locale()) ?>"></trix-editor>
-      <input type="file" class="trix-image-upload-input visually-hidden" accept="image/png,image/jpeg,image/gif,image/webp" tabindex="-1" aria-label="<?= e(t('trix_insert_image')) ?>">
+      <?= isset($rich_editor_field) ? $rich_editor_field('footer_html', (string) ($settings['footer_html'] ?? ''), t('footer_html')) : '' ?>
     </div>
     <div data-field>
       <label for="logo_file"><?= e(t('logo')) ?></label>
@@ -105,14 +98,12 @@
 
   <fieldset>
     <legend><?= e(t('menus')) ?></legend>
-    <input type="hidden" name="sitemap_in_menu" value="0">
+    <?php foreach (($menu_modules ?? []) as $menuModule): ?>
+    <input type="hidden" name="<?= e($menuModule['setting']) ?>" value="0">
     <div data-field>
-      <label><input type="checkbox" role="switch" name="sitemap_in_menu" value="1" <?= \Pluxleaf\Services\Settings::bool((string) ($settings['sitemap_in_menu'] ?? '1')) ? 'checked' : '' ?>> <?= e(t('sitemap_in_menu')) ?></label>
+      <label><input type="checkbox" role="switch" name="<?= e($menuModule['setting']) ?>" value="1" <?= $menuModule['checked'] && $menuModule['enabled'] ? 'checked' : '' ?> <?= $menuModule['enabled'] ? '' : 'disabled' ?>> <?= e(t($menuModule['label_key'])) ?></label>
     </div>
-    <input type="hidden" name="downloads_in_menu" value="0">
-    <div data-field>
-      <label><input type="checkbox" role="switch" name="downloads_in_menu" value="1" <?= \Pluxleaf\Services\Settings::bool((string) ($settings['downloads_in_menu'] ?? '1')) ? 'checked' : '' ?>> <?= e(t('downloads_in_menu')) ?></label>
-    </div>
+    <?php endforeach; ?>
     <div data-field>
       <label for="mobile_menu_position"><?= e(t('mobile_menu_position')) ?></label>
       <select id="mobile_menu_position" name="mobile_menu_position">
@@ -233,7 +224,7 @@
       </select>
     </div>
     <div id="captcha-fields" data-captcha-fields-url="<?= e(base_path()) ?>/admin/settings/captcha-fields?lang=<?= e(current_locale()) ?>">
-      <?php include __DIR__ . '/_captcha_fields.php'; ?>
+      <?php include __DIR__ . '/_provider_fields.php'; ?>
     </div>
     <?php $captchaProviderActive = trim((string) ($settings['captcha_provider'] ?? '')) !== ''; ?>
     <input type="hidden" name="login_captcha_enabled" value="0">

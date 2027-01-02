@@ -30,20 +30,16 @@ class AppFactory
         $app->get('/article/{slug}', [$public, 'article'])->setName('article');
         $app->get('/page/{slug}', [$public, 'page'])->setName('page');
         $app->get('/search', [$public, 'search'])->setName('search');
-        $app->get('/sitemap', [$public, 'sitemap'])->setName('sitemap');
-        $app->get('/sitemap.xml', [$public, 'sitemapXml'])->setName('sitemap_xml');
-        $app->get('/downloads', [$public, 'downloads'])->setName('downloads');
-        $app->get('/downloads/{id:[0-9]+}/file', [$public, 'downloadFile'])->setName('download_file');
         $app->get('/site/logo', [$public, 'logo'])->setName('site_logo');
         $app->get('/captcha/widget', [$public, 'captchaWidget'])->setName('captcha_widget');
         $app->get('/media/{filename:[A-Za-z0-9._-]+}', [$public, 'media'])->setName('media');
+        $app->get('/module-assets/{module:[a-z0-9-]+}/{file:.+}', [$public, 'moduleAsset'])->setName('module_asset');
         $app->post('/article/{slug}/comment', [$public, 'comment'])->setName('article_comment');
 
         $app->get('/admin/login', [$admin, 'loginForm'])->setName('admin_login');
         $app->post('/admin/login', [$admin, 'login'])->setName('admin_login_submit');
         $app->post('/admin/logout', [$admin, 'logout'])->setName('admin_logout');
         $app->get('/admin/slug', [$admin, 'slugAutocomplete'])->setName('admin_slug');
-        $app->post('/admin/trix-upload', [$admin, 'uploadTrixImage'])->setName('admin_trix_upload');
         $app->get('/admin', [$admin, 'dashboard'])->setName('admin_dashboard');
 
         $app->get('/admin/categories', [$admin, 'categories'])->setName('admin_categories');
@@ -67,23 +63,25 @@ class AppFactory
         $app->post('/admin/pages/{id:[0-9]+}', [$admin, 'pageUpdate'])->setName('admin_pages_update');
         $app->post('/admin/pages/{id:[0-9]+}/delete', [$admin, 'pageDelete'])->setName('admin_pages_delete');
 
-        $app->get('/admin/downloads', [$admin, 'downloads'])->setName('admin_downloads');
-        $app->get('/admin/downloads/new', [$admin, 'downloadNew'])->setName('admin_downloads_new');
-        $app->post('/admin/downloads', [$admin, 'downloadCreate'])->setName('admin_downloads_create');
-        $app->get('/admin/downloads/{id:[0-9]+}/edit', [$admin, 'downloadEdit'])->setName('admin_downloads_edit');
-        $app->post('/admin/downloads/{id:[0-9]+}', [$admin, 'downloadUpdate'])->setName('admin_downloads_update');
-        $app->post('/admin/downloads/{id:[0-9]+}/delete', [$admin, 'downloadDelete'])->setName('admin_downloads_delete');
         $app->post('/admin/tree-move', [$admin, 'treeMove'])->setName('admin_tree_move');
         $app->post('/admin/bulk-delete', [$admin, 'bulkDelete'])->setName('admin_bulk_delete');
 
-        $app->get('/admin/translations', [$admin, 'translations'])->setName('admin_translations');
-        $app->post('/admin/translations', [$admin, 'translationsSave'])->setName('admin_translations_save');
         $app->get('/admin/settings', [$admin, 'settings'])->setName('admin_settings');
         $app->post('/admin/settings', [$admin, 'settingsSave'])->setName('admin_settings_save');
         $app->post('/admin/settings/test-db', [$admin, 'testDatabase'])->setName('admin_settings_test_db');
         $app->get('/admin/settings/captcha-fields', [$admin, 'captchaFields'])->setName('admin_captcha_fields');
         $app->get('/admin/password', [$admin, 'passwordForm'])->setName('admin_password');
         $app->post('/admin/password', [$admin, 'passwordSave'])->setName('admin_password_save');
+
+        // Module routes: each enabled module registers its own routes via
+        // routes.php (returns a registrar callable). AppFactory stays generic
+        // and knows nothing about individual modules.
+        foreach ($rt->moduleRouteFiles() as $routeFile) {
+            $register = require $routeFile;
+            if (is_callable($register)) {
+                $register($app, $rt);
+            }
+        }
 
         // Request-scoped context gets Slim's native router for named URL generation.
         $rt->setRouter($app->getRouteCollector()->getRouteParser(), $app->getRouteCollector()->getBasePath());

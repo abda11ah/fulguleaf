@@ -24,9 +24,6 @@ $renderMenuNodes = function (array $nodes) use (&$renderMenuNodes): string {
 <?php foreach (($menuArticles ?? []) as $menuArticle): ?>
   <li><a href="<?= e(route('article', ['slug' => $menuArticle['slug']], ['lang' => current_locale()])) ?>"><?= e($menuArticle['title']) ?></a></li>
 <?php endforeach; ?>
-<?php if (!empty($sitemap_in_menu)): ?>
-  <li><a href="<?= e(route('sitemap', [], ['lang' => current_locale()])) ?>"><?= e(t('sitemap')) ?></a></li>
-<?php endif; ?>
-<?php if (!empty($downloads_in_menu)): ?>
-  <li><a href="<?= e(route('downloads', [], ['lang' => current_locale()])) ?>"><?= e(t('downloads')) ?></a></li>
-<?php endif; ?>
+<?php foreach (($menu_items ?? []) as $menuItem): ?>
+  <li><a href="<?= e((string) ($menuItem['url'] ?? '')) ?>"><?= e(t((string) ($menuItem['title_key'] ?? ''))) ?></a></li>
+<?php endforeach; ?>

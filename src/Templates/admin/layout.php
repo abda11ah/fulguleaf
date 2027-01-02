@@ -43,7 +43,7 @@ $languageSelect = static function (string $id = '') use ($switchPath, $currentQu
   <link rel="stylesheet" href="<?= e(base_path()) ?>/assets/oat.min.css">
   <link rel="stylesheet" href="<?= e(base_path()) ?>/assets/app.css">
   <link rel="stylesheet" href="<?= e(base_path()) ?>/assets/oat-table.min.css">
-  <?php if (!empty($trix)): ?><link rel="stylesheet" href="<?= e(base_path()) ?>/assets/trix.css"><?php endif; ?>
+  <?php foreach (($rich_editor_assets['css'] ?? []) as $asset): ?><link rel="stylesheet" href="<?= e(url((string) $asset)) ?>"><?php endforeach; ?>
 </head>
 <body
   class="admin-body"<?= $sidebar ? ' data-sidebar-layout data-mobile-menu="' . e($mobile_menu_position ?? 'right') . '"' : '' ?>>
@@ -107,14 +107,39 @@ $languageSelect = static function (string $id = '') use ($switchPath, $currentQu
   <?php endif; ?>
   <main class="container admin-main">
     <?php if ($sidebar): ?>
+      <?php
+      $crumbItems = [[
+          'label' => t('dashboard'),
+          'url' => url('/admin?lang=' . current_locale()),
+      ]];
+      if (($currentPath ?? '') !== '/admin') {
+          if (!empty($breadcrumbs) && is_array($breadcrumbs)) {
+              foreach ($breadcrumbs as $crumb) {
+                  if (is_array($crumb) && isset($crumb['label'])) {
+                      $crumbItems[] = [
+                          'label' => (string) $crumb['label'],
+                          'url' => isset($crumb['url']) ? (string) $crumb['url'] : '',
+                      ];
+                  }
+              }
+          } else {
+              $crumbItems[] = ['label' => $title, 'url' => ''];
+          }
+      }
+      $crumbLast = count($crumbItems) - 1;
+      ?>
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <ol class="unstyled hstack">
-          <li><a class="unstyled"
-            href="<?= e(url('/admin?lang=' . current_locale())) ?>"><?= e(t('dashboard')) ?></a></li>
-      <?php if (($currentPath ?? '') !== '/admin'): ?>
-        <li aria-hidden="true">/</li>
-        <li aria-current="page"><?= e($title) ?></li>
-      <?php endif; ?>
+        <?php foreach ($crumbItems as $crumbIndex => $crumb): ?>
+          <?php if ($crumbIndex > 0): ?>
+            <li aria-hidden="true">/</li>
+          <?php endif; ?>
+          <?php if ($crumbIndex === $crumbLast || $crumb['url'] === ''): ?>
+            <li<?= $crumbIndex === $crumbLast ? ' aria-current="page"' : '' ?>><?= e($crumb['label']) ?></li>
+          <?php else: ?>
+            <li><a class="unstyled" href="<?= e($crumb['url']) ?>"><?= e($crumb['label']) ?></a></li>
+          <?php endif; ?>
+        <?php endforeach; ?>
         </ol>
       </nav>
     <?php endif; ?>
@@ -128,9 +153,8 @@ $languageSelect = static function (string $id = '') use ($switchPath, $currentQu
   <script src="<?= e(base_path()) ?>/assets/slug-autocomplete.js"></script>
   <script src="<?= e(base_path()) ?>/assets/category-tree.js"></script>
   <script src="<?= e(base_path()) ?>/assets/oat-table-admin.js"></script>
-  <?php if (!empty($trix)): ?>
-    <script src="<?= e(base_path()) ?>/assets/trix-custom.js"></script>
-    <script src="<?= e(base_path()) ?>/assets/trix.js"></script>
-  <?php endif; ?>
+  <?php foreach (($rich_editor_assets['js'] ?? []) as $asset): ?>
+    <script src="<?= e(url((string) $asset)) ?>"></script>
+  <?php endforeach; ?>
 </body>
 </html>
