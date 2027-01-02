@@ -1152,6 +1152,12 @@ a[data-table-sort-button] {
   margin-block-start: var(--space-4);
 }
 
+/* Front pages: keep the items-per-page selector anchored on the left even
+   when the pagination navigation appears next to it. */
+main.site-main .pagination-bar .pagination-per-page {
+  order: -1;
+}
+
 .pagination-per-page input {
   width: 5rem;
   margin-block-start: 0;
