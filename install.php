@@ -34,7 +34,7 @@ use Pluxleaf\Services\Settings;
 use Pluxleaf\Services\Translations;
 
 $config = new Config(__DIR__);
-$basePath = getenv('BASE_URL') ?: '';
+$basePath = $config->baseUrl();
 $translations = Translations::create($config);
 $locale = $translations->normalizeLocale(is_string($_GET['lang'] ?? null) ? $_GET['lang'] : null);
 $t = static fn(string $key): string => $translations->get($key, $locale);
@@ -66,9 +66,21 @@ $values = [
   'db_prefix' => '',
   'tables_action' => '',
   'base_url' => full_base_url(),
-  'site_title' => Config::SITE_NAME,
+  'site_title' => $config->siteName(),
   'theme' => 'default',
 ];
+
+// AJAX DB connectivity test button (no reload, keeps typed credentials).
+if (($_GET['probe'] ?? '') === 'db' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+  header('Content-Type: application/json');
+  $testResult = (new Installer($config))->testConnection((array) $_POST);
+  $testMessage = $translations->get($testResult['code'], $locale);
+  if ($testResult['detail'] !== '') {
+    $testMessage .= ': ' . $testResult['detail'];
+  }
+  echo json_encode(['ok' => $testResult['ok'], 'message' => $testMessage], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+  exit;
+}
 
 // AJAX probe: JS checks for existing tables without reloading the page,
 // so typed passwords stay in the form when the confirmation dialog submits.
@@ -112,6 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $themes = Settings::themes();
+$prerequisites = $installer->prerequisites();
 $checkIcon = static fn(bool $ok): string => $ok
   ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="3" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>'
   : '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="3" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -122,7 +135,7 @@ $checkIcon = static fn(bool $ok): string => $ok
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= e(\Pluxleaf\Core\Config::SITE_NAME) ?> — <?= e($t('installation')) ?></title>
+  <title><?= e($config->siteName()) ?> — <?= e($t('installation')) ?></title>
   <link rel="stylesheet" href="<?= e(base_path()) ?>/assets/oat.min.css">
   <link rel="stylesheet" href="<?= e(base_path()) ?>/assets/app.css">
   <style>
@@ -144,6 +157,20 @@ $checkIcon = static fn(bool $ok): string => $ok
       <?php endforeach; ?>
       </p>
     <?php endif; ?>
+    <fieldset id="prerequisites">
+      <legend><?= e($t('prerequisites')) ?></legend>
+      <ul class="unstyled">
+        <?php foreach ($prerequisites as $prereq): ?>
+          <li data-ok="<?= $prereq['ok'] ? '1' : '0' ?>">
+            <?= $checkIcon($prereq['ok']) ?>
+            <?= e($t($prereq['key'])) ?>
+            <?php if ($prereq['detail'] !== ''): ?>
+              <span class="text-light">(<?= e($prereq['detail']) ?>)</span>
+            <?php endif; ?>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    </fieldset>
     <form method="post" action="<?= e(base_path()) ?>/install.php" id="install-form" novalidate>
       <fieldset>
         <legend><?= e($t('database')) ?></legend>
@@ -185,6 +212,10 @@ $checkIcon = static fn(bool $ok): string => $ok
           <label for="db_prefix"><?= e($t('db_prefix')) ?></label>
           <input id="db_prefix" name="db_prefix" value="<?= e($values['db_prefix']) ?>" placeholder="pl_">
           <span data-hint><?= e($t('db_prefix_hint')) ?></span>
+        </div>
+        <div class="hstack">
+          <button type="button" id="test-db" class="outline"><?= e($t('test_connection')) ?></button>
+          <span id="db-test-result" role="status" aria-live="polite"></span>
         </div>
       </fieldset>
 
@@ -272,6 +303,32 @@ $checkIcon = static fn(bool $ok): string => $ok
         setCheck('nonempty', pw !== '');
         setCheck('match', pw !== '' && pc !== '' && pw === pc);
       }
+      var testDbBtn = document.getElementById('test-db');
+      if (testDbBtn) {
+        testDbBtn.addEventListener('click', function () {
+          var result = document.getElementById('db-test-result');
+          var fields = ['driver', 'sqlite_path', 'host', 'port', 'database', 'user', 'password'];
+          var body = new FormData();
+          fields.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) body.append(id, el.value);
+          });
+          result.innerHTML = '';
+          result.textContent = '…';
+          fetch(location.pathname + '?probe=db', { method: 'POST', body: body })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              result.innerHTML = (data.ok ? okSvg : badSvg);
+              result.appendChild(document.createTextNode(' ' + (data.message || '')));
+              result.style.color = data.ok ? '#15803d' : '#dc2626';
+            })
+            .catch(function () {
+              result.innerHTML = badSvg + ' ' + <?= json_encode($t('db_test_failed')) ?>;
+              result.style.color = '#dc2626';
+            });
+        });
+      }
+
       var installForm = document.getElementById('install-form');
       var probeDone = false;
       installForm.addEventListener('submit', function (ev) {

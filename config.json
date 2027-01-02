@@ -1,0 +1,20 @@
+{
+    "site_name": "Pluxleaf",
+    "app_env": "test",
+    "base_url": "",
+    "paths": {
+        "storage": "storage",
+        "lang": "src/Lang",
+        "templates": "src/Templates",
+        "secrets": "storage/secrets.php"
+    },
+    "session": {
+        "idle_seconds": 86400,
+        "absolute_seconds": 86400
+    },
+    "database": {
+        "driver": "sqlite",
+        "sqlite_path": "storage/database.sqlite",
+        "db_prefix": ""
+    }
+}

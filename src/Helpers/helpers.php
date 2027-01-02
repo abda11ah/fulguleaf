@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pluxleaf\Helpers;
 
+use Pluxleaf\Core\Config;
 use Pluxleaf\Core\ViewContext;
 use Pluxleaf\Services\RichText;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -13,11 +14,11 @@ function e(mixed $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-/** Current BASE_URL as a Slim base path ('' at domain root). */
+/** Current base_url as a Slim base path ('' at domain root). */
 function base_path(): string
 {
     $context = ViewContext::current();
-    return $context !== null ? $context->basePath() : (getenv('BASE_URL') ?: '');
+    return $context !== null ? $context->basePath() : Config::baseUrlForRoot(dirname(__DIR__, 2));
 }
 
 /** Translated string for the current request locale (template helper). */
@@ -87,7 +88,7 @@ function full_base_url(): string
     return $scheme . '://' . $host . ($base === '' ? '/' : $base . '/');
 }
 
-/** Prefix a root-relative application path with BASE_URL (idempotent). */
+/** Prefix a root-relative application path with base_url (idempotent). */
 function url(string $path): string
 {
     $context = ViewContext::current();
@@ -119,7 +120,7 @@ function valid_origin(mixed $origin): string
     return rtrim($origin, '/');
 }
 
-/** Remove BASE_URL prefix from a request path (for route comparisons). */
+/** Remove base_url prefix from a request path (for route comparisons). */
 function path_without_base(string $path): string
 {
     $base = base_path();
@@ -152,7 +153,7 @@ function rich_text_with_base(string $html): string
     );
 }
 
-/** Sanitized rich text for rendering (stored relative media gets BASE_URL). */
+/** Sanitized rich text for rendering (stored relative media gets base_url). */
 function rich_text_display(string $html): string
 {
     return rich_text_with_base(RichText::sanitize($html));

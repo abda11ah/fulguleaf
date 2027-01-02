@@ -31,34 +31,45 @@ with the chosen prefix already exist, a confirmation dialog offers to overwrite
 all data, continue without (re)installing the tables, or cancel. One
 server-side validator checks everything at
 once; passwords have no length/complexity rules. On success it writes
-`storage/database.php` (mode `0600` in a `0700` directory), applies
+`config.json` (project root, next to `index.php`, mode `0600`), applies
 `schemas/schema.*.sql` + `schemas/init.*.sql`, creates your admin user, writes
 `.install_done` (project root, next to `index.php`) and redirects to the homepage. There is no automatic
 schema upgrade afterwards: future table/column changes are applied manually
 from the SQL files. Once `.install_done` exists, `install.php` redirects to the
 site and `index.php` redirects to the installer only while it is missing.
 
+### `config.json`
+
+The single runtime configuration file at the project root replaces the old
+`Config.php` + `.env` and database connection file. It stores `site_name`,
+`app_env` (`production` or `test`), `base_url`, path overrides (`paths`), session
+lifetimes (`session`) and the active `database` connection (`driver`, `sqlite_path` for SQLite, or `host`/`port`/
+`database`/`user`/`password` for MariaDB/PostgreSQL, plus `db_prefix`). Content
+settings such as the theme, menus, logo, login throttling and CAPTCHA
+provider/keys remain in the database `settings` table.
+
 ### MariaDB / PostgreSQL
 
 Create the database and user first, then choose MariaDB (port `3306`) or
 PostgreSQL (port `5432`) in the installer and fill in the connection fields.
-Switching back to SQLite is always possible by editing `storage/database.php`
-(restore `'driver' => 'sqlite'`) even when the server is unreachable.
+Switching back to SQLite is always possible by editing `config.json`
+(set `database.driver` to `sqlite` and `database.sqlite_path`) even when the
+server is unreachable.
 
 All three engines store timestamps as BIGINT Unix seconds; ISO 8601 exists
 only as an application-layer representation (display, sitemap, API output).
 
-### Sub-folder installation (`BASE_URL`)
+### Sub-folder installation (`base_url`)
 
-Set `BASE_URL` in `.env` to the URL path of the sub-folder (e.g.
-`BASE_URL=/pluxleaf`, empty for domain root). Slim's `setBasePath()` routes
+Set `base_url` in `config.json` to the URL path of the sub-folder (e.g.
+`/pluxleaf`, empty for domain root). Slim's `setBasePath()` routes
 the prefixed requests, all generated links/assets are prefixed, and stored
 content (rich text media) keeps site-relative `/media/...` paths. The same
 value is editable in the admin panel under **Settings → General** (writes
-`.env`, not the database). `Caddyfile`/`Caddyfile.test` use `handle_path` for
-prefixed static assets; `.htaccess` provides an equivalent for optional
-Apache setups. Restart the container after changing `BASE_URL` so Caddy and
-the container environment reload it.
+`config.json`, not the database). `Caddyfile`/`Caddyfile.test` fast-path root
+`/assets/*`; prefixed assets are served by `index.php` using `base_url` from
+`config.json` (no environment variables). `.htaccess` provides an equivalent
+for optional Apache setups. Restart the container after changing `base_url`.
 
 ### Run locally (PHP built-in server)
 
@@ -77,12 +88,15 @@ entry, and PHP's built-in server serves `public/assets/*` directly.
 docker compose up --build
 ```
 
-The image is based on `dunglas/frankenphp:alpine` with
-`APP_ENV=test`. In test mode the container selects `Caddyfile.test` (classic,
-non-worker mode) so template/PHP edits are visible without restarting a worker,
-and any existing project file such as `GET /adminer.php` is served directly
-from `index.php`. When `APP_ENV` is not `test` (for example `production`), it
-selects `Caddyfile` and runs `/app/index.php` in FrankenPHP worker mode with
+The image is based on `dunglas/frankenphp:alpine` and runs the stock
+FrankenPHP command with `Caddyfile` (`/app/index.php` in worker mode with
+`watch /app/**/*.php`, so PHP edits reload workers). `Config($root)` reads
+`app_env` from `config.json` (no environment variables); with
+`"app_env": "test"` debug mode is on and any existing project file such as
+`GET /adminer.php` is served directly from `index.php`. `Caddyfile.test` (classic
+non-worker mode with Xdebug) remains available for manual
+`frankenphp run --config /etc/frankenphp/Caddyfile.test --adapter caddyfile`.
+The worker entrypoint runs with
 `match *`. A single `index.php` supports both modes by detecting
 `FRANKENPHP_WORKER`. The default host port is `8088` (override with
 `WEB_PORT=8080 docker compose up --build`). The project directory is mounted at
@@ -118,7 +132,7 @@ rebuilding the image; `storage/` and `src/Lang/` persist across restarts.
   `#app` fragment for those requests and the full shell otherwise. Failed
   fragment requests keep Mujs.js' native error fallback enabled.
 - **Comments**: validation, server-side CAPTCHA verification (hCaptcha by
-  default, `test` provider only when `APP_ENV=test`), fail-closed when
+  default, `test` provider only when `app_env` is `test`), fail-closed when
   unconfigured or the verification call fails.
 - **i18n**: available languages are autodetected from `src/Lang/*.php` files (the
   shipped files are `src/Lang/fr_FR.php`, `src/Lang/en_US.php` and `src/Lang/ar_MA.php`;
@@ -140,9 +154,9 @@ rebuilding the image; `storage/` and `src/Lang/` persist across restarts.
   `password_hash(PASSWORD_DEFAULT)`, login throttling (5 failures / 15 min lock),
   HTML escaping, full rich-text allow-list on save and render, write-only
   secrets, owner-only (`0600`/`0700`) storage files, upload validation and
-  random stored filenames, production-safe errors. `APP_ENV` is a closed set
-  (`production`, `test`); unset or unrecognised values behave as
-  production.
+  random stored filenames, production-safe errors. `app_env` in `config.json`
+  is a closed set (`production`, `test`); unset or unrecognised values behave
+  as production.
 
 ## Project layout
 
@@ -158,7 +172,8 @@ rebuilding the image; `storage/` and `src/Lang/` persist across restarts.
   `oat-table-admin.js` (admin select-all/delete-all behavior)
 - `schemas/` — SQL schema/seed scripts per engine (`schema.*.sql` / `init.*.sql` for SQLite, MariaDB and PostgreSQL; timestamps are BIGINT Unix seconds everywhere)
 - `src/Lang/` — editable language files
-- `storage/` — runtime database/config/secrets/uploads/downloads (git-ignored, owner-only)
+- `config.json` — runtime configuration (environment, base URL, paths, database connection; mode `0600`)
+- `storage/` — runtime database/uploads/downloads and secrets (git-ignored, owner-only)
 - `docker-compose.yml` (with inline Dockerfile build), `Caddyfile` — FrankenPHP deployment
 
 ## Credits

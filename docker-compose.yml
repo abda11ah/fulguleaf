@@ -28,12 +28,5 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
       - "host.containers.internal:host-gateway"
-    env_file:
-      - .env
     volumes:
       - ./:/app
-    # Xdebug is configured in Caddyfile.test's php_ini block and therefore
-    # only active in APP_ENV=test (classic, non-worker FrankenPHP mode):
-    # it connects back to the IDE listener on host.docker.internal:9003.
-    # In production (Caddyfile) the extension stays loaded but inactive.
-    command: ["sh", "-c", "if [ \"$${APP_ENV:-test}\" = \"test\" ]; then exec frankenphp run --config /etc/frankenphp/Caddyfile.test --adapter caddyfile; else exec frankenphp run --config /etc/frankenphp/Caddyfile --adapter caddyfile; fi"]

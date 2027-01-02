@@ -161,6 +161,10 @@
       <span data-hint><?= e(t('secret_write_only_hint')) ?></span>
     </div>
     </div>
+    <div class="hstack">
+      <button type="button" id="db_test" class="outline" data-test-db-url="<?= e(base_path()) ?>/admin/settings/test-db?lang=<?= e(current_locale()) ?>" data-fail-text="<?= e(t('db_test_failed')) ?>"><?= e(t('test_connection')) ?></button>
+      <span id="db_test_result" role="status" aria-live="polite"></span>
+    </div>
   </fieldset>
   <button type="submit"><?= e(t('save')) ?></button>
 </form>

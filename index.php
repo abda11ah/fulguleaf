@@ -29,7 +29,13 @@ function closeSession(): void
 // PHP built-in server: serve existing public assets directly.
 if (PHP_SAPI === 'cli-server') {
     $uriPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-    $base = getenv('BASE_URL') ?: '';
+    $rawConfig = json_decode((string) @file_get_contents($root . '/config.json'), true);
+    $base = is_array($rawConfig) && is_string($rawConfig['base_url'] ?? null)
+        ? '/' . trim((string) $rawConfig['base_url'], '/')
+        : '';
+    if ($base === '/') {
+        $base = '';
+    }
     if ($base !== '' && strpos($uriPath, $base . '/') === 0) {
         $uriPath = substr($uriPath, strlen($base));
     }
@@ -45,15 +51,37 @@ if (PHP_SAPI === 'cli-server') {
 require $root . '/vendor/autoload.php';
 
 $handleRequest = static function () use ($root): void {
+    $config = new \Pluxleaf\Core\Config($root);
+    $uriPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    $base = $config->baseUrl();
+    $relativePath = $uriPath;
+    if ($base !== '' && ($relativePath === $base || strpos($relativePath, $base . '/') === 0)) {
+        $relativePath = substr($relativePath, strlen($base));
+        if ($relativePath === '') {
+            $relativePath = '/';
+        }
+    }
+    // Public assets fallback (sub-folder base_url installs reach PHP because
+    // Caddy only fast-paths root /assets/*; also covers test mode).
+    if (strpos($relativePath, '/assets/') === 0) {
+        $assetsRoot = realpath($root . '/public/assets');
+        $assetPath = realpath($root . '/public' . $relativePath);
+        if (
+            $assetsRoot !== false && $assetPath !== false
+            && strpos($assetPath, $assetsRoot . DIRECTORY_SEPARATOR) === 0
+            && is_file($assetPath)
+        ) {
+            $mime = @mime_content_type($assetPath) ?: 'application/octet-stream';
+            header('Content-Type: ' . $mime);
+            header('Content-Length: ' . filesize($assetPath));
+            readfile($assetPath);
+            return;
+        }
+    }
     // In test mode, serve any existing project file directly (e.g.
     // GET /adminer.php serves adminer.php without passing through Slim).
-    if (getenv('APP_ENV') === 'test') {
-        $uriPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-        $base = getenv('BASE_URL') ?: '';
-        if ($base !== '' && strpos($uriPath, $base . '/') === 0) {
-            $uriPath = substr($uriPath, strlen($base));
-        }
-        $candidate = $root . $uriPath;
+    if ($config->isTest()) {
+        $candidate = $root . $relativePath;
         if (is_file($candidate) && $candidate !== __FILE__) {
             try {
                 require $candidate;
@@ -65,8 +93,7 @@ $handleRequest = static function () use ($root): void {
     }
     // Not installed yet: send everything to the installer.
     if (!is_file($root . '/.install_done')) {
-        $base = getenv('BASE_URL') ?: '';
-        header('Location: ' . $base . '/install.php', true, 303);
+        header('Location: ' . $config->baseUrl() . '/install.php', true, 303);
         return;
     }
     // A fresh app/runtime per request keeps worker-mode requests independent.
@@ -79,7 +106,7 @@ $handleRequest = static function () use ($root): void {
         closeSession();
         (new ResponseEmitter())->emit($response);
     } catch (\Throwable $e) {
-        error_log(\Pluxleaf\Core\Config::SITE_NAME . ' fatal: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+        error_log($config->siteName() . ' fatal: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
         if (headers_sent()) {
             // Response already started: log and stop rather than appending a document.
             return;
@@ -108,7 +135,7 @@ if (function_exists('frankenphp_handle_request') && getenv('FRANKENPHP_WORKER'))
         try {
             $keepRunning = frankenphp_handle_request($handleRequest);
         } catch (\Throwable $e) {
-            error_log(\Pluxleaf\Core\Config::SITE_NAME . ' worker error: ' . $e->getMessage());
+            error_log((new \Pluxleaf\Core\Config($root))->siteName() . ' worker error: ' . $e->getMessage());
             $keepRunning = true;
         }
         gc_collect_cycles();

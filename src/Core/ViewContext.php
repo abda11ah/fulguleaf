@@ -67,7 +67,7 @@ class ViewContext
 
     public function basePath(): string
     {
-        return $this->basePath !== '' ? $this->basePath : (getenv('BASE_URL') ?: '');
+        return $this->basePath;
     }
 
     public function url(string $path): string

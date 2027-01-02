@@ -22,7 +22,7 @@ class Auth
         // server (DbSessionHandler::validateId() applies the same check).
         @ini_set('session.use_strict_mode', '1');
         @ini_set('session.use_only_cookies', '1');
-        session_name(strtolower(Config::SITE_NAME) . '_session');
+        session_name($this->config->siteId() . '_session');
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => '/',
@@ -34,7 +34,7 @@ class Auth
         session_set_save_handler($handler, true);
         @session_start();
         if (session_status() !== PHP_SESSION_ACTIVE) {
-            error_log(Config::SITE_NAME . ': session_start failed.');
+            error_log($this->config->siteName() . ': session_start failed.');
         }
     }
 

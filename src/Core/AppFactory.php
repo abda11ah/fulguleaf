@@ -8,7 +8,6 @@ use Pluxleaf\Controllers\PublicController;
 use Pluxleaf\Middleware\AuthMiddleware;
 use Pluxleaf\Middleware\CsrfMiddleware;
 use Pluxleaf\Middleware\SessionMiddleware;
-use Pluxleaf\Services\Auth;
 use Pluxleaf\Services\TranslationCache;
 
 use Slim\App;
@@ -21,7 +20,7 @@ class AppFactory
         $config = new Config($root);
         $rt = new Runtime($config, $cache);
         $app = SlimAppFactory::create();
-        $basePath = getenv('BASE_URL') ?: '';
+        $basePath = $config->baseUrl();
         $app->setBasePath($basePath);
         $public = new PublicController($rt);
         $admin = new AdminController($rt);
@@ -80,6 +79,7 @@ class AppFactory
         $app->post('/admin/translations', [$admin, 'translationsSave'])->setName('admin_translations_save');
         $app->get('/admin/settings', [$admin, 'settings'])->setName('admin_settings');
         $app->post('/admin/settings', [$admin, 'settingsSave'])->setName('admin_settings_save');
+        $app->post('/admin/settings/test-db', [$admin, 'testDatabase'])->setName('admin_settings_test_db');
         $app->get('/admin/password', [$admin, 'passwordForm'])->setName('admin_password');
         $app->post('/admin/password', [$admin, 'passwordSave'])->setName('admin_password_save');
 

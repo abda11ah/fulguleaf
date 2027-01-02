@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 namespace Pluxleaf\Middleware;
-use Pluxleaf\Core\Config;
 use Pluxleaf\Core\Runtime;
 
 use Psr\Http\Message\ResponseInterface as Response;
@@ -28,7 +27,7 @@ class AuthMiddleware implements MiddlewareInterface
             // a session cookie was sent but no data came back — treat it as
             // expiry so the login form shows the expiry notice.
             $cookies = $request->getCookieParams();
-            if (!empty($cookies[strtolower(Config::SITE_NAME) . '_session'] ?? '')
+            if (!empty($cookies[$this->rt->config->siteId() . '_session'] ?? '')
                 && empty($_SESSION['admin_id']) && empty($_SESSION['_csrf']) && empty($_SESSION['expired'])) {
                 $_SESSION['expired'] = true;
             }

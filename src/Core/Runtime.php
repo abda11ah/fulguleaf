@@ -139,13 +139,17 @@ class Runtime
     {
         $settings = $this->settings();
         $logo = trim($settings->get('logo_filename', ''));
+        $logoUrl = $logo === '' ? ''
+            : (strpos($logo, 'assets/') === 0
+                ? url('/' . ltrim($logo, '/'))
+                : url('/site/logo?v=' . rawurlencode($logo)));
         return [
             'locale' => $locale,
             'tree' => $this->categories()->tree(),
             'pages' => $this->pages()->inMenu(),
             'menuArticles' => $this->articles()->inMenu(),
             'settings' => $settings->all(),
-            'logoUrl' => $logo === '' ? '' : url('/site/logo?v=' . rawurlencode($logo)),
+            'logoUrl' => $logoUrl,
             'header_html' => $settings->get('header_html', ''),
             'footer_html' => $settings->get('footer_html', ''),
             'sitemap_in_menu' => Settings::bool($settings->get('sitemap_in_menu', '1')),
@@ -358,11 +362,9 @@ class Runtime
             if ($secret === '') {
                 return null;
             }
-            $endpoint = $this->config->isTest()
-                ? (getenv('HCAPTCHA_VERIFY_URL') ?: 'https://hcaptcha.com/siteverify')
-                : 'https://hcaptcha.com/siteverify';
-            $timeout = $this->config->isTest() ? $this->config->intSetting('HCAPTCHA_TIMEOUT', 2) : 5;
-            return new HcaptchaVerifier($secret, (string) $endpoint, $timeout);
+            $endpoint = 'https://hcaptcha.com/siteverify';
+            $timeout = $this->config->isTest() ? 2 : 5;
+            return new HcaptchaVerifier($secret, $endpoint, $timeout);
         }
         if ($provider === 'test' && $this->config->isTest()) {
             return new TestCaptchaVerifier();

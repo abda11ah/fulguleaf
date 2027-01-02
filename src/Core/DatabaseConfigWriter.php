@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Pluxleaf\Core;
 
 /**
- * Database configuration persistence (outside the database and web root).
+ * Database connection persistence inside root config.json.
  */
 class DatabaseConfigWriter
 {
@@ -16,8 +16,7 @@ class DatabaseConfigWriter
     /** @param array<string, mixed> $input */
     public function save(array $input): void
     {
-        $store = $this->config->databaseConfig();
-        $old = $store->read();
+        $old = $this->config->databaseConfig();
         $requested = (string) ($input['driver'] ?? 'sqlite');
         $driver = in_array($requested, ['mariadb', 'pgsql'], true) ? $requested : 'sqlite';
         // Explicit db_prefix wins; omitted (Admin settings) keeps the stored one.
@@ -44,7 +43,7 @@ class DatabaseConfigWriter
                 'db_prefix' => $prefix,
             ];
         }
-        $store->write($new);
+        $this->config->setDatabaseConfig($new);
     }
 
 }

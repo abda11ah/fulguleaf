@@ -20,7 +20,8 @@ class Translations
 
     public function __construct(
         private readonly string $langDir,
-        private readonly TranslationCache $cache
+        private readonly TranslationCache $cache,
+        private readonly string $cachePrefix
     ) {
     }
 
@@ -37,7 +38,7 @@ class Translations
                 && apcu_enabled();
             $cache = $apcu ? new ApcuTranslationCache() : new ArrayTranslationCache();
         }
-        return new self($config->langDir(), $cache);
+        return new self($config->langDir(), $cache, $config->siteId());
     }
 
     /**
@@ -170,7 +171,7 @@ class Translations
     {
         $file = $this->fileFor($locale);
         $hash = is_file($file) ? (string) @md5_file($file) : 'missing';
-        return strtolower(Config::SITE_NAME) . '.lang.' . $hash;
+        return $this->cachePrefix . '.lang.' . $hash;
     }
 
     /** @return array<string, string> */

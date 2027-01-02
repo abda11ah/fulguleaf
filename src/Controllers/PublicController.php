@@ -246,10 +246,27 @@ class PublicController
 
     public function logo(Request $request, Response $response): Response
     {
-        $filename = basename(trim($this->rt->settings()->get('logo_filename', '')));
+        $value = trim($this->rt->settings()->get('logo_filename', ''));
+        $filename = basename($value);
+        // Bundled asset default (assets/logo.png) or legacy logo.png fallback.
+        if (strpos($value, 'assets/') === 0) {
+            $assetRoot = realpath($this->rt->config->root . '/public/assets');
+            $asset = realpath($this->rt->config->root . '/public/' . ltrim($value, '/'));
+            if (
+                $assetRoot === false || $asset === false
+                || strpos($asset, $assetRoot . DIRECTORY_SEPARATOR) !== 0
+                || !is_file($asset)
+            ) {
+                throw new NotFoundException('Logo not found.', 'logo_not_found');
+            }
+            $info = @getimagesize($asset);
+            $mime = is_array($info) && isset($info['mime']) ? (string) $info['mime'] : 'application/octet-stream';
+            $res = new SlimResponse();
+            $res->getBody()->write((string) file_get_contents($asset));
+            return $res->withHeader('Content-Type', $mime)->withHeader('Cache-Control', 'public, max-age=3600');
+        }
         $path = $this->rt->config->uploadsDir() . '/' . $filename;
         if ($filename === '' || !is_file($path)) {
-            // 'logo.png' is the bundled default seeded by schemas/init.*.sql.
             $isDefaultLogo = $filename === 'logo.png';
             $fallback = $this->rt->config->root . '/public/assets/' . ($isDefaultLogo ? 'logo.png' : 'favicon.svg');
             if (!is_file($fallback)) {

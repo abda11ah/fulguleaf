@@ -92,40 +92,13 @@ class Database
     }
 
     /**
-     * Load the database configuration file, creating the SQLite default when absent.
+     * Load the active database connection configuration from config.json.
      *
      * @return array<string, mixed>
      */
     public static function loadConfig(Config $config): array
     {
-        $store = $config->databaseConfig();
-        $path = $store->path();
-        if (is_file($path)) {
-            try {
-                $all = $store->readStrict();
-            } catch (\RuntimeException) {
-                throw new DatabaseException(
-                    "The database configuration file ($path) is corrupt or unreadable. "
-                        . "Fix it or restore a valid SQLite/MariaDB configuration."
-                );
-            }
-        } else {
-            // Missing config file: default SQLite path; connect() reports an actionable
-            // error if the database file/schema is not initialised.
-            $all = [];
-        }
-        if ($all === []) {
-            return [
-                'driver' => 'sqlite',
-                'sqlite_path' => $config->defaultSqlitePath(),
-                'db_prefix' => '',
-            ];
-        }
-        if (($all['driver'] ?? 'sqlite') === 'sqlite') {
-            $all['sqlite_path'] = $all['sqlite_path'] ?? ($config->storageDir() . '/database.sqlite');
-        }
-        $all['db_prefix'] = trim((string) ($all['db_prefix'] ?? ''));
-        return $all;
+        return $config->databaseConfig();
     }
 
     /** @param array<string, mixed> $cfg */
@@ -133,7 +106,7 @@ class Database
     {
         $cfg ??= self::loadConfig($config);
         $driver = (string) ($cfg['driver'] ?? 'sqlite');
-        $configFile = $config->databaseConfigPath();
+        $configFile = $config->configPath();
         $prefix = trim((string) ($cfg['db_prefix'] ?? ''));
         $probeTable = $driver === 'pgsql' ? 'public.' . $prefix . 'settings' : $prefix . 'settings';
 
@@ -147,7 +120,7 @@ class Database
             if ($driver === 'mariadb' || $driver === 'mysql') {
                 $host = (string) ($cfg['host'] ?? '127.0.0.1');
                 $port = (string) ($cfg['port'] ?? '3306');
-                $name = (string) ($cfg['database'] ?? strtolower(Config::SITE_NAME));
+                $name = (string) ($cfg['database'] ?? $config->siteId());
                 $user = (string) ($cfg['user'] ?? '');
                 $password = (string) ($cfg['password'] ?? '');
                 if ($name === '' || $user === '') {
@@ -175,7 +148,7 @@ class Database
             if ($driver === 'pgsql') {
                 $host = (string) ($cfg['host'] ?? '127.0.0.1');
                 $port = (string) ($cfg['port'] ?? '5432');
-                $name = (string) ($cfg['database'] ?? strtolower(Config::SITE_NAME));
+                $name = (string) ($cfg['database'] ?? $config->siteId());
                 $user = (string) ($cfg['user'] ?? '');
                 $password = (string) ($cfg['password'] ?? '');
                 if ($name === '' || $user === '') {

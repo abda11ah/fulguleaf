@@ -9,9 +9,9 @@ use Pluxleaf\Exceptions\ValidationException;
 use Pluxleaf\Services\Settings;
 use Pluxleaf\Services\Slug;
 use Pluxleaf\Services\TableSort;
-use Pluxleaf\Core\Config;
 use Pluxleaf\Core\Database;
 use Pluxleaf\Core\DatabaseConfigWriter;
+use Pluxleaf\Core\Installer;
 use Pluxleaf\Core\Runtime;
 
 use Psr\Http\Message\ResponseInterface as Response;
@@ -206,8 +206,11 @@ class AdminController
         $vars['flash'] = $this->takeFlash();
         $vars['settings'] = $settings->all();
         $vars['mobile_menu_position'] = Settings::mobileMenuPosition($settings->get('mobile_menu_position'));
-        $logoName = basename(trim($settings->get('logo_filename', '')));
-        $vars['logoUrl'] = $logoName === '' ? '' : url('/site/logo?v=' . rawurlencode($logoName));
+        $logoValue = trim($settings->get('logo_filename', ''));
+        $vars['logoUrl'] = $logoValue === '' ? ''
+            : (strpos($logoValue, 'assets/') === 0
+                ? url('/' . ltrim($logoValue, '/'))
+                : url('/site/logo?v=' . rawurlencode($logoValue)));
         $t = $this->rt->translations();
         $title = $t->get($titleKey, $locale);
         return $this->rt->htmlResponse($this->rt->view()->adminPage($template, $vars, $title, $trix), $status);
@@ -378,7 +381,7 @@ class AdminController
         } catch (ValidationException $e) {
             return $this->jsonResponse(['ok' => false, 'error' => $this->exceptionMessage($e, $locale)], 422);
         } catch (\Throwable $e) {
-            error_log(Config::SITE_NAME . ' tree move failed: ' . $e->getMessage());
+            error_log($this->rt->config->siteName() . ' tree move failed: ' . $e->getMessage());
             return $this->jsonResponse(['ok' => false, 'error' => $t->get('tree_move_failed', $locale)], 500);
         }
         return $this->jsonResponse(['ok' => true]);
@@ -1251,7 +1254,12 @@ class AdminController
         $dbPasswordSet = ((string) ($dbCfg['password'] ?? '')) !== '';
         unset($dbCfg['password']);
         $settings = $this->rt->settings();
-        $logo = basename(trim($settings->get('logo_filename', '')));
+        $logoValue = trim($settings->get('logo_filename', ''));
+        $logo = basename($logoValue);
+        $logoExists = $logoValue !== '' && (
+            strpos($logoValue, 'assets/') === 0
+            || is_file($this->rt->config->uploadsDir() . '/' . $logo)
+        );
         return [
             'base_url' => full_base_url(),
             'themes' => Settings::themes(),
@@ -1259,10 +1267,48 @@ class AdminController
             'captcha_secret_set' => $secrets->has('captcha_secret'),
             'db' => $dbCfg,
             'db_password_set' => $dbPasswordSet,
-            'logo_exists' => $logo !== '' && is_file($this->rt->config->uploadsDir() . '/' . $logo),
+            'logo_exists' => $logoExists,
             'error' => null,
             'password_error' => null,
         ];
+    }
+
+    /**
+     * AJAX database connectivity test for the Database settings tab. An empty
+     * password falls back to the stored one so existing configs can be tested
+     * without retyping the secret.
+     */
+    public function testDatabase(Request $request, Response $response): Response
+    {
+        $data = (array) $request->getParsedBody();
+        $locale = $this->rt->localeFromRequest($request);
+        $old = Database::loadConfig($this->rt->config);
+        $driver = (string) ($data['db_driver'] ?? 'sqlite');
+        $port = trim((string) ($data['db_port'] ?? ''));
+        if ($port === '') {
+            $port = $driver === 'pgsql' ? '5432' : '3306';
+        }
+        $input = [
+            'driver' => $driver,
+            'sqlite_path' => trim((string) ($data['db_sqlite_path'] ?? '')),
+            'host' => trim((string) ($data['db_host'] ?? '')),
+            'port' => $port,
+            'database' => trim((string) ($data['db_database'] ?? '')),
+            'user' => trim((string) ($data['db_user'] ?? '')),
+            'password' => (string) ($data['db_password'] ?? ''),
+        ];
+        if ($input['password'] === '' && !empty($old['password'])) {
+            $input['password'] = (string) $old['password'];
+        }
+        if ($input['sqlite_path'] === '' && !empty($old['sqlite_path'])) {
+            $input['sqlite_path'] = (string) $old['sqlite_path'];
+        }
+        $result = (new Installer($this->rt->config))->testConnection($input);
+        $message = $this->rt->translations()->get($result['code'], $locale);
+        if ($result['detail'] !== '') {
+            $message .= ': ' . $result['detail'];
+        }
+        return $this->jsonResponse(['ok' => $result['ok'], 'message' => $message]);
     }
 
     public function settings(Request $request, Response $response): Response
@@ -1304,28 +1350,6 @@ class AdminController
         return $filename;
     }
 
-    private function writeBaseUrlToEnv(string $basePath): void
-    {
-        $envFile = $this->rt->config->root . '/.env';
-        $lines = is_file($envFile) ? file($envFile, FILE_IGNORE_NEW_LINES) : [];
-        if (!is_array($lines)) {
-            $lines = [];
-        }
-        $found = false;
-        foreach ($lines as $i => $line) {
-            if (strpos(trim((string) $line), 'BASE_URL=') === 0) {
-                $lines[$i] = 'BASE_URL=' . $basePath;
-                $found = true;
-            }
-        }
-        if (!$found) {
-            $lines[] = 'BASE_URL=' . $basePath;
-        }
-        file_put_contents($envFile, implode("\n", $lines) . "\n", LOCK_EX);
-        putenv('BASE_URL=' . $basePath);
-        $_ENV['BASE_URL'] = $basePath;
-    }
-
     public function settingsSave(Request $request, Response $response): Response
     {
         $data = (array) $request->getParsedBody();
@@ -1342,7 +1366,7 @@ class AdminController
                 if ($normalizedBase === '/') {
                     $normalizedBase = '';
                 }
-                $this->writeBaseUrlToEnv($normalizedBase);
+                $this->rt->config->setBaseUrl($normalizedBase);
             }
             if (array_key_exists('theme', $data)) {
                 $theme = (string) $data['theme'];

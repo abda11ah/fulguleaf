@@ -10,12 +10,13 @@
 :8080 {
 	encode zstd gzip
 	route {
-		# Static assets under optional BASE_URL sub-folder (path stripped).
-		handle_path {$BASE_URL}/assets/* {
-			root * /app/public/assets
+		# Static assets at the domain root (sub-folder base_url assets are
+		# served by index.php using config.json).
+		handle /assets/* {
+			root * /app/public
 			file_server
 		}
-		# Slim receives the unchanged URL and strips BASE_URL itself via setBasePath().
+		# Slim receives the URL and strips base_url from config.json via setBasePath().
 		root * /app/public
 		php_server {
 			worker {

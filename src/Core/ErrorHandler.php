@@ -40,7 +40,7 @@ class ErrorHandler
             }
             return $this->render($request, $message, $exception->status);
         }
-        error_log(Config::SITE_NAME . ' error: ' . $exception->getMessage() . ' in ' . $exception->getFile() . ':' . $exception->getLine());
+        error_log($this->rt->config->siteName() . ' error: ' . $exception->getMessage() . ' in ' . $exception->getFile() . ':' . $exception->getLine());
         $message = $this->rt->config->debug()
             ? $exception->getMessage()
             : 'An unexpected error occurred. Please try again later.';

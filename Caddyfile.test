@@ -16,8 +16,8 @@
 :8080 {
 	encode zstd gzip
 	route {
-		handle_path {$BASE_URL}/assets/* {
-			root * /app/public/assets
+		handle /assets/* {
+			root * /app/public
 			file_server
 		}
 		rewrite index.php

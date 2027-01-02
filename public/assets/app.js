@@ -222,6 +222,34 @@
     }
     syncDbDriver(false);
   }
+  var dbTestBtn = document.getElementById('db_test');
+  if (dbTestBtn) {
+    var dbTestResult = document.getElementById('db_test_result');
+    var testOkSvg = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="3" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+    var testBadSvg = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="3" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    dbTestBtn.addEventListener('click', function () {
+      var meta = document.querySelector('meta[name="csrf-token"]');
+      var body = new FormData();
+      ['db_driver', 'db_sqlite_path', 'db_host', 'db_port', 'db_database', 'db_user', 'db_password'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) body.append(id, el.value);
+      });
+      dbTestResult.innerHTML = '';
+      dbTestResult.textContent = '…';
+      fetch(dbTestBtn.dataset.testDbUrl, {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': meta ? meta.content : '' },
+        body: body
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        dbTestResult.innerHTML = data.ok ? testOkSvg : testBadSvg;
+        dbTestResult.appendChild(document.createTextNode(' ' + (data.message || '')));
+        dbTestResult.style.color = data.ok ? '#15803d' : '#dc2626';
+      }).catch(function () {
+        dbTestResult.innerHTML = testBadSvg + ' ' + (dbTestBtn.dataset.failText || 'Connection failed');
+        dbTestResult.style.color = '#dc2626';
+      });
+    });
+  }
 
   // Theme swatches: instant preview only, persisted when the settings form is saved.
   document.querySelectorAll('input[type="radio"][name="theme"]').forEach(function (input) {

@@ -9,7 +9,7 @@ use Pluxleaf\Services\Translations;
 
 /**
  * Fresh-install flow used by install.php (web). Validates the combined form,
- * writes storage/database.php, applies the per-engine SQL files, creates the
+ * writes config.json, applies the per-engine SQL files, creates the
  * initial admin account and writes the .install_done lock. There is no
  * automatic schema upgrade afterwards: schemas/schema.*.sql are the single
  * source for table definitions, applied only here.
@@ -94,6 +94,113 @@ class Installer
             } elseif ($driver === 'sqlite') {
                 $pdo->exec('PRAGMA foreign_keys = ON');
             }
+        }
+    }
+
+    /**
+     * Server prerequisites shown as a red/green checklist before installing.
+     *
+     * @return list<array{key: string, ok: bool, detail: string}>
+     */
+    public function prerequisites(): array
+    {
+        $exts = ['pdo', 'mbstring', 'dom'];
+        $missing = array_values(array_filter($exts, static fn(string $e): bool => !extension_loaded($e)));
+        $pdoDrivers = class_exists(\PDO::class) ? \PDO::getAvailableDrivers() : [];
+        $hasPdoDriver = array_intersect(['sqlite', 'mysql', 'pgsql'], $pdoDrivers) !== [];
+        $storage = $this->config->storageDir();
+        $storageOk = (is_dir($storage) && is_writable($storage))
+            || (!is_dir($storage) && is_dir(dirname($storage)) && is_writable(dirname($storage)));
+        $langDir = $this->config->langDir();
+        $free = @disk_free_space($this->config->root);
+        $freeBytes = is_float($free) || is_int($free) ? (float) $free : 0.0;
+        $minBytes = 20 * 1024 * 1024;
+        $vendorOk = is_file($this->config->root . '/vendor/autoload.php')
+            && class_exists(Database::class)
+            && class_exists(Settings::class);
+        return [
+            ['key' => 'prereq_php_version', 'ok' => PHP_VERSION_ID >= 80500, 'detail' => PHP_VERSION],
+            ['key' => 'prereq_extensions', 'ok' => $missing === [], 'detail' => $missing === [] ? implode(', ', $exts) : implode(', ', $missing)],
+            ['key' => 'prereq_pdo_drivers', 'ok' => $hasPdoDriver, 'detail' => implode(', ', $pdoDrivers)],
+            ['key' => 'prereq_vendor', 'ok' => $vendorOk, 'detail' => $vendorOk ? '' : 'vendor/autoload.php'],
+            ['key' => 'prereq_root_writable', 'ok' => is_writable($this->config->root), 'detail' => $this->config->root],
+            ['key' => 'prereq_storage_writable', 'ok' => $storageOk, 'detail' => $storage],
+            ['key' => 'prereq_lang_writable', 'ok' => is_dir($langDir) && is_writable($langDir), 'detail' => $langDir],
+            ['key' => 'prereq_disk_space', 'ok' => $freeBytes >= $minBytes, 'detail' => sprintf('%.1f MB / 20 MB', $freeBytes / 1048576)],
+        ];
+    }
+
+    /**
+     * Live database connectivity check (installer and admin settings test button).
+     * Never creates or drops tables; for a missing SQLite file it checks that
+     * the target directory is writable instead.
+     *
+     * @param array<string, mixed> $input
+     * @return array{ok: bool, code: string, detail: string}
+     */
+    public function testConnection(array $input): array
+    {
+        $driver = (string) ($input['driver'] ?? 'sqlite');
+        if (!in_array($driver, ['sqlite', 'mariadb', 'pgsql'], true)) {
+            return ['ok' => false, 'code' => 'invalid_driver', 'detail' => ''];
+        }
+        if ($driver === 'sqlite') {
+            $path = trim((string) ($input['sqlite_path'] ?? ''));
+            if ($path === '') {
+                $path = $this->config->defaultSqlitePath();
+            }
+            $dir = dirname($path);
+            if (is_file($path)) {
+                try {
+                    $pdo = new \PDO('sqlite:' . $path, null, null, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+                    $pdo->query('SELECT 1');
+                    return ['ok' => true, 'code' => 'db_test_ok', 'detail' => basename($path)];
+                } catch (\Throwable $e) {
+                    return ['ok' => false, 'code' => 'db_test_failed', 'detail' => $e->getMessage()];
+                }
+            }
+            if (!is_dir($dir)) {
+                return ['ok' => false, 'code' => 'db_test_dir_missing', 'detail' => $dir];
+            }
+            if (!is_writable($dir)) {
+                return ['ok' => false, 'code' => 'db_test_dir_not_writable', 'detail' => $dir];
+            }
+            return ['ok' => true, 'code' => 'db_test_ok_new', 'detail' => $path];
+        }
+        $host = trim((string) ($input['host'] ?? ''));
+        $portRaw = trim((string) ($input['port'] ?? ''));
+        $database = trim((string) ($input['database'] ?? ''));
+        $user = trim((string) ($input['user'] ?? ''));
+        $password = (string) ($input['password'] ?? '');
+        if ($host === '') {
+            return ['ok' => false, 'code' => 'host_required', 'detail' => ''];
+        }
+        if ($portRaw === '' || !ctype_digit($portRaw) || (int) $portRaw < 1 || (int) $portRaw > 65535) {
+            return ['ok' => false, 'code' => 'invalid_port', 'detail' => ''];
+        }
+        if ($database === '') {
+            return ['ok' => false, 'code' => 'database_name_required', 'detail' => ''];
+        }
+        if ($user === '') {
+            return ['ok' => false, 'code' => 'database_user_required', 'detail' => ''];
+        }
+        $dsn = $driver === 'pgsql'
+            ? "pgsql:host={$host};port={$portRaw};dbname={$database}"
+            : "mysql:host={$host};port={$portRaw};dbname={$database};charset=utf8mb4";
+        try {
+            $pdo = new \PDO($dsn, $user, $password, [
+                \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+                \PDO::ATTR_TIMEOUT => 3,
+            ]);
+            $pdo->query('SELECT 1');
+            $version = '';
+            try {
+                $version = (string) $pdo->getAttribute(\PDO::ATTR_SERVER_VERSION);
+            } catch (\Throwable) {
+            }
+            return ['ok' => true, 'code' => 'db_test_ok', 'detail' => $version];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'code' => 'db_test_failed', 'detail' => $e->getMessage()];
         }
     }
 
@@ -226,6 +333,7 @@ class Installer
         $settings = new Settings($db);
         $settings->set('theme', $v['theme']);
         if ($v['site_title'] !== '') {
+            $this->config->update(['site_name' => $v['site_title']]);
             $translations = Translations::create($this->config);
             foreach ($translations->locales() as $loc) {
                 $all = $translations->all($loc);
@@ -328,23 +436,6 @@ class Installer
 
     private function writeBaseUrl(string $basePath): void
     {
-        $envFile = $this->config->root . '/.env';
-        $lines = is_file($envFile) ? file($envFile, FILE_IGNORE_NEW_LINES) : [];
-        if (!is_array($lines)) {
-            $lines = [];
-        }
-        $found = false;
-        foreach ($lines as $i => $line) {
-            if (strpos(trim((string) $line), 'BASE_URL=') === 0) {
-                $lines[$i] = 'BASE_URL=' . $basePath;
-                $found = true;
-            }
-        }
-        if (!$found) {
-            $lines[] = 'BASE_URL=' . $basePath;
-        }
-        @file_put_contents($envFile, implode("\n", $lines) . "\n", LOCK_EX);
-        putenv('BASE_URL=' . $basePath);
-        $_ENV['BASE_URL'] = $basePath;
+        $this->config->setBaseUrl($basePath);
     }
 }
