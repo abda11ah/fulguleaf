@@ -71,9 +71,27 @@ $handleRequest = static function () use ($root): void {
             && strpos($assetPath, $assetsRoot . DIRECTORY_SEPARATOR) === 0
             && is_file($assetPath)
         ) {
-            $mime = @mime_content_type($assetPath) ?: 'application/octet-stream';
+            $ext = strtolower(pathinfo($assetPath, PATHINFO_EXTENSION));
+            $mimeMap = [
+                'css' => 'text/css; charset=utf-8',
+                'js' => 'text/javascript; charset=utf-8',
+                'json' => 'application/json; charset=utf-8',
+                'svg' => 'image/svg+xml',
+                'png' => 'image/png',
+                'jpg' => 'image/jpeg',
+                'jpeg' => 'image/jpeg',
+                'gif' => 'image/gif',
+                'webp' => 'image/webp',
+                'ico' => 'image/x-icon',
+                'woff' => 'font/woff',
+                'woff2' => 'font/woff2',
+                'ttf' => 'font/ttf',
+                'txt' => 'text/plain; charset=utf-8',
+            ];
+            $mime = $mimeMap[$ext] ?? (@mime_content_type($assetPath) ?: 'application/octet-stream');
             header('Content-Type: ' . $mime);
             header('Content-Length: ' . filesize($assetPath));
+            header('Cache-Control: public, max-age=3600');
             readfile($assetPath);
             return;
         }
@@ -81,8 +99,12 @@ $handleRequest = static function () use ($root): void {
     // In test mode, serve any existing project file directly (e.g.
     // GET /adminer.php serves adminer.php without passing through Slim).
     if ($config->isTest()) {
+        $sensitive = $relativePath === '/config.json'
+            || strpos($relativePath, '/storage/') === 0
+            || strpos($relativePath, '/vendor/') === 0
+            || strpos($relativePath, '/.') === 0;
         $candidate = $root . $relativePath;
-        if (is_file($candidate) && $candidate !== __FILE__) {
+        if (!$sensitive && is_file($candidate) && $candidate !== __FILE__) {
             try {
                 require $candidate;
             } finally {

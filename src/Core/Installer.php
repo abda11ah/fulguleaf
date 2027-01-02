@@ -160,7 +160,19 @@ class Installer
                 }
             }
             if (!is_dir($dir)) {
-                return ['ok' => false, 'code' => 'db_test_dir_missing', 'detail' => $dir];
+                // The installer creates missing directories recursively, so
+                // accept it when the nearest existing ancestor is writable.
+                $ancestor = $dir;
+                while ($ancestor !== '' && $ancestor !== '/' && $ancestor !== '.' && !is_dir($ancestor)) {
+                    $ancestor = dirname($ancestor);
+                }
+                if (!is_dir($ancestor)) {
+                    return ['ok' => false, 'code' => 'db_test_dir_missing', 'detail' => $dir];
+                }
+                if (!is_writable($ancestor)) {
+                    return ['ok' => false, 'code' => 'db_test_dir_not_writable', 'detail' => $dir];
+                }
+                return ['ok' => true, 'code' => 'db_test_ok_new', 'detail' => $path];
             }
             if (!is_writable($dir)) {
                 return ['ok' => false, 'code' => 'db_test_dir_not_writable', 'detail' => $dir];

@@ -92,9 +92,11 @@ The image is based on `dunglas/frankenphp:alpine` and runs the stock
 FrankenPHP command with `Caddyfile` (`/app/index.php` in worker mode with
 `watch /app/**/*.php`, so PHP edits reload workers). `Config($root)` reads
 `app_env` from `config.json` (no environment variables); with
-`"app_env": "test"` debug mode is on and any existing project file such as
-`GET /adminer.php` is served directly from `index.php`. `Caddyfile.test` (classic
-non-worker mode with Xdebug) remains available for manual
+`"app_env": "test"` debug mode is on and sub-folder project files are still
+reachable through the `index.php` test branch. Existing project PHP files such
+as `/adminer.php` are executed directly by Caddy (`php_server` `try_files
+{path} index.php`), which also routes all unknown SPA URLs to `index.php`.
+`Caddyfile.test` (classic non-worker mode with Xdebug) remains available for manual
 `frankenphp run --config /etc/frankenphp/Caddyfile.test --adapter caddyfile`.
 The worker entrypoint runs with
 `match *`. A single `index.php` supports both modes by detecting

@@ -15,10 +15,17 @@
 
 :8080 {
 	encode zstd gzip
+	root * /app/public
 	route {
 		handle /assets/* {
-			root * /app/public
 			file_server
+		}
+		@php {
+			path *.php
+		}
+		handle @php {
+			root * /app
+			php
 		}
 		rewrite index.php
 		php {

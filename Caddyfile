@@ -4,28 +4,34 @@
 			apc.enabled 1
 			opcache.validate_timestamps 0
 		}
+		worker {
+			file /app/index.php
+			# Development only: restart workers when PHP files change.
+			# Remove this line in production.
+			watch /app/**/*.php
+		}
 	}
 }
 
 :8080 {
 	encode zstd gzip
+	root * /app/public
 	route {
-		# Static assets at the domain root (sub-folder base_url assets are
-		# served by index.php using config.json).
 		handle /assets/* {
-			root * /app/public
 			file_server
 		}
-		# Slim receives the URL and strips base_url from config.json via setBasePath().
-		root * /app/public
-		php_server {
-			worker {
-				file /app/index.php
-				match *
-				# Development only: restart workers when PHP files change.
-				# Remove this line in production.
-				watch /app/**/*.php
-			}
+		# Existing project PHP files (adminer.php, install.php, index.php)
+		# resolve against /app; everything else is handled by Slim.
+		@php {
+			path *.php
+		}
+		handle @php {
+			root * /app
+			php
+		}
+		rewrite index.php
+		php {
+			root /app
 		}
 	}
 }
