@@ -71,7 +71,7 @@ class Settings
     /** @return array<string, string> */
     public function all(): array
     {
-        $rows = $this->db->fetchAll('SELECT * FROM settings');
+        $rows = $this->db->fetchAll('SELECT * FROM ' . $this->db->table('settings'));
         $out = self::DEFAULTS;
         foreach ($rows as $row) {
             if (is_string($row['key'] ?? null)) {
@@ -94,11 +94,11 @@ class Settings
     {
         $keyCol = $this->db->quoteIdentifier('key');
         $valueCol = $this->db->quoteIdentifier('value');
-        $updated = $this->db->execute("UPDATE settings SET {$valueCol} = ? WHERE {$keyCol} = ?", [$value, $key]);
+        $updated = $this->db->execute("UPDATE " . $this->db->table('settings') . " SET {$valueCol} = ? WHERE {$keyCol} = ?", [$value, $key]);
         if ($updated === 0) {
-            $exists = $this->db->fetchOne("SELECT * FROM settings WHERE {$keyCol} = ?", [$key]);
+            $exists = $this->db->fetchOne("SELECT * FROM " . $this->db->table('settings') . " WHERE {$keyCol} = ?", [$key]);
             if ($exists === null) {
-                $this->db->execute("INSERT INTO settings ({$keyCol}, {$valueCol}) VALUES (?, ?)", [$key, $value]);
+                $this->db->execute("INSERT INTO " . $this->db->table('settings') . " ({$keyCol}, {$valueCol}) VALUES (?, ?)", [$key, $value]);
             }
         }
     }

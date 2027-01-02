@@ -67,7 +67,7 @@ class Config
 
     public function langDir(): string
     {
-        return $this->pathFromEnv('LANG_DIR', 'lang');
+        return $this->pathFromEnv('LANG_DIR', 'src/Lang');
     }
 
     public function storageDir(): string
@@ -77,7 +77,7 @@ class Config
 
     public function templatesDir(): string
     {
-        return $this->root . '/templates';
+        return $this->root . '/src/Templates';
     }
 
     public function defaultSqlitePath(): string

@@ -134,26 +134,32 @@
         <option value="pgsql" <?= ($db['driver'] ?? '') === 'pgsql' ? 'selected' : '' ?>>PostgreSQL</option>
       </select>
     </div>
+    <div data-field data-db-for="sqlite"<?= ($db['driver'] ?? 'sqlite') === 'sqlite' ? '' : ' hidden' ?>>
+      <label for="db_sqlite_path"><?= e(t('sqlite_file_path')) ?></label>
+      <input id="db_sqlite_path" name="db_sqlite_path" value="<?= e($db['sqlite_path'] ?? '') ?>">
+    </div>
+    <div data-db-for="server"<?= ($db['driver'] ?? 'sqlite') === 'sqlite' ? ' hidden' : '' ?>>
     <div data-field>
-      <label for="db_host">Host</label>
+      <label for="db_host"><?= e(t('host')) ?></label>
       <input id="db_host" name="db_host" value="<?= e($db['host'] ?? '') ?>">
     </div>
     <div data-field>
-      <label for="db_port">Port</label>
-      <input id="db_port" name="db_port" value="<?= e($db['port'] ?? '3306') ?>">
+      <label for="db_port"><?= e(t('port')) ?></label>
+      <input id="db_port" name="db_port" type="number" min="1" max="65535" step="1" value="<?= e($db['port'] ?? (($db['driver'] ?? '') === 'pgsql' ? '5432' : '3306')) ?>">
     </div>
     <div data-field>
-      <label for="db_database">Database</label>
+      <label for="db_database"><?= e(t('database_name')) ?></label>
       <input id="db_database" name="db_database" value="<?= e($db['database'] ?? '') ?>">
     </div>
     <div data-field>
-      <label for="db_user">User</label>
+      <label for="db_user"><?= e(t('database_user')) ?></label>
       <input id="db_user" name="db_user" value="<?= e($db['user'] ?? '') ?>">
     </div>
     <div data-field>
-      <label for="db_password">Password (<?= $db_password_set ? e(t('secret_set')) : e(t('secret_unset')) ?>)</label>
+      <label for="db_password"><?= e(t('database_password')) ?> (<?= $db_password_set ? e(t('secret_set')) : e(t('secret_unset')) ?>)</label>
       <input id="db_password" name="db_password" type="password" autocomplete="new-password" value="">
       <span data-hint><?= e(t('secret_write_only_hint')) ?></span>
+    </div>
     </div>
   </fieldset>
   <button type="submit"><?= e(t('save')) ?></button>

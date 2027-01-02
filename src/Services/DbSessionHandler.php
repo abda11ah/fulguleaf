@@ -23,12 +23,12 @@ class DbSessionHandler implements SessionHandlerInterface, SessionIdInterface, S
     public function validateId(string $id): bool
     {
         try {
-            $row = $this->db->fetchOne('SELECT last_activity FROM sessions WHERE id = ?', [$id]);
+            $row = $this->db->fetchOne('SELECT last_activity FROM ' . $this->db->table('sessions') . ' WHERE id = ?', [$id]);
             if ($row === null) {
                 return false;
             }
             if ((int) $row['last_activity'] < time() - $this->gcMaxLifetime) {
-                $this->db->execute('DELETE FROM sessions WHERE id = ?', [$id]);
+                $this->db->execute('DELETE FROM ' . $this->db->table('sessions') . ' WHERE id = ?', [$id]);
                 return false;
             }
             return true;
@@ -42,12 +42,12 @@ class DbSessionHandler implements SessionHandlerInterface, SessionIdInterface, S
         try {
             $now = time();
             $updated = $this->db->execute(
-                'UPDATE sessions SET last_activity = ? WHERE id = ?',
+                'UPDATE ' . $this->db->table('sessions') . ' SET last_activity = ? WHERE id = ?',
                 [$now, $id]
             );
             if ($updated === 0) {
                 // MariaDB reports 0 affected rows when values are unchanged.
-                $exists = $this->db->fetchOne('SELECT id FROM sessions WHERE id = ?', [$id]);
+                $exists = $this->db->fetchOne('SELECT id FROM ' . $this->db->table('sessions') . ' WHERE id = ?', [$id]);
                 if ($exists === null) {
                     return $this->write($id, $data);
                 }
@@ -71,13 +71,13 @@ class DbSessionHandler implements SessionHandlerInterface, SessionIdInterface, S
     public function read(string $id): string|false
     {
         try {
-            $row = $this->db->fetchOne('SELECT data, last_activity FROM sessions WHERE id = ?', [$id]);
+            $row = $this->db->fetchOne('SELECT data, last_activity FROM ' . $this->db->table('sessions') . ' WHERE id = ?', [$id]);
             if ($row === null) {
                 return '';
             }
             if ((int) $row['last_activity'] < time() - $this->gcMaxLifetime) {
                 // Lazy retention: expire old rows on read.
-                $this->db->execute('DELETE FROM sessions WHERE id = ?', [$id]);
+                $this->db->execute('DELETE FROM ' . $this->db->table('sessions') . ' WHERE id = ?', [$id]);
                 return '';
             }
             return (string) $row['data'];
@@ -90,33 +90,33 @@ class DbSessionHandler implements SessionHandlerInterface, SessionIdInterface, S
     {
         $now = time();
         $updated = $this->db->execute(
-            'UPDATE sessions SET data = ?, last_activity = ? WHERE id = ?',
+            'UPDATE ' . $this->db->table('sessions') . ' SET data = ?, last_activity = ? WHERE id = ?',
             [$data, $now, $id]
         );
         if ($updated === 0) {
             // MariaDB reports 0 affected rows when data/timestamp are unchanged.
-            $exists = $this->db->fetchOne('SELECT id FROM sessions WHERE id = ?', [$id]);
+            $exists = $this->db->fetchOne('SELECT id FROM ' . $this->db->table('sessions') . ' WHERE id = ?', [$id]);
             if ($exists === null) {
                 $this->db->execute(
-                    'INSERT INTO sessions (id, data, last_activity) VALUES (?, ?, ?)',
+                    'INSERT INTO ' . $this->db->table('sessions') . ' (id, data, last_activity) VALUES (?, ?, ?)',
                     [$id, $data, $now]
                 );
             }
         }
         // Bounded retention: sweep expired session rows as sessions are written.
-        $this->db->execute('DELETE FROM sessions WHERE last_activity < ?', [$now - $this->gcMaxLifetime]);
+        $this->db->execute('DELETE FROM ' . $this->db->table('sessions') . ' WHERE last_activity < ?', [$now - $this->gcMaxLifetime]);
         return true;
     }
 
     public function destroy(string $id): bool
     {
-        $this->db->execute('DELETE FROM sessions WHERE id = ?', [$id]);
+        $this->db->execute('DELETE FROM ' . $this->db->table('sessions') . ' WHERE id = ?', [$id]);
         return true;
     }
 
     public function gc(int $max_lifetime): int|false
     {
         $cutoff = time() - max($max_lifetime, $this->gcMaxLifetime);
-        return $this->db->execute('DELETE FROM sessions WHERE last_activity < ?', [$cutoff]);
+        return $this->db->execute('DELETE FROM ' . $this->db->table('sessions') . ' WHERE last_activity < ?', [$cutoff]);
     }
 }

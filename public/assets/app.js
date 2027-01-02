@@ -202,6 +202,27 @@
     });
   });
 
+  // Database settings: mirror the installer — SQLite path only for SQLite,
+  // server fields for MariaDB/PostgreSQL, port defaults to 3306/5432 on change.
+  var dbDriver = document.getElementById('db_driver');
+  if (dbDriver) {
+    var dbPort = document.getElementById('db_port');
+    function syncDbDriver(updatePort) {
+      var v = dbDriver.value;
+      document.querySelectorAll('[data-db-for]').forEach(function (el) {
+        el.hidden = el.dataset.dbFor === 'sqlite' ? v !== 'sqlite' : v === 'sqlite';
+      });
+      if (updatePort && dbPort && !dbPort.dataset.touched) {
+        dbPort.value = v === 'pgsql' ? '5432' : '3306';
+      }
+    }
+    dbDriver.addEventListener('change', function () { syncDbDriver(true); });
+    if (dbPort) {
+      dbPort.addEventListener('input', function () { this.dataset.touched = '1'; });
+    }
+    syncDbDriver(false);
+  }
+
   // Theme swatches: instant preview only, persisted when the settings form is saved.
   document.querySelectorAll('input[type="radio"][name="theme"]').forEach(function (input) {
     input.addEventListener('change', function () {

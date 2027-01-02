@@ -16,30 +16,30 @@ class CategoryRepository
     /** @return array<string, mixed>|null */
     public function find(int $id): ?array
     {
-        return $this->db->fetchOne('SELECT * FROM categories WHERE id = ?', [$id]);
+        return $this->db->fetchOne('SELECT * FROM ' . $this->db->table('categories') . ' WHERE id = ?', [$id]);
     }
 
     /** @return array<string, mixed>|null */
     public function findBySlug(string $slug): ?array
     {
-        return $this->db->fetchOne('SELECT * FROM categories WHERE slug = ?', [$slug]);
+        return $this->db->fetchOne('SELECT * FROM ' . $this->db->table('categories') . ' WHERE slug = ?', [$slug]);
     }
 
     public function slugExists(string $slug, ?int $exceptId = null): bool
     {
         if ($exceptId === null) {
-            return $this->db->fetchOne('SELECT id FROM categories WHERE slug = ?', [$slug]) !== null;
+            return $this->db->fetchOne('SELECT id FROM ' . $this->db->table('categories') . ' WHERE slug = ?', [$slug]) !== null;
         }
-        return $this->db->fetchOne('SELECT id FROM categories WHERE slug = ? AND id <> ?', [$slug, $exceptId]) !== null;
+        return $this->db->fetchOne('SELECT id FROM ' . $this->db->table('categories') . ' WHERE slug = ? AND id <> ?', [$slug, $exceptId]) !== null;
     }
 
     /** @return list<array<string, mixed>> */
     public function all(): array
     {
         return $this->db->fetchAll(
-            'SELECT c.*, (SELECT COUNT(*) FROM categories ch WHERE ch.parent_id = c.id) AS child_count, '
-            . '(SELECT COUNT(*) FROM articles a WHERE a.category_id = c.id) AS article_count '
-            . 'FROM categories c ORDER BY LOWER(c.name)'
+            'SELECT c.*, (SELECT COUNT(*) FROM ' . $this->db->table('categories') . ' ch WHERE ch.parent_id = c.id) AS child_count, '
+            . '(SELECT COUNT(*) FROM ' . $this->db->table('articles') . ' a WHERE a.category_id = c.id) AS article_count '
+            . 'FROM ' . $this->db->table('categories') . ' c ORDER BY LOWER(c.name)'
         );
     }
 
@@ -47,9 +47,9 @@ class CategoryRepository
     public function children(?int $parentId): array
     {
         if ($parentId === null) {
-            return $this->db->fetchAll('SELECT * FROM categories WHERE parent_id IS NULL ORDER BY LOWER(name)');
+            return $this->db->fetchAll('SELECT * FROM ' . $this->db->table('categories') . ' WHERE parent_id IS NULL ORDER BY LOWER(name)');
         }
-        return $this->db->fetchAll('SELECT * FROM categories WHERE parent_id = ? ORDER BY LOWER(name)', [$parentId]);
+        return $this->db->fetchAll('SELECT * FROM ' . $this->db->table('categories') . ' WHERE parent_id = ? ORDER BY LOWER(name)', [$parentId]);
     }
 
     /** @return list<array<string, mixed>> */
@@ -80,7 +80,7 @@ class CategoryRepository
         }
         $like = '%' . $q . '%';
         return $this->db->fetchAll(
-            'SELECT * FROM categories WHERE name LIKE ? OR slug LIKE ? ORDER BY LOWER(name) LIMIT ?',
+            'SELECT * FROM ' . $this->db->table('categories') . ' WHERE name LIKE ? OR slug LIKE ? ORDER BY LOWER(name) LIMIT ?',
             [$like, $like, $limit]
         );
     }
@@ -88,7 +88,7 @@ class CategoryRepository
     /** @return list<int> */
     public function descendantIds(int $id): array
     {
-        $rows = $this->db->fetchAll('SELECT descendant_id FROM category_closure WHERE ancestor_id = ?', [$id]);
+        $rows = $this->db->fetchAll('SELECT descendant_id FROM ' . $this->db->table('category_closure') . ' WHERE ancestor_id = ?', [$id]);
         $ids = array_map(static fn (array $r): int => (int) $r['descendant_id'], $rows);
         if (!in_array($id, $ids, true)) {
             $ids[] = $id;
@@ -105,28 +105,28 @@ class CategoryRepository
         }
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $this->db->transaction(function () use ($ids, $placeholders): void {
-            $this->db->execute("UPDATE categories SET parent_id = NULL WHERE id IN ($placeholders)", $ids);
+            $this->db->execute("UPDATE " . $this->db->table('categories') . " SET parent_id = NULL WHERE id IN ($placeholders)", $ids);
             $this->db->execute(
-                "DELETE FROM category_closure WHERE descendant_id IN ($placeholders) OR ancestor_id IN ($placeholders)",
+                "DELETE FROM " . $this->db->table('category_closure') . " WHERE descendant_id IN ($placeholders) OR ancestor_id IN ($placeholders)",
                 array_merge($ids, $ids)
             );
-            $this->db->execute("DELETE FROM categories WHERE id IN ($placeholders)", $ids);
+            $this->db->execute("DELETE FROM " . $this->db->table('categories') . " WHERE id IN ($placeholders)", $ids);
         });
     }
 
     public function hasChildren(int $id): bool
     {
-        return $this->db->fetchOne('SELECT id FROM categories WHERE parent_id = ? LIMIT 1', [$id]) !== null;
+        return $this->db->fetchOne('SELECT id FROM ' . $this->db->table('categories') . ' WHERE parent_id = ? LIMIT 1', [$id]) !== null;
     }
 
     public function hasArticles(int $id): bool
     {
-        return $this->db->fetchOne('SELECT id FROM articles WHERE category_id = ? LIMIT 1', [$id]) !== null;
+        return $this->db->fetchOne('SELECT id FROM ' . $this->db->table('articles') . ' WHERE category_id = ? LIMIT 1', [$id]) !== null;
     }
 
     public function hasPages(int $id): bool
     {
-        return $this->db->fetchOne('SELECT id FROM pages WHERE category_id = ? LIMIT 1', [$id]) !== null;
+        return $this->db->fetchOne('SELECT id FROM ' . $this->db->table('pages') . ' WHERE category_id = ? LIMIT 1', [$id]) !== null;
     }
 
     public function create(string $name, string $slug, ?int $parentId): int
@@ -137,19 +137,19 @@ class CategoryRepository
             }
             $now = $this->db->nowForStorage();
             $this->db->execute(
-                'INSERT INTO categories (parent_id, name, slug, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+                'INSERT INTO ' . $this->db->table('categories') . ' (parent_id, name, slug, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
                 [$parentId, $name, $slug, $now, $now]
             );
             $id = $this->db->lastInsertId();
-            $this->db->execute('INSERT INTO category_closure (ancestor_id, descendant_id, depth) VALUES (?, ?, 0)', [$id, $id]);
+            $this->db->execute('INSERT INTO ' . $this->db->table('category_closure') . ' (ancestor_id, descendant_id, depth) VALUES (?, ?, 0)', [$id, $id]);
             if ($parentId !== null) {
                 $ancestors = $this->db->fetchAll(
-                    'SELECT ancestor_id, depth FROM category_closure WHERE descendant_id = ?',
+                    'SELECT ancestor_id, depth FROM ' . $this->db->table('category_closure') . ' WHERE descendant_id = ?',
                     [$parentId]
                 );
                 foreach ($ancestors as $a) {
                     $this->db->execute(
-                        'INSERT INTO category_closure (ancestor_id, descendant_id, depth) VALUES (?, ?, ?)',
+                        'INSERT INTO ' . $this->db->table('category_closure') . ' (ancestor_id, descendant_id, depth) VALUES (?, ?, ?)',
                         [(int) $a['ancestor_id'], $id, (int) $a['depth'] + 1]
                     );
                 }
@@ -167,7 +167,7 @@ class CategoryRepository
         $this->db->transaction(function () use ($id, $name, $slug, $parentId, $current): void {
             $now = $this->db->nowForStorage();
             $this->db->execute(
-                'UPDATE categories SET name = ?, slug = ?, updated_at = ? WHERE id = ?',
+                'UPDATE ' . $this->db->table('categories') . ' SET name = ?, slug = ?, updated_at = ? WHERE id = ?',
                 [$name, $slug, $now, $id]
             );
             $this->applyMove($current, $parentId);
@@ -178,7 +178,7 @@ class CategoryRepository
     public function isDescendant(int $candidate, int $ancestor): bool
     {
         return $this->db->fetchOne(
-            'SELECT 1 FROM category_closure WHERE ancestor_id = ? AND descendant_id = ?',
+            'SELECT 1 FROM ' . $this->db->table('category_closure') . ' WHERE ancestor_id = ? AND descendant_id = ?',
             [$ancestor, $candidate]
         ) !== null;
     }
@@ -216,7 +216,7 @@ class CategoryRepository
         if ((int) ($current['parent_id'] ?? 0) !== (int) ($newParentId ?? 0)) {
             $this->reparent($id, $newParentId);
             $this->db->execute(
-                'UPDATE categories SET parent_id = ?, updated_at = ? WHERE id = ?',
+                'UPDATE ' . $this->db->table('categories') . ' SET parent_id = ?, updated_at = ? WHERE id = ?',
                 [$newParentId, $this->db->nowForStorage(), $id]
             );
         }
@@ -226,7 +226,7 @@ class CategoryRepository
     {
         // Subtree ids (id plus descendants).
         $subtree = $this->db->fetchAll(
-            'SELECT descendant_id, depth FROM category_closure WHERE ancestor_id = ?',
+            'SELECT descendant_id, depth FROM ' . $this->db->table('category_closure') . ' WHERE ancestor_id = ?',
             [$id]
         );
         if ($subtree === []) {
@@ -236,14 +236,14 @@ class CategoryRepository
         $placeholders = implode(',', array_fill(0, count($subtreeIds), '?'));
         // Delete every closure link that reaches a subtree node from outside the subtree.
         $this->db->execute(
-            "DELETE FROM category_closure WHERE descendant_id IN ($placeholders) AND ancestor_id NOT IN ($placeholders)",
+            "DELETE FROM " . $this->db->table('category_closure') . " WHERE descendant_id IN ($placeholders) AND ancestor_id NOT IN ($placeholders)",
             array_merge($subtreeIds, $subtreeIds)
         );
         if ($newParentId === null) {
             return;
         }
         $newAncestors = $this->db->fetchAll(
-            'SELECT ancestor_id, depth FROM category_closure WHERE descendant_id = ?',
+            'SELECT ancestor_id, depth FROM ' . $this->db->table('category_closure') . ' WHERE descendant_id = ?',
             [$newParentId]
         );
         // depths within subtree relative to $id
@@ -254,7 +254,7 @@ class CategoryRepository
         foreach ($newAncestors as $a) {
             foreach ($subtreeIds as $desc) {
                 $this->db->execute(
-                    'INSERT INTO category_closure (ancestor_id, descendant_id, depth) VALUES (?, ?, ?)',
+                    'INSERT INTO ' . $this->db->table('category_closure') . ' (ancestor_id, descendant_id, depth) VALUES (?, ?, ?)',
                     [(int) $a['ancestor_id'], $desc, (int) $a['depth'] + 1 + ($depthInSubtree[$desc] ?? 0)]
                 );
             }
@@ -277,8 +277,8 @@ class CategoryRepository
             throw new ValidationException('Cannot delete a category that still has pages.', 'cannot_delete_category_pages');
         }
         $this->db->transaction(function () use ($id): void {
-            $this->db->execute('DELETE FROM category_closure WHERE descendant_id = ? OR ancestor_id = ?', [$id, $id]);
-            $this->db->execute('DELETE FROM categories WHERE id = ?', [$id]);
+            $this->db->execute('DELETE FROM ' . $this->db->table('category_closure') . ' WHERE descendant_id = ? OR ancestor_id = ?', [$id, $id]);
+            $this->db->execute('DELETE FROM ' . $this->db->table('categories') . ' WHERE id = ?', [$id]);
         });
     }
 
@@ -286,8 +286,8 @@ class CategoryRepository
     public function breadcrumbs(int $id): array
     {
         return $this->db->fetchAll(
-            'SELECT c.*, cl.depth FROM categories c '
-            . 'JOIN category_closure cl ON cl.ancestor_id = c.id '
+            'SELECT c.*, cl.depth FROM ' . $this->db->table('categories') . ' c '
+            . 'JOIN ' . $this->db->table('category_closure') . ' cl ON cl.ancestor_id = c.id '
             . 'WHERE cl.descendant_id = ? ORDER BY cl.depth DESC',
             [$id]
         );

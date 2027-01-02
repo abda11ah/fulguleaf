@@ -68,7 +68,7 @@ class Auth
         if ($id === null) {
             return null;
         }
-        return $this->db->fetchOne('SELECT id, username FROM users WHERE id = ?', [$id]);
+        return $this->db->fetchOne('SELECT id, username FROM ' . $this->db->table('users') . ' WHERE id = ?', [$id]);
     }
 
     /** @return array{maxAttempts: int, windowSeconds: int, lockSeconds: int} */
@@ -95,7 +95,7 @@ class Auth
         $throttle = $this->loginThrottle();
         $now = time();
         $row = $this->db->fetchOne(
-            'SELECT COUNT(*) AS c, MAX(attempted_at) AS latest FROM login_attempts '
+            'SELECT COUNT(*) AS c, MAX(attempted_at) AS latest FROM ' . $this->db->table('login_attempts') . ' '
             . 'WHERE (username = ? OR ip = ?) AND attempted_at >= ?',
             [$username, $ip, $now - $throttle['windowSeconds']]
         );
@@ -115,9 +115,9 @@ class Auth
         $windowStart = $now - $throttle['windowSeconds'];
         $retentionCutoff = $now - max($throttle['windowSeconds'], $throttle['lockSeconds']);
         // Bounded retention: prune login attempt rows older than the lockout window.
-        $this->db->execute('DELETE FROM login_attempts WHERE attempted_at < ?', [$retentionCutoff]);
+        $this->db->execute('DELETE FROM ' . $this->db->table('login_attempts') . ' WHERE attempted_at < ?', [$retentionCutoff]);
         $row = $this->db->fetchOne(
-            'SELECT COUNT(*) AS c, MAX(attempted_at) AS latest FROM login_attempts '
+            'SELECT COUNT(*) AS c, MAX(attempted_at) AS latest FROM ' . $this->db->table('login_attempts') . ' '
             . 'WHERE (username = ? OR ip = ?) AND attempted_at >= ?',
             [$username, $ip, $windowStart]
         );
@@ -129,17 +129,17 @@ class Auth
             }
             // Lock expired: the next try starts a fresh period with the
             // attempt window reset to zero.
-            $this->db->execute('DELETE FROM login_attempts WHERE username = ? OR ip = ?', [$username, $ip]);
+            $this->db->execute('DELETE FROM ' . $this->db->table('login_attempts') . ' WHERE username = ? OR ip = ?', [$username, $ip]);
         }
-        $user = $this->db->fetchOne('SELECT * FROM users WHERE username = ?', [$username]);
+        $user = $this->db->fetchOne('SELECT * FROM ' . $this->db->table('users') . ' WHERE username = ?', [$username]);
         if ($user === null || !password_verify($password, (string) $user['password_hash'])) {
             $this->db->execute(
-                'INSERT INTO login_attempts (username, ip, attempted_at) VALUES (?, ?, ?)',
+                'INSERT INTO ' . $this->db->table('login_attempts') . ' (username, ip, attempted_at) VALUES (?, ?, ?)',
                 [$username, $ip, $now]
             );
             return 'invalid';
         }
-        $this->db->execute('DELETE FROM login_attempts WHERE username = ? OR ip = ?', [$username, $ip]);
+        $this->db->execute('DELETE FROM ' . $this->db->table('login_attempts') . ' WHERE username = ? OR ip = ?', [$username, $ip]);
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);
         }
@@ -172,7 +172,7 @@ class Auth
 
     public function changePassword(int $userId, string $current, string $new, string $confirm): void
     {
-        $user = $this->db->fetchOne('SELECT * FROM users WHERE id = ?', [$userId]);
+        $user = $this->db->fetchOne('SELECT * FROM ' . $this->db->table('users') . ' WHERE id = ?', [$userId]);
         if ($user === null || !password_verify($current, (string) $user['password_hash'])) {
             throw new ValidationException('Current password is incorrect.', 'current_password_incorrect');
         }
@@ -183,6 +183,6 @@ class Auth
             throw new ValidationException('New password and confirmation do not match.', 'new_password_mismatch');
         }
         $hash = password_hash($new, PASSWORD_DEFAULT);
-        $this->db->execute('UPDATE users SET password_hash = ? WHERE id = ?', [$hash, $userId]);
+        $this->db->execute('UPDATE ' . $this->db->table('users') . ' SET password_hash = ? WHERE id = ?', [$hash, $userId]);
     }
 }

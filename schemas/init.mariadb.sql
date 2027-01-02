@@ -8,7 +8,7 @@ INSERT INTO settings (`key`, `value`) VALUES
 ('login_captcha_enabled', '0'),
 ('header_html', ''),
 ('footer_html', ''),
-('logo_filename', ''),
+('logo_filename', 'logo.png'),
 ('sitemap_in_menu', '1'),
 ('downloads_in_menu', '1');
 

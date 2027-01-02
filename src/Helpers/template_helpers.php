@@ -22,6 +22,11 @@ function base_path(): string
     return \Pluxleaf\Helpers\base_path();
 }
 
+function full_base_url(): string
+{
+    return \Pluxleaf\Helpers\full_base_url();
+}
+
 function url(string $path): string
 {
     return \Pluxleaf\Helpers\url($path);

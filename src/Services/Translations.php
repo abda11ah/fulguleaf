@@ -42,7 +42,7 @@ class Translations
 
     /**
      * Locales are autodetected from the language files present in langDir
-     * (e.g. lang/fr_FR.php, lang/en_US.php, lang/de_DE.php →
+     * (e.g. src/Lang/fr_FR.php, src/Lang/en_US.php, src/Lang/de_DE.php →
      * ['de_DE', 'en_US', 'fr_FR']). Short language codes (?lang=fr) resolve
      * against the installed prefixes dynamically.
      *

@@ -274,11 +274,11 @@ class AdminController
     {
         $db = $this->rt->db();
         $counts = [
-            'categories' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM categories')['c'] ?? 0),
-            'articles' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM articles')['c'] ?? 0),
-            'pages' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM pages')['c'] ?? 0),
-            'downloads' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM downloads')['c'] ?? 0),
-            'comments' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM comments')['c'] ?? 0),
+            'categories' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM ' . $db->table('categories'))['c'] ?? 0),
+            'articles' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM ' . $db->table('articles'))['c'] ?? 0),
+            'pages' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM ' . $db->table('pages'))['c'] ?? 0),
+            'downloads' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM ' . $db->table('downloads'))['c'] ?? 0),
+            'comments' => (int) ($db->fetchOne('SELECT COUNT(*) AS c FROM ' . $db->table('comments'))['c'] ?? 0),
         ];
         $diskFree = @disk_free_space($this->rt->config->root);
         $system = [

@@ -19,42 +19,31 @@ category hierarchy with a hCaptcha-protected public comment form.
 
 ```bash
 composer install
-php bin/db-init.php sqlite
 ```
 
-`bin/db-init.php` applies `config/schema.sqlite.sql` and `config/init.sqlite.sql`, creates
-`storage/database.sqlite` and `storage/database.php` (mode `0600` in a `0700`
-directory). Default seed data creates the admin user `admin` / `admin123`, the
-`fr_FR`, `en_US` and `ar_MA` language files, sample categories and articles, and default
-settings. Re-running `php bin/db-init.php sqlite` on an existing database is
-refused unless `--force` is given (which reinitialises it).
+Then open `install.php` in your browser (e.g. `http://127.0.0.1:8088/install.php`
+with Docker). The single-page installer (oat default theme) collects in fieldsets:
+the database engine (SQLite by default, or MariaDB/PostgreSQL with host, port,
+database, user and password) plus an optional table prefix (`db_prefix`, e.g.
+`pl_`) so Pluxleaf can share one database with another project, the initial
+admin account, site title, theme and optional `base_url` sub-folder. If tables
+with the chosen prefix already exist, a confirmation dialog offers to overwrite
+all data, continue without (re)installing the tables, or cancel. One
+server-side validator checks everything at
+once; passwords have no length/complexity rules. On success it writes
+`storage/database.php` (mode `0600` in a `0700` directory), applies
+`schemas/schema.*.sql` + `schemas/init.*.sql`, creates your admin user, writes
+`.install_done` (project root, next to `index.php`) and redirects to the homepage. There is no automatic
+schema upgrade afterwards: future table/column changes are applied manually
+from the SQL files. Once `.install_done` exists, `install.php` redirects to the
+site and `index.php` redirects to the installer only while it is missing.
 
-### MariaDB
+### MariaDB / PostgreSQL
 
-Create a database and user, set the connection fields in `storage/database.php`
-(or from the admin Settings page), then apply the MariaDB scripts:
-
-```bash
-mysql -u pluxleaf -p pluxleaf < config/schema.mariadb.sql
-mysql -u pluxleaf -p pluxleaf < config/init.mariadb.sql
-```
-
-Or run `php bin/db-init.php mariadb` after filling `storage/database.php`.
+Create the database and user first, then choose MariaDB (port `3306`) or
+PostgreSQL (port `5432`) in the installer and fill in the connection fields.
 Switching back to SQLite is always possible by editing `storage/database.php`
-(restore `'driver' => 'sqlite'`) even when MariaDB is unreachable.
-
-### PostgreSQL
-
-Create a database and user, set the connection fields in `storage/database.php`
-(`'driver' => 'pgsql'`, port default `5432`; or via the admin Settings page),
-then apply the PostgreSQL scripts:
-
-```bash
-psql -U pluxleaf -d pluxleaf < config/schema.psql.sql
-psql -U pluxleaf -d pluxleaf < config/init.psql.sql
-```
-
-Or run `php bin/db-init.php pgsql` after filling `storage/database.php`.
+(restore `'driver' => 'sqlite'`) even when the server is unreachable.
 
 All three engines store timestamps as BIGINT Unix seconds; ISO 8601 exists
 only as an application-layer representation (display, sitemap, API output).
@@ -116,7 +105,7 @@ docker run -d --name dockge --restart unless-stopped -p 5001:5001 \
 ```
 
 Click **Restart** in the stack view after changing `docker-compose.yml` or
-rebuilding the image; `storage/` and `lang/` persist across restarts.
+rebuilding the image; `storage/` and `src/Lang/` persist across restarts.
 
 ## Features
 
@@ -131,9 +120,9 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
 - **Comments**: validation, server-side CAPTCHA verification (hCaptcha by
   default, `test` provider only when `APP_ENV=test`), fail-closed when
   unconfigured or the verification call fails.
-- **i18n**: available languages are autodetected from `lang/*.php` files (the
-  shipped files are `lang/fr_FR.php`, `lang/en_US.php` and `lang/ar_MA.php`;
-  adding e.g. `lang/de_DE.php` makes German available automatically, and
+- **i18n**: available languages are autodetected from `src/Lang/*.php` files (the
+  shipped files are `src/Lang/fr_FR.php`, `src/Lang/en_US.php` and `src/Lang/ar_MA.php`;
+  adding e.g. `src/Lang/de_DE.php` makes German available automatically, and
   legacy short codes such as `?lang=fr` keep working as aliases). Each language file is
   editable from the admin panel, served through APCu when enabled (versioned keys so
   saves never stay stale) or plain PHP loading with OPcache otherwise, with
@@ -145,7 +134,7 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
   `pages`/`downloads` tables, article `in_menu`/`published_at` columns, page
   `category_id` column and new
   default settings to existing SQLite/MariaDB/PostgreSQL databases; fresh installs still
-  use the per-engine `config/schema.*.sql` and `config/init.*.sql` files.
+  use the per-engine `schemas/schema.*.sql` and `schemas/init.*.sql` files.
 - **Security**: authenticated admin routes, CSRF tokens on admin mutations,
   session ID regeneration, idle and absolute (24 h) expiration,
   `password_hash(PASSWORD_DEFAULT)`, login throttling (5 failures / 15 min lock),
@@ -159,7 +148,7 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
 
 - `index.php` — front controller / FrankenPHP worker entry
 - `src/` — Slim app, controllers, repositories, services, sanitizer, captcha
-- `templates/` — public and admin PHP templates
+- `src/Templates/` — public and admin PHP templates
 - `public/assets/` — vendored `mu.min.js`, `mu-setup.js`, `oat.min.css/.js`,
   `trix.js/.css`, plus `app.css` (theme/layout), `app.js` (live theme preview,
   dynamic language dropdowns, minimal submenu handling, native-navigation guard),
@@ -167,8 +156,8 @@ rebuilding the image; `storage/` and `lang/` persist across restarts.
   `trix-custom.js` (Trix toolbar/source/image/alignment customizations loaded only
   on editor pages), `oat-table.min.css` (oat-table extension CSS) and
   `oat-table-admin.js` (admin select-all/delete-all behavior)
-- `config/` — SQL schema/seed scripts per engine (`schema.*.sql` / `init.*.sql` for SQLite, MariaDB and PostgreSQL; timestamps are BIGINT Unix seconds everywhere)
-- `lang/` — editable language files
+- `schemas/` — SQL schema/seed scripts per engine (`schema.*.sql` / `init.*.sql` for SQLite, MariaDB and PostgreSQL; timestamps are BIGINT Unix seconds everywhere)
+- `src/Lang/` — editable language files
 - `storage/` — runtime database/config/secrets/uploads/downloads (git-ignored, owner-only)
 - `docker-compose.yml` (with inline Dockerfile build), `Caddyfile` — FrankenPHP deployment
 

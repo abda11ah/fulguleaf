@@ -575,7 +575,7 @@ html[data-theme="mono"] {
 }
 
 .site-logo {
-  height: 2.25rem;
+  height: 5rem;
   width: auto;
   display: block;
 }
@@ -1507,7 +1507,7 @@ ot-upload button.ghost {
   margin: 0;
 }
 
-.dashboard-lines > div {
+.dashboard-lines>div {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
@@ -1515,7 +1515,7 @@ ot-upload button.ghost {
   border-bottom: 1px solid var(--border);
 }
 
-.dashboard-lines > div:last-child {
+.dashboard-lines>div:last-child {
   border-bottom: 0;
 }
 

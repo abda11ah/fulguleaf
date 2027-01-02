@@ -111,12 +111,12 @@ function url(string $path): string
 function valid_origin(mixed $origin): string
 {
     $origin = is_string($origin) ? trim($origin) : '';
-    if ($origin === '' || $origin[0] !== '/' || strpos($origin, '//') === 0
+    if ($origin === '' || $origin === '/' || $origin[0] !== '/' || strpos($origin, '//') === 0
         || strpos($origin, '://') !== false || strpos($origin, '..') !== false
         || strpos($origin, "\0") !== false) {
         return '';
     }
-    return $origin;
+    return rtrim($origin, '/');
 }
 
 /** Remove BASE_URL prefix from a request path (for route comparisons). */

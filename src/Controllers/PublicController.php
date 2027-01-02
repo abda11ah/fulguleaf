@@ -249,13 +249,15 @@ class PublicController
         $filename = basename(trim($this->rt->settings()->get('logo_filename', '')));
         $path = $this->rt->config->uploadsDir() . '/' . $filename;
         if ($filename === '' || !is_file($path)) {
-            $fallback = $this->rt->config->root . '/public/assets/favicon.svg';
+            // 'logo.png' is the bundled default seeded by schemas/init.*.sql.
+            $isDefaultLogo = $filename === 'logo.png';
+            $fallback = $this->rt->config->root . '/public/assets/' . ($isDefaultLogo ? 'logo.png' : 'favicon.svg');
             if (!is_file($fallback)) {
                 throw new NotFoundException('Logo not found.', 'logo_not_found');
             }
             $res = new SlimResponse();
             $res->getBody()->write((string) file_get_contents($fallback));
-            return $res->withHeader('Content-Type', 'image/svg+xml');
+            return $res->withHeader('Content-Type', $isDefaultLogo ? 'image/png' : 'image/svg+xml');
         }
         $info = @getimagesize($path);
         $mime = is_array($info) && isset($info['mime']) ? (string) $info['mime'] : 'application/octet-stream';

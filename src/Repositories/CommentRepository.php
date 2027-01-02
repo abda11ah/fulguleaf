@@ -15,7 +15,7 @@ class CommentRepository
     public function forArticle(int $articleId): array
     {
         return $this->db->fetchAll(
-            'SELECT * FROM comments WHERE article_id = ? ORDER BY created_at ASC, id ASC',
+            'SELECT * FROM ' . $this->db->table('comments') . ' WHERE article_id = ? ORDER BY created_at ASC, id ASC',
             [$articleId]
         );
     }
@@ -24,7 +24,7 @@ class CommentRepository
     {
         $now = $this->db->nowForStorage();
         $this->db->execute(
-            'INSERT INTO comments (article_id, author_name, author_email, body, created_at) VALUES (?, ?, ?, ?, ?)',
+            'INSERT INTO ' . $this->db->table('comments') . ' (article_id, author_name, author_email, body, created_at) VALUES (?, ?, ?, ?, ?)',
             [$articleId, $authorName, $email, $body, $now]
         );
         return $this->db->lastInsertId();

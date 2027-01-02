@@ -63,6 +63,12 @@ $handleRequest = static function () use ($root): void {
             return;
         }
     }
+    // Not installed yet: send everything to the installer.
+    if (!is_file($root . '/.install_done')) {
+        $base = getenv('BASE_URL') ?: '';
+        header('Location: ' . $base . '/install.php', true, 303);
+        return;
+    }
     // A fresh app/runtime per request keeps worker-mode requests independent.
     try {
         $app = AppFactory::create($root);

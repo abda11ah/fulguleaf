@@ -17,29 +17,29 @@ class PageRepository
     /** @return array<string, mixed>|null */
     public function find(int $id): ?array
     {
-        return $this->db->fetchOne('SELECT * FROM pages WHERE id = ?', [$id]);
+        return $this->db->fetchOne('SELECT * FROM ' . $this->db->table('pages') . ' WHERE id = ?', [$id]);
     }
 
     /** @return array<string, mixed>|null */
     public function findBySlug(string $slug): ?array
     {
-        return $this->db->fetchOne('SELECT * FROM pages WHERE slug = ?', [$slug]);
+        return $this->db->fetchOne('SELECT * FROM ' . $this->db->table('pages') . ' WHERE slug = ?', [$slug]);
     }
 
     public function slugExists(string $slug, ?int $exceptId = null): bool
     {
         if ($exceptId === null) {
-            return $this->db->fetchOne('SELECT id FROM pages WHERE slug = ?', [$slug]) !== null;
+            return $this->db->fetchOne('SELECT id FROM ' . $this->db->table('pages') . ' WHERE slug = ?', [$slug]) !== null;
         }
-        return $this->db->fetchOne('SELECT id FROM pages WHERE slug = ? AND id <> ?', [$slug, $exceptId]) !== null;
+        return $this->db->fetchOne('SELECT id FROM ' . $this->db->table('pages') . ' WHERE slug = ? AND id <> ?', [$slug, $exceptId]) !== null;
     }
 
     /** @return list<array<string, mixed>> */
     public function all(): array
     {
         return $this->db->fetchAll(
-            'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM pages p '
-            . 'LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.title'
+            'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM ' . $this->db->table('pages') . ' p '
+            . 'LEFT JOIN ' . $this->db->table('categories') . ' c ON c.id = p.category_id ORDER BY p.title'
         );
     }
 
@@ -52,7 +52,7 @@ class PageRepository
     public function titlesByCategory(): array
     {
         $grouped = [];
-        $rows = $this->db->fetchAll('SELECT id, title, category_id FROM pages ORDER BY LOWER(title)');
+        $rows = $this->db->fetchAll('SELECT id, title, category_id FROM ' . $this->db->table('pages') . ' ORDER BY LOWER(title)');
         foreach ($rows as $row) {
             $grouped[(int) ($row['category_id'] ?? 0)][] = ['id' => (int) $row['id'], 'title' => (string) $row['title']];
         }
@@ -67,11 +67,11 @@ class PageRepository
                 throw new NotFoundException('Page not found.', 'page_not_found');
             }
             if ($categoryId !== null
-                && $this->db->fetchOne('SELECT id FROM categories WHERE id = ?', [$categoryId]) === null) {
+                && $this->db->fetchOne('SELECT id FROM ' . $this->db->table('categories') . ' WHERE id = ?', [$categoryId]) === null) {
                 throw new ValidationException('Category does not exist.', 'category_does_not_exist');
             }
             $this->db->execute(
-                'UPDATE pages SET category_id = ?, updated_at = ? WHERE id = ?',
+                'UPDATE ' . $this->db->table('pages') . ' SET category_id = ?, updated_at = ? WHERE id = ?',
                 [$categoryId, $this->db->nowForStorage(), $id]
             );
         });
@@ -81,8 +81,8 @@ class PageRepository
     public function inMenu(): array
     {
         return $this->db->fetchAll(
-            'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM pages p '
-            . 'LEFT JOIN categories c ON c.id = p.category_id WHERE p.in_menu = 1 ORDER BY p.title'
+            'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM ' . $this->db->table('pages') . ' p '
+            . 'LEFT JOIN ' . $this->db->table('categories') . ' c ON c.id = p.category_id WHERE p.in_menu = 1 ORDER BY p.title'
         );
     }
 
@@ -90,8 +90,8 @@ class PageRepository
     public function byCategory(int $categoryId): array
     {
         return $this->db->fetchAll(
-            'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM pages p '
-            . 'LEFT JOIN categories c ON c.id = p.category_id WHERE p.category_id = ? ORDER BY p.title',
+            'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM ' . $this->db->table('pages') . ' p '
+            . 'LEFT JOIN ' . $this->db->table('categories') . ' c ON c.id = p.category_id WHERE p.category_id = ? ORDER BY p.title',
             [$categoryId]
         );
     }
@@ -105,7 +105,7 @@ class PageRepository
         }
         $placeholders = implode(',', array_fill(0, count($categoryIds), '?'));
         return $this->db->fetchAll(
-            "SELECT * FROM pages WHERE category_id IN ($placeholders) ORDER BY id",
+            "SELECT * FROM " . $this->db->table('pages') . " WHERE category_id IN ($placeholders) ORDER BY id",
             $categoryIds
         );
     }
@@ -117,15 +117,15 @@ class PageRepository
         $orderBy = TableSort::orderBy('pages', $sort, $dir);
         if ($q === '') {
             return $this->db->fetchAll(
-                'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM pages p '
-                . 'LEFT JOIN categories c ON c.id = p.category_id ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?',
+                'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM ' . $this->db->table('pages') . ' p '
+                . 'LEFT JOIN ' . $this->db->table('categories') . ' c ON c.id = p.category_id ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?',
                 [$limit, $offset]
             );
         }
         $like = '%' . $q . '%';
         return $this->db->fetchAll(
-            'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM pages p '
-            . 'LEFT JOIN categories c ON c.id = p.category_id '
+            'SELECT p.*, c.name AS category_name, c.slug AS category_slug FROM ' . $this->db->table('pages') . ' p '
+            . 'LEFT JOIN ' . $this->db->table('categories') . ' c ON c.id = p.category_id '
             . 'WHERE p.title LIKE ? OR p.slug LIKE ? OR p.body_html LIKE ? ORDER BY ' . $orderBy . ' LIMIT ? OFFSET ?',
             [$like, $like, $like, $limit, $offset]
         );
@@ -135,11 +135,11 @@ class PageRepository
     {
         $q = trim((string) $q);
         if ($q === '') {
-            return (int) ($this->db->fetchOne('SELECT COUNT(*) AS c FROM pages')['c'] ?? 0);
+            return (int) ($this->db->fetchOne('SELECT COUNT(*) AS c FROM ' . $this->db->table('pages'))['c'] ?? 0);
         }
         $like = '%' . $q . '%';
         return (int) ($this->db->fetchOne(
-            'SELECT COUNT(*) AS c FROM pages WHERE title LIKE ? OR slug LIKE ? OR body_html LIKE ?',
+            'SELECT COUNT(*) AS c FROM ' . $this->db->table('pages') . ' WHERE title LIKE ? OR slug LIKE ? OR body_html LIKE ?',
             [$like, $like, $like]
         )['c'] ?? 0);
     }
@@ -153,7 +153,7 @@ class PageRepository
         }
         $like = '%' . $q . '%';
         return $this->db->fetchAll(
-            'SELECT * FROM pages WHERE title LIKE ? OR slug LIKE ? OR body_html LIKE ? ORDER BY title LIMIT ?',
+            'SELECT * FROM ' . $this->db->table('pages') . ' WHERE title LIKE ? OR slug LIKE ? OR body_html LIKE ? ORDER BY title LIMIT ?',
             [$like, $like, $like, $limit]
         );
     }
@@ -162,7 +162,7 @@ class PageRepository
     {
         $now = $this->db->nowForStorage();
         $this->db->execute(
-            'INSERT INTO pages (category_id, title, slug, body_html, in_menu, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO ' . $this->db->table('pages') . ' (category_id, title, slug, body_html, in_menu, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [$categoryId, $title, $slug, $bodyHtml, $inMenu ? 1 : 0, $now, $now]
         );
         return $this->db->lastInsertId();
@@ -172,13 +172,13 @@ class PageRepository
     {
         $now = $this->db->nowForStorage();
         $this->db->execute(
-            'UPDATE pages SET category_id = ?, title = ?, slug = ?, body_html = ?, in_menu = ?, updated_at = ? WHERE id = ?',
+            'UPDATE ' . $this->db->table('pages') . ' SET category_id = ?, title = ?, slug = ?, body_html = ?, in_menu = ?, updated_at = ? WHERE id = ?',
             [$categoryId, $title, $slug, $bodyHtml, $inMenu ? 1 : 0, $now, $id]
         );
     }
 
     public function delete(int $id): void
     {
-        $this->db->execute('DELETE FROM pages WHERE id = ?', [$id]);
+        $this->db->execute('DELETE FROM ' . $this->db->table('pages') . ' WHERE id = ?', [$id]);
     }
 }
