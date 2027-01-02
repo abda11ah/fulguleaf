@@ -8,9 +8,10 @@ use Pluxleaf\Core\Database;
 class Settings
 {
     public const DEFAULTS = [
+        'site_title' => '',
         'theme' => 'default',
         'captcha_provider' => '',
-        'captcha_site_key' => '',
+        'captcha_params' => '{}',
         'login_captcha_enabled' => '0',
         'header_html' => '',
         'footer_html' => '',
@@ -101,6 +102,11 @@ class Settings
                 $this->db->execute("INSERT INTO " . $this->db->table('settings') . " ({$keyCol}, {$valueCol}) VALUES (?, ?)", [$key, $value]);
             }
         }
+    }
+
+    public function delete(string $key): void
+    {
+        $this->db->execute('DELETE FROM ' . $this->db->table('settings') . ' WHERE ' . $this->db->quoteIdentifier('key') . ' = ?', [$key]);
     }
 
     /** @return list<string> */

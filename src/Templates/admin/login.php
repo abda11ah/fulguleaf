@@ -22,15 +22,7 @@
       <input id="password" name="password" type="password" required autocomplete="current-password">
     </div>
     <?php if (\Pluxleaf\Services\Settings::bool((string) ($settings['login_captcha_enabled'] ?? '0'))): ?>
-      <?php if (($settings['captcha_provider'] ?? '') === 'hcaptcha' && !empty($settings['captcha_site_key'])): ?>
-        <div class="h-captcha" data-sitekey="<?= e($settings['captcha_site_key']) ?>"></div>
-        <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
-      <?php elseif (($settings['captcha_provider'] ?? '') === 'test'): ?>
-        <div data-field>
-          <label for="h-captcha-response">CAPTCHA test token</label>
-          <input id="h-captcha-response" name="h-captcha-response" autocomplete="off">
-        </div>
-      <?php endif; ?>
+      <?= $captcha_widget ?? '' ?>
     <?php endif; ?>
     <button type="submit"><?= e(t('login')) ?></button>
   </form>

@@ -28,6 +28,10 @@
   <fieldset>
     <legend><?= e(t('general')) ?></legend>
     <div data-field>
+      <label for="site_title"><?= e(t('title')) ?></label>
+      <input id="site_title" name="site_title" value="<?= e($settings['site_title'] ?? '') ?>" autocomplete="off">
+    </div>
+    <div data-field>
       <label for="base_url"><?= e(t('base_url')) ?></label>
       <input id="base_url" name="base_url" value="<?= e($base_url ?? '') ?>" autocomplete="off">
       <span data-hint><?= e(t('base_url_hint')) ?></span>
@@ -222,23 +226,19 @@
     <div data-field>
       <label for="captcha_provider"><?= e(t('captcha_provider')) ?></label>
       <select id="captcha_provider" name="captcha_provider">
-        <?php foreach (['' => 'none', 'hcaptcha' => 'hCaptcha', 'test' => 'test (test mode only)'] as $val => $label): ?>
+        <option value="" <?= ($settings['captcha_provider'] ?? '') === '' ? 'selected' : '' ?>>none</option>
+        <?php foreach (($captcha_providers ?? []) as $val => $label): ?>
           <option value="<?= e($val) ?>" <?= ($settings['captcha_provider'] ?? '') === $val ? 'selected' : '' ?>><?= e($label) ?></option>
         <?php endforeach; ?>
       </select>
     </div>
-    <div data-field>
-      <label for="captcha_site_key"><?= e(t('captcha_site_key')) ?></label>
-      <input id="captcha_site_key" name="captcha_site_key" value="<?= e($settings['captcha_site_key'] ?? '') ?>">
+    <div id="captcha-fields" data-captcha-fields-url="<?= e(base_path()) ?>/admin/settings/captcha-fields?lang=<?= e(current_locale()) ?>">
+      <?php include __DIR__ . '/_captcha_fields.php'; ?>
     </div>
-    <div data-field>
-      <label for="captcha_secret"><?= e(t('captcha_secret')) ?> (<?= $captcha_secret_set ? e(t('secret_set')) : e(t('secret_unset')) ?>)</label>
-      <input id="captcha_secret" name="captcha_secret" type="password" autocomplete="new-password" value="">
-      <span data-hint><?= e(t('secret_write_only_hint')) ?></span>
-    </div>
+    <?php $captchaProviderActive = trim((string) ($settings['captcha_provider'] ?? '')) !== ''; ?>
     <input type="hidden" name="login_captcha_enabled" value="0">
     <div data-field>
-      <label><input type="checkbox" role="switch" name="login_captcha_enabled" value="1" <?= \Pluxleaf\Services\Settings::bool((string) ($settings['login_captcha_enabled'] ?? '0')) ? 'checked' : '' ?>> <?= e(t('login_captcha_enabled')) ?></label>
+      <label><input type="checkbox" role="switch" id="login_captcha_enabled" name="login_captcha_enabled" value="1" <?= ($captchaProviderActive && \Pluxleaf\Services\Settings::bool((string) ($settings['login_captcha_enabled'] ?? '0'))) ? 'checked' : '' ?> <?= $captchaProviderActive ? '' : 'disabled' ?>> <?= e(t('login_captcha_enabled')) ?></label>
     </div>
   </fieldset>
   <button type="submit"><?= e(t('save')) ?></button>

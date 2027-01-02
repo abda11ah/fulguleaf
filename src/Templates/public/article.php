@@ -52,15 +52,7 @@
         <label for="body"><?= e(t('comment')) ?></label>
         <textarea id="body" name="body" required maxlength="5000"><?= e($comment_old['body'] ?? '') ?></textarea>
       </div>
-      <?php if (($captcha_provider ?? '') === 'hcaptcha' && !empty($captcha_site_key)): ?>
-        <div class="h-captcha" data-sitekey="<?= e($captcha_site_key) ?>"></div>
-        <script src="https://js.hcaptcha.com/1/api.js" async defer mu-disabled></script>
-      <?php elseif (($captcha_provider ?? '') === 'test'): ?>
-        <div data-field>
-          <label for="h-captcha-response">CAPTCHA test token</label>
-          <input id="h-captcha-response" name="h-captcha-response" autocomplete="off">
-        </div>
-      <?php endif; ?>
+      <?= $captcha_widget ?? '' ?>
       <button type="submit"><?= e(t('submit')) ?></button>
     </form>
   </section>

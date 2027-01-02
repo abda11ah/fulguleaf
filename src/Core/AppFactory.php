@@ -35,6 +35,7 @@ class AppFactory
         $app->get('/downloads', [$public, 'downloads'])->setName('downloads');
         $app->get('/downloads/{id:[0-9]+}/file', [$public, 'downloadFile'])->setName('download_file');
         $app->get('/site/logo', [$public, 'logo'])->setName('site_logo');
+        $app->get('/captcha/widget', [$public, 'captchaWidget'])->setName('captcha_widget');
         $app->get('/media/{filename:[A-Za-z0-9._-]+}', [$public, 'media'])->setName('media');
         $app->post('/article/{slug}/comment', [$public, 'comment'])->setName('article_comment');
 
@@ -80,6 +81,7 @@ class AppFactory
         $app->get('/admin/settings', [$admin, 'settings'])->setName('admin_settings');
         $app->post('/admin/settings', [$admin, 'settingsSave'])->setName('admin_settings_save');
         $app->post('/admin/settings/test-db', [$admin, 'testDatabase'])->setName('admin_settings_test_db');
+        $app->get('/admin/settings/captcha-fields', [$admin, 'captchaFields'])->setName('admin_captcha_fields');
         $app->get('/admin/password', [$admin, 'passwordForm'])->setName('admin_password');
         $app->post('/admin/password', [$admin, 'passwordSave'])->setName('admin_password_save');
 

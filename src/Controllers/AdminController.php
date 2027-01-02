@@ -205,12 +205,16 @@ class AdminController
         $vars['admin'] = $this->rt->auth()->user();
         $vars['flash'] = $this->takeFlash();
         $vars['settings'] = $settings->all();
+        $vars['site_title'] = $this->rt->siteTitle();
         $vars['mobile_menu_position'] = Settings::mobileMenuPosition($settings->get('mobile_menu_position'));
         $logoValue = trim($settings->get('logo_filename', ''));
         $vars['logoUrl'] = $logoValue === '' ? ''
             : (strpos($logoValue, 'assets/') === 0
                 ? url('/' . ltrim($logoValue, '/'))
                 : url('/site/logo?v=' . rawurlencode($logoValue)));
+        if ($template === 'login') {
+            $vars['captcha_widget'] = $this->rt->captchaWidget($locale);
+        }
         $t = $this->rt->translations();
         $title = $t->get($titleKey, $locale);
         return $this->rt->htmlResponse($this->rt->view()->adminPage($template, $vars, $title, $trix), $status);
@@ -237,8 +241,9 @@ class AdminController
         $password = (string) ($data['password'] ?? '');
         $ip = (string) ($request->getServerParams()['REMOTE_ADDR'] ?? '127.0.0.1');
         $settings = $this->rt->settings();
-        if (Settings::bool($settings->get('login_captcha_enabled', '0'))) {
-            $token = trim((string) ($data['h-captcha-response'] ?? ''));
+        $captchaProvider = trim($settings->get('captcha_provider', ''));
+        if ($captchaProvider !== '' && Settings::bool($settings->get('login_captcha_enabled', '0'))) {
+            $token = trim((string) ($data['captcha-response'] ?? $data['h-captcha-response'] ?? ''));
             $verifier = $this->rt->captchaVerifier();
             if ($verifier === null || !$verifier->verify($token, $ip)) {
                 return $this->render($request, 'login', [
@@ -1260,14 +1265,17 @@ class AdminController
             strpos($logoValue, 'assets/') === 0
             || is_file($this->rt->config->uploadsDir() . '/' . $logo)
         );
+        $captchaVars = $this->captchaFieldVars(trim((string) $settings->get('captcha_provider', '')));
         return [
             'base_url' => full_base_url(),
             'themes' => Settings::themes(),
             'timezones' => \DateTimeZone::listIdentifiers(),
             'captcha_secret_set' => $secrets->has('captcha_secret'),
+            'captcha_providers' => $this->rt->captchaProviders(),
             'db' => $dbCfg,
             'db_password_set' => $dbPasswordSet,
             'logo_exists' => $logoExists,
+            ...$captchaVars,
             'error' => null,
             'password_error' => null,
         ];
@@ -1309,6 +1317,43 @@ class AdminController
             $message .= ': ' . $result['detail'];
         }
         return $this->jsonResponse(['ok' => $result['ok'], 'message' => $message]);
+    }
+
+    /** @return array{captcha_fields: array, captcha_field_values: array, captcha_field_secret_set: array, captcha_provider: string} */
+    private function captchaFieldVars(string $provider): array
+    {
+        $fields = $provider !== '' ? $this->rt->captchaFields($provider) : [];
+        $getter = $this->rt->captchaSettingGetter($provider);
+        $values = [];
+        $secretSet = [];
+        foreach ($fields as $name => $def) {
+            if (!empty($def['secret'])) {
+                $secretSet[$name] = trim((string) ($getter($name) ?? '')) !== '';
+                $values[$name] = '';
+            } else {
+                $values[$name] = $getter($name);
+            }
+        }
+        return [
+            'captcha_fields' => $fields,
+            'captcha_field_values' => $values,
+            'captcha_field_secret_set' => $secretSet,
+            'captcha_provider' => $provider,
+        ];
+    }
+
+    /** AJAX fragment: option fields for the selected CAPTCHA provider. */
+    public function captchaFields(Request $request, Response $response): Response
+    {
+        $locale = $this->rt->localeFromRequest($request);
+        $provider = trim((string) ($request->getQueryParams()['provider'] ?? ''));
+        if ($provider !== '' && !array_key_exists($provider, $this->rt->captchaProviders())) {
+            $provider = '';
+        }
+        $html = $this->rt->view()->fragment('_captcha_fields', $this->captchaFieldVars($provider), $locale);
+        $response->getBody()->write($html);
+        return $response->withHeader('Content-Type', 'text/html; charset=utf-8')
+            ->withHeader('Cache-Control', 'no-store, private');
     }
 
     public function settings(Request $request, Response $response): Response
@@ -1356,6 +1401,9 @@ class AdminController
         $locale = $this->rt->localeFromRequest($request);
         $settings = $this->rt->settings();
         try {
+            if (array_key_exists('site_title', $data)) {
+                $settings->set('site_title', trim((string) $data['site_title']));
+            }
             if (array_key_exists('base_url', $data)) {
                 $rawBase = trim((string) $data['base_url']);
                 if (strpos($rawBase, '://') !== false) {
@@ -1376,24 +1424,70 @@ class AdminController
                 $settings->set('theme', $theme);
             }
             if (array_key_exists('captcha_provider', $data)) {
-                $provider = (string) $data['captcha_provider'];
-                if (!in_array($provider, ['', 'hcaptcha', 'test'], true)) {
-                    $provider = '';
-                }
-                if ($provider === 'test' && !$this->rt->config->isTest()) {
+                $provider = trim((string) $data['captcha_provider']);
+                $allowed = array_keys($this->rt->captchaProviders());
+                if (!in_array($provider, array_merge([''], $allowed), true)) {
                     $provider = '';
                 }
                 $settings->set('captcha_provider', $provider);
-            }
-            if (array_key_exists('captcha_site_key', $data)) {
-                $settings->set('captcha_site_key', trim((string) $data['captcha_site_key']));
-            }
-            $captchaSecret = trim((string) ($data['captcha_secret'] ?? ''));
-            if ($captchaSecret !== '') {
-                $this->rt->config->secrets()->put(['captcha_secret' => $captchaSecret]);
+                if ($provider !== '') {
+                    $submitted = is_array($data['captcha_params'] ?? null) ? $data['captcha_params'] : [];
+                    $params = \Pluxleaf\Captcha\CaptchaVerifierFactory::decodeParams($settings->get('captcha_params', '{}'));
+                    $providerParams = isset($params[$provider]) && is_array($params[$provider]) ? $params[$provider] : [];
+                    $getter = $this->rt->captchaSettingGetter($provider);
+                    $invalid = fn(): ValidationException => new ValidationException($this->rt->translations()->get('captcha_params_invalid', $locale));
+                    foreach ($this->rt->captchaFields($provider) as $fieldName => $def) {
+                        $type = (string) ($def['type'] ?? 'text');
+                        if (!empty($def['secret'])) {
+                            $rawSecret = trim((string) ($submitted[$fieldName] ?? ''));
+                            if ($rawSecret !== '') {
+                                $storageKey = (string) ($def['storage'] ?? ($provider . '_' . $fieldName));
+                                $this->rt->config->secrets()->put([$storageKey => $rawSecret]);
+                            }
+                            continue;
+                        }
+                        if ($type === 'bool') {
+                            $providerParams[$fieldName] = Settings::bool((string) ($submitted[$fieldName] ?? '0'));
+                            continue;
+                        }
+                        if (!array_key_exists($fieldName, $submitted)) {
+                            $providerParams[$fieldName] = $getter($fieldName);
+                            continue;
+                        }
+                        $raw = $submitted[$fieldName];
+                        if ($type === 'number') {
+                            $rawTrim = trim((string) $raw);
+                            if ($rawTrim === '' || !ctype_digit(ltrim($rawTrim, '-'))) {
+                                throw $invalid();
+                            }
+                            $value = (int) $rawTrim;
+                            if ((isset($def['min']) && $value < (int) $def['min']) || (isset($def['max']) && $value > (int) $def['max'])) {
+                                throw $invalid();
+                            }
+                            $providerParams[$fieldName] = $value;
+                        } elseif ($type === 'choice') {
+                            $value = (string) $raw;
+                            if (!array_key_exists($value, $def['options'] ?? [])) {
+                                throw $invalid();
+                            }
+                            $providerParams[$fieldName] = $value;
+                        } else {
+                            $value = trim((string) $raw);
+                            if (!empty($def['required']) && $value === '' && trim((string) ($getter($fieldName) ?? '')) === '') {
+                                throw $invalid();
+                            }
+                            $providerParams[$fieldName] = $value;
+                        }
+                    }
+                    $params[$provider] = $providerParams;
+                    $settings->set('captcha_params', (string) json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                    $settings->delete('captcha_site_key');
+                }
             }
             if (array_key_exists('login_captcha_enabled', $data)) {
-                $settings->set('login_captcha_enabled', Settings::bool((string) $data['login_captcha_enabled']) ? '1' : '0');
+                $activeProvider = trim($settings->get('captcha_provider', ''));
+                $enabled = $activeProvider !== '' && Settings::bool((string) $data['login_captcha_enabled']);
+                $settings->set('login_captcha_enabled', $enabled ? '1' : '0');
             }
             if (array_key_exists('header_html', $data)) {
                 $settings->set('header_html', rich_text_store((string) $data['header_html']));

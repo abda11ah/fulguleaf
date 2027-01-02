@@ -1586,3 +1586,10 @@ ot-upload button.ghost {
     text-align: center;
   }
 }
+
+.captcha-image {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  margin-block-end: var(--space-2);
+}

@@ -156,7 +156,7 @@ $infoIcon = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" strok
 <body>
   <div class="container">
     <h1 class="hstack"><img class="site-logo" src="<?= e(base_path()) ?>/assets/logo.png"
-      alt="<?= e($t('site_title')) ?>"> <?= e($t('installation')) ?></h1>
+      alt="<?= e($config->siteName()) ?>"> <?= e($t('installation')) ?></h1>
     <?php if ($errors !== []): ?>
       <p role="alert" data-variant="danger">
       <?php foreach ($errors as $errKey => $err): ?>
@@ -169,15 +169,15 @@ $infoIcon = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" strok
       <ul class="unstyled">
         <?php foreach ($prerequisites as $prereq): ?>
           <?php
-            $isInfo = $prereq['ok'] === null;
-            $detail = !empty($prereq['detail_key']) ? $t($prereq['detail']) : $prereq['detail'];
+          $isInfo = $prereq['ok'] === null;
+          $detail = !empty($prereq['detail_key']) ? $t($prereq['detail']) : $prereq['detail'];
           ?>
           <li data-ok="<?= $isInfo ? 'info' : ($prereq['ok'] ? '1' : '0') ?>"<?= $isInfo ? ' data-info="1"' : '' ?>>
-            <?= $isInfo ? $infoIcon : $checkIcon((bool) $prereq['ok']) ?>
-            <?= e($t($prereq['key'])) ?>
-            <?php if ($detail !== ''): ?>
-              <span class="text-light">(<?= e($detail) ?>)</span>
-            <?php endif; ?>
+          <?= $isInfo ? $infoIcon : $checkIcon((bool) $prereq['ok']) ?>
+          <?= e($t($prereq['key'])) ?>
+          <?php if ($detail !== ''): ?>
+            <span class="text-light">(<?= e($detail) ?>)</span>
+          <?php endif; ?>
           </li>
         <?php endforeach; ?>
       </ul>
@@ -255,15 +255,23 @@ $infoIcon = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" strok
       <fieldset>
         <legend><?= e($t('environment')) ?></legend>
         <div data-field>
-          <label><input type="radio" name="app_env" value="production"<?= ($values['app_env'] ?? 'production') === 'production' ? ' checked' : '' ?>> <?= e($t('app_env_production')) ?> <span data-hint><?= e($t('app_env_production_hint')) ?></span></label>
-          <label><input type="radio" name="app_env" value="test"<?= ($values['app_env'] ?? '') === 'test' ? ' checked' : '' ?>> <?= e($t('app_env_test')) ?> <span data-hint><?= e($t('app_env_test_hint')) ?></span></label>
+          <label for="app_env_production"><input id="app_env_production" type="radio" name="app_env"
+            value="production"<?= ($values['app_env'] ?? 'production') === 'production' ? ' checked' : '' ?>>
+            <?= e($t('app_env_production')) ?></label>
+          <span data-hint><?= e($t('app_env_production_hint')) ?></span>
+        </div>
+        <div data-field>
+          <label for="app_env_test"><input id="app_env_test" type="radio" name="app_env"
+            value="test"<?= ($values['app_env'] ?? '') === 'test' ? ' checked' : '' ?>>
+            <?= e($t('app_env_test')) ?></label>
+          <span data-hint><?= e($t('app_env_test_hint')) ?></span>
         </div>
       </fieldset>
 
       <fieldset>
         <legend><?= e($t('site')) ?></legend>
         <div data-field>
-          <label for="site_title"><?= e($t('site_title_label')) ?></label>
+          <label for="site_title"><?= e($t('title')) ?></label>
           <input id="site_title" name="site_title" value="<?= e($values['site_title']) ?>">
         </div>
         <div data-field>

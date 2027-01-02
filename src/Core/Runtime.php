@@ -10,8 +10,7 @@ use Pluxleaf\Repositories\DownloadRepository;
 use Pluxleaf\Repositories\PageRepository;
 use Pluxleaf\Exceptions\DatabaseException;
 use Pluxleaf\Captcha\CaptchaVerifier;
-use Pluxleaf\Captcha\HcaptchaVerifier;
-use Pluxleaf\Captcha\TestCaptchaVerifier;
+use Pluxleaf\Captcha\CaptchaVerifierFactory;
 use Pluxleaf\Services\Auth;
 use Pluxleaf\Services\Settings;
 use Pluxleaf\Services\Translations;
@@ -129,6 +128,17 @@ class Runtime
         return Settings::resolveTheme($this->settings()->get('theme', 'default'));
     }
 
+    /** Displayed site title: database settings row, falling back to config site_name. */
+    public function siteTitle(): string
+    {
+        try {
+            $title = trim($this->settings()->get('site_title', ''));
+        } catch (\Throwable) {
+            $title = '';
+        }
+        return $title !== '' ? $title : $this->config->siteName();
+    }
+
     /**
      * Site chrome data shared by public pages and the error page (menus, logo,
      * header/footer content, menu toggles and current path).
@@ -149,6 +159,7 @@ class Runtime
             'pages' => $this->pages()->inMenu(),
             'menuArticles' => $this->articles()->inMenu(),
             'settings' => $settings->all(),
+            'site_title' => $this->siteTitle(),
             'logoUrl' => $logoUrl,
             'header_html' => $settings->get('header_html', ''),
             'footer_html' => $settings->get('footer_html', ''),
@@ -351,24 +362,62 @@ class Runtime
         return $this->translations()->normalizeLocale($lang);
     }
 
-    /**
-     * Return the configured CAPTCHA verifier, or null meaning fail closed.
-     */
+    /** Resolve a CAPTCHA verifier by provider id (auto-discovered classes). */
+    public function captchaVerifierFor(string $provider): ?CaptchaVerifier
+    {
+        $setting = fn(string $key): string => $this->settings()->get($key, '');
+        return CaptchaVerifierFactory::create($provider, $this->config, $setting);
+    }
+
+    /** Detected provider id => label for admin selector. */
+    public function captchaProviders(): array
+    {
+        return CaptchaVerifierFactory::options();
+    }
+
+    /** Option schema for a provider (empty for none/unknown). */
+    public function captchaFields(string $provider): array
+    {
+        return CaptchaVerifierFactory::fieldsFor($provider);
+    }
+
+    /** Per-provider field getter over captcha_params JSON (+ secrets/legacy). */
+    public function captchaSettingGetter(string $provider): callable
+    {
+        $raw = fn(string $key): string => $this->settings()->get($key, '');
+        return CaptchaVerifierFactory::settingGetter($provider, $this->config, $raw);
+    }
+
+    /** Render the configured CAPTCHA form widget (provider-agnostic). */
+    public function captchaWidget(string $locale): string
+    {
+        $provider = trim($this->settings()->get('captcha_provider', ''));
+        $verifier = $this->captchaVerifierFor($provider);
+        if ($verifier === null) {
+            return '';
+        }
+        $context = [
+            'translate' => fn(string $key): string => $this->translations()->get($key, $locale),
+            'setting' => $this->captchaSettingGetter($provider),
+            'url' => function (string $routeName, array $params = [], array $query = []): string {
+                if ($this->routeParser !== null) {
+                    try {
+                        return $this->routeParser->urlFor($routeName, $params, $query);
+                    } catch (\Throwable) {
+                    }
+                }
+                return url('/' . ltrim($routeName, '/'));
+            },
+            'provider' => $provider,
+            'locale' => $locale,
+        ];
+        return $verifier->renderWidget($context);
+    }
+
+    /** Return the configured CAPTCHA verifier, or null meaning fail closed. */
     public function captchaVerifier(): ?CaptchaVerifier
     {
         $provider = trim($this->settings()->get('captcha_provider'));
-        if ($provider === 'hcaptcha') {
-            $secret = trim((string) $this->config->secrets()->get('captcha_secret', ''));
-            if ($secret === '') {
-                return null;
-            }
-            $endpoint = 'https://hcaptcha.com/siteverify';
-            $timeout = $this->config->isTest() ? 2 : 5;
-            return new HcaptchaVerifier($secret, $endpoint, $timeout);
-        }
-        if ($provider === 'test' && $this->config->isTest()) {
-            return new TestCaptchaVerifier();
-        }
-        return null;
+        return $this->captchaVerifierFor($provider);
     }
 }

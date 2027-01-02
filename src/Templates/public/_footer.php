@@ -10,7 +10,7 @@ $currentQuery = $currentQuery ?? [];
     <?php endif; ?>
     <div class="hstack justify-between footer-inner">
       <div class="hstack footer-left">
-        <p class="text-light">&copy; <?= date('Y') ?> <?= e(t('site_title')) ?></p>
+        <p class="text-light">&copy; <?= date('Y') ?> <?= e($site_title ?? '') ?></p>
         <form method="get" action="<?= e(url($switchPath)) ?>" class="hstack">
           <label class="unstyled language-picker">
             <span class="visually-hidden"><?= e(t('locale_language')) ?></span>

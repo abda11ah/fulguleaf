@@ -27,7 +27,7 @@ class PublicController
     {
         $shell = $this->rt->publicShellVars($request, $locale);
         $all = array_merge($shell, $vars, ['locale' => $locale]);
-        $title = (string) ($all['title'] ?? $this->rt->translations()->get('site_title', $locale));
+        $title = (string) ($all['title'] ?? $this->rt->siteTitle());
         $html = $this->rt->view()->publicPage(
             $template,
             $all,
@@ -59,7 +59,7 @@ class PublicController
             'perPage' => $perPage,
             'totalPages' => $totalPages,
             'pageUrl' => static fn (int $p): string => url('/?lang=' . rawurlencode($locale) . '&per_page=' . $perPage . ($p > 1 ? '&page=' . $p : '')),
-            'title' => $this->rt->translations()->get('site_title', $locale),
+            'title' => $this->rt->siteTitle(),
         ];
         return $this->renderPublic($request, 'home', $vars, $locale);
     }
@@ -101,8 +101,7 @@ class PublicController
             'category' => $cat,
             'breadcrumbs' => $crumbs,
             'comments' => $this->rt->comments()->forArticle((int) $article['id']),
-            'captcha_provider' => $this->rt->settings()->get('captcha_provider'),
-            'captcha_site_key' => $this->rt->settings()->get('captcha_site_key'),
+            'captcha_widget' => $this->rt->captchaWidget($locale),
             'comment_error' => null,
             'comment_old' => ['author_name' => '', 'author_email' => '', 'body' => ''],
             'title' => (string) $article['title'],
@@ -283,6 +282,20 @@ class PublicController
         return $res->withHeader('Content-Type', $mime)->withHeader('Cache-Control', 'public, max-age=3600');
     }
 
+    /** Generic CAPTCHA widget fragment endpoint (provider-agnostic refresh). */
+    public function captchaWidget(Request $request, Response $response): Response
+    {
+        $this->rt->auth()->sessionStart();
+        $locale = $this->rt->localeFromRequest($request);
+        $html = $this->rt->captchaWidget($locale);
+        $res = new SlimResponse();
+        $res->getBody()->write($html);
+        return $res
+            ->withHeader('Content-Type', 'text/html; charset=utf-8')
+            ->withHeader('Cache-Control', 'no-store, private')
+            ->withHeader('Pragma', 'no-cache');
+    }
+
     public function media(Request $request, Response $response, array $args): Response
     {
         $filename = (string) ($args['filename'] ?? '');
@@ -314,7 +327,7 @@ class PublicController
         $author = trim((string) ($data['author_name'] ?? ''));
         $email = trim((string) ($data['author_email'] ?? ''));
         $body = trim((string) ($data['body'] ?? ''));
-        $token = trim((string) ($data['h-captcha-response'] ?? ''));
+        $token = trim((string) ($data['captcha-response'] ?? $data['h-captcha-response'] ?? ''));
 
         $error = null;
         $t = $this->rt->translations();

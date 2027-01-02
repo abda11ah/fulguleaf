@@ -97,6 +97,17 @@ class View
         }
     }
 
+    /** Render an admin partial fragment without the layout (AJAX endpoints). */
+    public function fragment(string $template, array $vars, string $locale): string
+    {
+        ViewContext::set($this->context($locale));
+        try {
+            return $this->render('admin/' . $template, $vars);
+        } finally {
+            ViewContext::clear();
+        }
+    }
+
     /**
      * @param array<string, mixed> $vars
      * @param array<string, mixed> $extra Shell/chrome vars (menus, logo, header/footer HTML)

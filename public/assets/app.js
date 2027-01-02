@@ -202,6 +202,86 @@
     });
   });
 
+  // CAPTCHA widgets (provider-agnostic): challenges expire after the delay
+  // advertised by the widget (data-captcha-refresh-delay, default 5000ms), so
+  // auto-refresh on expiry; reload buttons work via delegation (widgets may
+  // be replaced by AJAX fragments).
+  function captchaDelay(field) {
+    var d = parseInt(field.getAttribute('data-captcha-refresh-delay') || '0', 10);
+    return d > 0 ? d : 5000;
+  }
+  function refreshCaptchaField(field) {
+    var img = field.querySelector('[data-captcha-image]');
+    var btn = field.querySelector('[data-captcha-reload]');
+    if (!img) return;
+    var refreshUrl = btn ? btn.getAttribute('data-captcha-refresh-url') || '' : '';
+    function done() { field.dataset.captchaNext = String(Date.now() + captchaDelay(field)); }
+    if (refreshUrl) {
+      fetch(refreshUrl, { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.text(); })
+        .then(function (html) {
+          var tpl = document.createElement('template');
+          tpl.innerHTML = String(html).trim();
+          var fresh = tpl.content.querySelector('[data-captcha-image]');
+          if (fresh && fresh.getAttribute('src')) img.setAttribute('src', fresh.getAttribute('src'));
+          var freshDelay = tpl.content.querySelector('[data-captcha-refresh-delay]');
+          if (freshDelay) field.setAttribute('data-captcha-refresh-delay', freshDelay.getAttribute('data-captcha-refresh-delay') || '');
+          done();
+        })
+        .catch(done);
+      return;
+    }
+    var base = (img.getAttribute('src') || '').split('?')[0];
+    img.setAttribute('src', base + '?_=' + Date.now());
+    done();
+  }
+  document.addEventListener('click', function (event) {
+    var btn = event.target && event.target.closest ? event.target.closest('[data-captcha-reload]') : null;
+    if (!btn) return;
+    var field = btn.closest('[data-field]');
+    if (field) {
+      refreshCaptchaField(field);
+      var input = field.querySelector('input[name="captcha-response"]');
+      if (input) input.focus();
+    }
+  });
+  document.querySelectorAll('[data-captcha-image]').forEach(function (img) {
+    var field = img.closest('[data-field]');
+    if (field && !field.dataset.captchaNext) field.dataset.captchaNext = String(Date.now() + captchaDelay(field));
+  });
+  setInterval(function () {
+    document.querySelectorAll('[data-captcha-image]').forEach(function (img) {
+      var field = img.closest('[data-field]');
+      if (!field) return;
+      var next = parseInt(field.dataset.captchaNext || '0', 10);
+      if (!next) { field.dataset.captchaNext = String(Date.now() + captchaDelay(field)); return; }
+      if (Date.now() >= next) refreshCaptchaField(field);
+    });
+  }, 1000);
+
+  // CAPTCHA provider fields: load the selected provider's options dynamically.
+  var captchaProvider = document.getElementById('captcha_provider');
+  var captchaFieldsBox = document.getElementById('captcha-fields');
+  if (captchaProvider && captchaFieldsBox) {
+    var loginCaptchaToggle = document.getElementById('login_captcha_enabled');
+    function syncLoginCaptchaToggle() {
+      if (!loginCaptchaToggle) return;
+      var none = captchaProvider.value === '';
+      loginCaptchaToggle.disabled = none;
+      if (none) loginCaptchaToggle.checked = false;
+    }
+    syncLoginCaptchaToggle();
+    captchaProvider.addEventListener('change', function () {
+      syncLoginCaptchaToggle();
+      var url = captchaFieldsBox.dataset.captchaFieldsUrl || '';
+      if (!url) return;
+      fetch(url + '&provider=' + encodeURIComponent(captchaProvider.value), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.text(); })
+        .then(function (html) { captchaFieldsBox.innerHTML = html; })
+        .catch(function () {});
+    });
+  }
+
   // Database settings: mirror the installer — SQLite path only for SQLite,
   // server fields for MariaDB/PostgreSQL, port defaults to 3306/5432 on change.
   var dbDriver = document.getElementById('db_driver');

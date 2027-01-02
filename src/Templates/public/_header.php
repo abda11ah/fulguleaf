@@ -7,11 +7,11 @@ $headerHtml = $header_html ?? '';
     <button type="button" data-sidebar-toggle class="outline" aria-label="<?= e(t('toggle_menu')) ?>"><?= menuToggleIcon() ?></button>
     <a class="brand hstack unstyled" href="<?= e(route('home', [], ['lang' => current_locale()])) ?>">
       <?php if ($logoUrl !== ''): ?>
-        <img class="site-logo" src="<?= e($logoUrl) ?>" alt="<?= e(t('site_title')) ?>">
+        <img class="site-logo" src="<?= e($logoUrl) ?>" alt="<?= e($site_title ?? '') ?>">
       <?php else: ?>
-        <span class="brand-mark" aria-hidden="true">B</span>
+        <span class="brand-mark" aria-hidden="true"><?= e(mb_substr((string) ($site_title ?? 'P'), 0, 1)) ?></span>
       <?php endif; ?>
-      <span class="brand-name"><?= e(t('site_title')) ?></span>
+      <span class="brand-name"><?= e($site_title ?? '') ?></span>
     </a>
     <nav class="site-nav" aria-label="Main navigation">
       <?php include __DIR__ . '/_top_nav.php'; ?>

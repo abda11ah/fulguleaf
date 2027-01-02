@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Pluxleaf\Core;
 
 use Pluxleaf\Services\Settings;
-use Pluxleaf\Services\Translations;
 
 /**
  * Fresh-install flow used by install.php (web). Validates the combined form,
@@ -105,7 +104,7 @@ class Installer
      */
     public function prerequisites(): array
     {
-        $exts = ['pdo', 'mbstring', 'dom', 'json'];
+        $exts = ['pdo', 'mbstring', 'dom', 'json', 'gd'];
         $missing = array_values(array_filter($exts, static fn(string $e): bool => !extension_loaded($e)));
         $pdoDrivers = class_exists(\PDO::class) ? \PDO::getAvailableDrivers() : [];
         $hasPdoDriver = array_intersect(['sqlite', 'mysql', 'pgsql'], $pdoDrivers) !== [];
@@ -353,12 +352,7 @@ class Installer
         $settings->set('theme', $v['theme']);
         if ($v['site_title'] !== '') {
             $this->config->update(['site_name' => $v['site_title']]);
-            $translations = Translations::create($this->config);
-            foreach ($translations->locales() as $loc) {
-                $all = $translations->all($loc);
-                $all['site_title'] = $v['site_title'];
-                $translations->save($loc, $all);
-            }
+            $settings->set('site_title', $v['site_title']);
         }
         $this->writeBaseUrl($v['base_path']);
         self::markInstalled($this->config);

@@ -2,9 +2,10 @@ INSERT INTO users (username, password_hash) VALUES
 ('admin', '$2y$12$1N4hSMHdf0oGMRNLLwWqrOXA2w8wfi5Cszy9TdemojKYixf2psIdS');
 
 INSERT INTO settings (key, value) VALUES
+('site_title', 'Pluxleaf'),
 ('theme', 'default'),
 ('captcha_provider', ''),
-('captcha_site_key', ''),
+('captcha_params', '{}'),
 ('login_captcha_enabled', '0'),
 ('header_html', ''),
 ('footer_html', ''),
