@@ -1,6 +1,6 @@
 <?php
 // Language file for 'ar_MA' — editable from the admin panel. dir=rtl first_day_of_week=1 first_week=iso calendar=gregorian timezone_default=Africa/Casablanca currency_default=MAD currency_symbol=د.م. date_style=EEEE d MMMM yyyy HH:mm:ss measurement_default=metric language=اللغة language_name=العربية (المغرب) locales=اللغات
-return array (
+return array(
   // --- Locale metadata (fixed standards — not editable translations) ---
   'locale_dir' => 'rtl',
   'locale_first_day_of_week' => '1',
@@ -122,13 +122,19 @@ return array (
   'installation' => 'التثبيت',
   'prerequisites' => 'المتطلبات',
   'prereq_php_version' => 'إصدار PHP 8.5 أو أحدث',
-  'prereq_extensions' => 'إضافات PHP (pdo، mbstring، dom)',
+  'prereq_extensions' => 'إضافات PHP (pdo، mbstring، dom، json)',
   'prereq_pdo_drivers' => 'مشغلات قواعد البيانات PDO متاحة',
   'prereq_vendor' => 'فئات التحميل التلقائي vendor محمّلة',
-  'prereq_root_writable' => 'مجلد المشروع الجذر قابل للكتابة (config.json، .install_done)',
+  'prereq_root_writable' => 'مجلد المشروع الجذر قابل للكتابة',
   'prereq_storage_writable' => 'مجلد التخزين قابل للكتابة',
   'prereq_lang_writable' => 'مجلد اللغات قابل للكتابة',
   'prereq_disk_space' => 'المساحة الحرة على القرص',
+  'prereq_server_runtime' => 'بيئة الخادم',
+  'app_env_production' => 'إنتاج',
+  'app_env_production_hint' => 'موصى به لموقع مباشر.',
+  'app_env_test' => 'اختبار / تطوير',
+  'app_env_test_hint' => 'وضع التصحيح: يخدم ملفات المشروع الموجودة مباشرة.',
+  'invalid_app_env' => 'بيئة غير صالحة.',
   'test_connection' => 'اختبار الاتصال',
   'db_test_ok' => 'نجح الاتصال',
   'db_test_ok_new' => 'مجلد SQLite قابل للكتابة (سيتم إنشاء قاعدة البيانات عند التثبيت)',

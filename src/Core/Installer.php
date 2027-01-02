@@ -98,13 +98,14 @@ class Installer
     }
 
     /**
-     * Server prerequisites shown as a red/green checklist before installing.
+     * Server prerequisites shown as a red/green checklist before installing,
+     * followed by neutral runtime information rows (ok = null).
      *
-     * @return list<array{key: string, ok: bool, detail: string}>
+     * @return list<array{key: string, ok: bool|null, detail: string, detail_key?: bool}>
      */
     public function prerequisites(): array
     {
-        $exts = ['pdo', 'mbstring', 'dom'];
+        $exts = ['pdo', 'mbstring', 'dom', 'json'];
         $missing = array_values(array_filter($exts, static fn(string $e): bool => !extension_loaded($e)));
         $pdoDrivers = class_exists(\PDO::class) ? \PDO::getAvailableDrivers() : [];
         $hasPdoDriver = array_intersect(['sqlite', 'mysql', 'pgsql'], $pdoDrivers) !== [];
@@ -127,6 +128,7 @@ class Installer
             ['key' => 'prereq_storage_writable', 'ok' => $storageOk, 'detail' => $storage],
             ['key' => 'prereq_lang_writable', 'ok' => is_dir($langDir) && is_writable($langDir), 'detail' => $langDir],
             ['key' => 'prereq_disk_space', 'ok' => $freeBytes >= $minBytes, 'detail' => sprintf('%.1f MB / 20 MB', $freeBytes / 1048576)],
+            ['key' => 'prereq_server_runtime', 'ok' => null, 'detail' => PHP_SAPI],
         ];
     }
 
@@ -238,6 +240,7 @@ class Installer
             'base_url' => trim((string) ($input['base_url'] ?? '')),
             'site_title' => trim((string) ($input['site_title'] ?? '')),
             'theme' => (string) ($input['theme'] ?? 'default'),
+            'app_env' => (string) ($input['app_env'] ?? 'production'),
         ];
         $errors = [];
         if ($values['db_prefix'] !== '' && preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $values['db_prefix']) !== 1) {
@@ -282,6 +285,9 @@ class Installer
         if (!in_array($values['theme'], Settings::themes(), true)) {
             $errors['theme'] = 'invalid_theme';
         }
+        if (!in_array($values['app_env'], ['production', 'test'], true)) {
+            $errors['app_env'] = 'invalid_app_env';
+        }
         $rawBase = $values['base_url'];
         if (strpos($rawBase, '://') !== false) {
             $parsed = parse_url($rawBase, PHP_URL_PATH);
@@ -319,6 +325,7 @@ class Installer
                 'db_prefix' => $v['db_prefix'],
             ];
         (new DatabaseConfigWriter($this->config))->save($writerInput);
+        $this->config->update(['app_env' => $v['app_env']]);
 
         $suffix = $driver === 'sqlite' ? 'sqlite' : ($driver === 'pgsql' ? 'psql' : 'mariadb');
         $schemaFile = $this->config->root . '/schemas/schema.' . $suffix . '.sql';

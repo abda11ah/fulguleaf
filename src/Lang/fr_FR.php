@@ -1,6 +1,6 @@
 <?php
 // Language file for 'fr_FR' — editable from the admin panel. dir=ltr first_day_of_week=1 first_week=iso calendar=gregorian timezone_default=Europe/Paris currency_default=EUR currency_symbol=€ date_style=EEEE d MMMM yyyy à HH:mm:ss measurement_default=metric language=Langue language_name=Français locales=Locales
-return array (
+return array(
   // --- Locale metadata (fixed standards — not editable translations) ---
   'locale_dir' => 'ltr',
   'locale_first_day_of_week' => '1',
@@ -122,13 +122,19 @@ return array (
   'installation' => 'Installation',
   'prerequisites' => 'Prérequis',
   'prereq_php_version' => 'Version de PHP 8.5 ou supérieure',
-  'prereq_extensions' => 'Extensions PHP (pdo, mbstring, dom)',
+  'prereq_extensions' => 'Extensions PHP (pdo, mbstring, dom, json)',
   'prereq_pdo_drivers' => 'Pilotes de base de données PDO disponibles',
   'prereq_vendor' => 'Classes de l’autoload vendor chargées',
-  'prereq_root_writable' => 'Dossier racine du projet inscriptible (config.json, .install_done)',
+  'prereq_root_writable' => 'Dossier racine du projet inscriptible',
   'prereq_storage_writable' => 'Dossier storage inscriptible',
   'prereq_lang_writable' => 'Dossier des langues inscriptible',
   'prereq_disk_space' => 'Espace disque disponible',
+  'prereq_server_runtime' => 'Environnement serveur',
+  'app_env_production' => 'Production',
+  'app_env_production_hint' => 'Recommandé pour un site en ligne.',
+  'app_env_test' => 'Test / développement',
+  'app_env_test_hint' => 'Mode débogage : sert directement les fichiers existants du projet.',
+  'invalid_app_env' => 'Environnement invalide.',
   'test_connection' => 'Tester la connexion',
   'db_test_ok' => 'Connexion réussie',
   'db_test_ok_new' => 'Dossier SQLite inscriptible (la base sera créée à l’installation)',

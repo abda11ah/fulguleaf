@@ -1,6 +1,6 @@
 <?php
 // Language file for 'en_US' — editable from the admin panel. dir=ltr first_day_of_week=0 first_week=us calendar=gregorian timezone_default=America/New_York currency_default=USD currency_symbol=$ date_style=EEEE, MMMM d, yyyy h:mm:ss a measurement_default=imperial language=Language language_name=English locales=Locales
-return array (
+return array(
   // --- Locale metadata (fixed standards — not editable translations) ---
   'locale_dir' => 'ltr',
   'locale_first_day_of_week' => '0',
@@ -122,13 +122,19 @@ return array (
   'installation' => 'Installation',
   'prerequisites' => 'Prerequisites',
   'prereq_php_version' => 'PHP version 8.5 or higher',
-  'prereq_extensions' => 'PHP extensions (pdo, mbstring, dom)',
+  'prereq_extensions' => 'PHP extensions (pdo, mbstring, dom, json)',
   'prereq_pdo_drivers' => 'PDO database drivers available',
   'prereq_vendor' => 'Vendor autoload classes loaded',
-  'prereq_root_writable' => 'Project root writable (config.json, .install_done)',
+  'prereq_root_writable' => 'Project root writable',
   'prereq_storage_writable' => 'Storage directory writable',
   'prereq_lang_writable' => 'Language directory writable',
   'prereq_disk_space' => 'Free disk space',
+  'prereq_server_runtime' => 'Server runtime',
+  'app_env_production' => 'Production',
+  'app_env_production_hint' => 'Recommended for a live website.',
+  'app_env_test' => 'Test / development',
+  'app_env_test_hint' => 'Debug mode: serves existing project files directly.',
+  'invalid_app_env' => 'Invalid environment.',
   'test_connection' => 'Test connection',
   'db_test_ok' => 'Connection successful',
   'db_test_ok_new' => 'SQLite directory writable (database will be created on install)',

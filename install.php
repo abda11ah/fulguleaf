@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+// Never cache the installer page or its redirects/responses.
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
+
 // Standalone installer (oat default theme). Refuses to run once installed.
 // Vendor classes are checked, never installed from here.
 
@@ -68,6 +73,7 @@ $values = [
   'base_url' => full_base_url(),
   'site_title' => $config->siteName(),
   'theme' => 'default',
+  'app_env' => 'production',
 ];
 
 // AJAX DB connectivity test button (no reload, keeps typed credentials).
@@ -128,6 +134,7 @@ $prerequisites = $installer->prerequisites();
 $checkIcon = static fn(bool $ok): string => $ok
   ? '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="3" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>'
   : '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="3" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+$infoIcon = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#71717a" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>';
 ?>
 <!DOCTYPE html>
 <html lang="<?= e(str_replace('_', '-', $locale)) ?>" dir="<?= e($translations->meta($locale, 'locale_dir', 'ltr')) ?>"
@@ -161,11 +168,15 @@ $checkIcon = static fn(bool $ok): string => $ok
       <legend><?= e($t('prerequisites')) ?></legend>
       <ul class="unstyled">
         <?php foreach ($prerequisites as $prereq): ?>
-          <li data-ok="<?= $prereq['ok'] ? '1' : '0' ?>">
-            <?= $checkIcon($prereq['ok']) ?>
+          <?php
+            $isInfo = $prereq['ok'] === null;
+            $detail = !empty($prereq['detail_key']) ? $t($prereq['detail']) : $prereq['detail'];
+          ?>
+          <li data-ok="<?= $isInfo ? 'info' : ($prereq['ok'] ? '1' : '0') ?>"<?= $isInfo ? ' data-info="1"' : '' ?>>
+            <?= $isInfo ? $infoIcon : $checkIcon((bool) $prereq['ok']) ?>
             <?= e($t($prereq['key'])) ?>
-            <?php if ($prereq['detail'] !== ''): ?>
-              <span class="text-light">(<?= e($prereq['detail']) ?>)</span>
+            <?php if ($detail !== ''): ?>
+              <span class="text-light">(<?= e($detail) ?>)</span>
             <?php endif; ?>
           </li>
         <?php endforeach; ?>
@@ -239,6 +250,14 @@ $checkIcon = static fn(bool $ok): string => $ok
           <li data-check="match"><?= $checkIcon(false) ?> <?= e($t('passwords_match')) ?></li>
         </ul>
         <p class="text-light" data-hint><?= e($t('password_any')) ?></p>
+      </fieldset>
+
+      <fieldset>
+        <legend><?= e($t('environment')) ?></legend>
+        <div data-field>
+          <label><input type="radio" name="app_env" value="production"<?= ($values['app_env'] ?? 'production') === 'production' ? ' checked' : '' ?>> <?= e($t('app_env_production')) ?> <span data-hint><?= e($t('app_env_production_hint')) ?></span></label>
+          <label><input type="radio" name="app_env" value="test"<?= ($values['app_env'] ?? '') === 'test' ? ' checked' : '' ?>> <?= e($t('app_env_test')) ?> <span data-hint><?= e($t('app_env_test_hint')) ?></span></label>
+        </div>
       </fieldset>
 
       <fieldset>

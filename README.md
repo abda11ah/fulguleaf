@@ -26,7 +26,7 @@ with Docker). The single-page installer (oat default theme) collects in fieldset
 the database engine (SQLite by default, or MariaDB/PostgreSQL with host, port,
 database, user and password) plus an optional table prefix (`db_prefix`, e.g.
 `pl_`) so Pluxleaf can share one database with another project, the initial
-admin account, site title, theme and optional `base_url` sub-folder. If tables
+admin account, environment (`app_env`: production or test), site title, theme and optional `base_url` sub-folder. If tables
 with the chosen prefix already exist, a confirmation dialog offers to overwrite
 all data, continue without (re)installing the tables, or cancel. One
 server-side validator checks everything at
